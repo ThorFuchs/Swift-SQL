@@ -2,6 +2,27 @@ import SQL
 import Testing
 
 @Test
+func f2aLikePreservesPatternEscapeAndBindingOrder() throws {
+    let query = Select {
+        Bind(.text("a_b")).like(Bind(.text("a!_b")), escape: Bind(.text("!")))
+        Bind(.null).notLike(Bind(.text("x%")))
+    }
+    #expect(throws: SQLError.unsupportedFeature(.likeExpression)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.likeExpression)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let result = try query.emit(profile: .f2a)
+    #expect(result.sql == "SELECT (?1 LIKE ?2 ESCAPE ?3), (?4 NOT LIKE ?5)")
+    #expect(result.bindings == [.text("a_b"), .text("a!_b"), .text("!"), .null, .text("x%")])
+    #expect(throws: SQLError.limitExceeded(.depth)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(depth: 1))
+    }
+    #expect(throws: SQLError.limitExceeded(.bindings)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(bindings: 4))
+    }
+}
+
+@Test
 func f2aDistinctComparisonsRequireProfileAndPreserveOccurrences() throws {
     let lhs = Bind(.null)
     let query = Select {

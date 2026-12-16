@@ -148,6 +148,13 @@ struct SQLiteEmitter {
             try write(negated ? " NOT BETWEEN " : " BETWEEN ")
             try expression(lower, depth: depth + 1); try write(" AND ")
             try expression(upper, depth: depth + 1); try write(")")
+        case .like(let child, let pattern, let escape, let negated):
+            guard profile.admits(.likeExpression) else { throw .unsupportedFeature(.likeExpression) }
+            try write("("); try expression(child, depth: depth + 1)
+            try write(negated ? " NOT LIKE " : " LIKE ")
+            try expression(pattern, depth: depth + 1)
+            if let escape { try write(" ESCAPE "); try expression(escape, depth: depth + 1) }
+            try write(")")
         case .collate(let child, let collation):
             try write("("); try expression(child, depth: depth + 1)
             try write(" COLLATE "); try identifier(collation); try write(")")

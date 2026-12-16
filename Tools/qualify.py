@@ -120,6 +120,8 @@ def main():
                 or any(declarations.get(name) != spelling for name, spelling in comparison_actual.items())
                 or features["distinctComparisonFeature"] != "distinctComparison"):
             raise RuntimeError("F2A distinct-comparison ledger differs from its declared vocabulary")
+        if features["likeFeature"] != "likeExpression" or features["likeForms"] != ["LIKE", "NOT LIKE", "ESCAPE"]:
+            raise RuntimeError("F2A LIKE feature ledger differs from its declared vocabulary")
         report["f2aFeatures"] = {"registeredOperators": len(operators) + len(comparison), "scope": features["scope"]}
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])
@@ -162,7 +164,7 @@ def main():
             oracle_environment["LD_LIBRARY_PATH"] = str(args.sqlite_library_dir.resolve()) + os.pathsep + oracle_environment.get("LD_LIBRARY_PATH", "")
         oracle = json.loads(run("sqlite-oracle", oracle_command, env=oracle_environment).stdout)
         report["nativeOracle"] = {key: oracle[key] for key in (
-            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "fixtureSHA256"
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "fixtureSHA256"
         ) if key in oracle}
         if source_hashes() != report["sourceSHA256"]:
             raise RuntimeError("source changed during qualification; rerun against a stable tree")

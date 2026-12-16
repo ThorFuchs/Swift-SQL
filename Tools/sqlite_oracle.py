@@ -33,6 +33,14 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-like-invalid-escape": (
+            "SELECT ? LIKE ? ESCAPE ?", ["abc", "a%", "!!"],
+            {"error": "ESCAPE expression must be a single character"},
+        ),
+        "f2a-like": (
+            "SELECT ? LIKE ? ESCAPE ?, 'abc' NOT LIKE 'a%', NULL LIKE 'x%', 'ABC' LIKE 'abc'",
+            ["a_b", "a!_b", "!"], [(1, 0, None, 1)],
+        ),
         "f2a-distinct-comparisons": (
             "SELECT NULL IS DISTINCT FROM NULL, NULL IS NOT DISTINCT FROM NULL, "
             "NULL IS DISTINCT FROM 1, 1 IS NOT DISTINCT FROM 1, ? IS DISTINCT FROM 1",
@@ -293,6 +301,19 @@ def main():
                 # merely equal-looking query results after SQLite coercion.
                 if exact(bindings) != exact(reference_bindings):
                     raise AssertionError("typed bindings differ from independent expected sequence")
+                if isinstance(expected, dict):
+                    for candidate_sql, candidate_bindings in ((reference_sql, reference_bindings), (sql, bindings)):
+                        try:
+                            connection.execute(candidate_sql, candidate_bindings).fetchall()
+                        except sqlite3.OperationalError as error:
+                            if expected["error"] not in str(error):
+                                raise AssertionError("unexpected native error") from error
+                        else:
+                            raise AssertionError("expected native error was not raised")
+                    result.update(status="PASS", outcome="expected-native-error", bindings=len(bindings),
+                                  sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 oracle = connection.execute(reference_sql, reference_bindings).fetchall()
                 actual = connection.execute(sql, bindings).fetchall()
                 if exact(oracle) != exact(expected):
@@ -310,6 +331,7 @@ def main():
                 result["error"] = f"{type(error).__name__}: {error}"
             report["fixtures"].append(result)
         report["passed"] = sum(result["status"] == "PASS" for result in report["fixtures"])
+        report["expectedNativeErrors"] = sum(result.get("outcome") == "expected-native-error" for result in report["fixtures"])
         report["failed"] = len(report["fixtures"]) - report["passed"]
         report["status"] = "PASS" if report["failed"] == 0 else "FAIL"
         exit_code = 0 if report["status"] == "PASS" else 1

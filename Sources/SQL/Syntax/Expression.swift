@@ -148,6 +148,8 @@ public struct Expression: Sendable {
         case inList(Expression, [Expression], negated: Bool)
         /// BETWEEN or NOT BETWEEN with separate value, lower, and upper operands.
         case between(Expression, lower: Expression, upper: Expression, negated: Bool)
+        /// LIKE or NOT LIKE with a pattern and optional ESCAPE expression.
+        case like(Expression, pattern: Expression, escape: Expression?, negated: Bool)
         /// An operand with an explicit named collation.
         case collate(Expression, Identifier)
         /// A named built-in F1 function, its ordered arguments and DISTINCT flag.
@@ -230,6 +232,14 @@ public struct Expression: Sendable {
         _ value: Self, lower: Self, upper: Self, negated: Bool = false
     ) -> Self {
         make([value, lower, upper]) { .between(value, lower: lower, upper: upper, negated: negated) }
+    }
+    /// Forms LIKE or NOT LIKE with a structured pattern and optional ESCAPE expression.
+    public static func like(
+        _ value: Self, pattern: Self, escape: Self? = nil, negated: Bool = false
+    ) -> Self {
+        var children = [value, pattern]
+        if let escape { children.append(escape) }
+        return make(children) { .like(value, pattern: pattern, escape: escape, negated: negated) }
     }
     /// Applies one explicitly named collation.
     public static func collate(_ value: Self, _ collation: Identifier) -> Self {

@@ -161,6 +161,26 @@ extension SQLExpressible {
         .between(sqlExpression, lower: lower.sqlExpression, upper: upper.sqlExpression, negated: true)
     }
 
+    /// Forms SQL LIKE with an explicit pattern; F2A profile admission is required.
+    public func like(_ pattern: some SQLExpressible) -> Expression {
+        .like(sqlExpression, pattern: pattern.sqlExpression)
+    }
+
+    /// Forms SQL LIKE with an explicit pattern and ESCAPE expression.
+    public func like(_ pattern: some SQLExpressible, escape: some SQLExpressible) -> Expression {
+        .like(sqlExpression, pattern: pattern.sqlExpression, escape: escape.sqlExpression)
+    }
+
+    /// Forms SQL NOT LIKE with an explicit pattern; F2A profile admission is required.
+    public func notLike(_ pattern: some SQLExpressible) -> Expression {
+        .like(sqlExpression, pattern: pattern.sqlExpression, negated: true)
+    }
+
+    /// Forms SQL NOT LIKE with an explicit pattern and ESCAPE expression.
+    public func notLike(_ pattern: some SQLExpressible, escape: some SQLExpressible) -> Expression {
+        .like(sqlExpression, pattern: pattern.sqlExpression, escape: escape.sqlExpression, negated: true)
+    }
+
     /// Applies a named SQL collation. Its existence and behavior are native questions.
     public func collated(_ collation: String) -> Expression {
         .collate(sqlExpression, Identifier(collation))

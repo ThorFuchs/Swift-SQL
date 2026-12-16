@@ -46,6 +46,13 @@ do {
     _ = try Select { Bind(.null).isDistinctFrom(Bind(.null)) }.emit()
     fatalError("Expected F1 distinct-comparison rejection")
 } catch SQLError.unsupportedFeature(.distinctComparison) {}
+let pattern = try Select { Bind(.text("a_b")).like(Bind(.text("a!_b")), escape: Bind(.text("!"))) }.emit(profile: .f2a)
+precondition(pattern.sql == "SELECT (?1 LIKE ?2 ESCAPE ?3)")
+precondition(pattern.bindings == [.text("a_b"), .text("a!_b"), .text("!")])
+do {
+    _ = try Select { Bind(.text("a")).notLike(Bind(.text("b"))) }.emit()
+    fatalError("Expected F1 LIKE rejection")
+} catch SQLError.unsupportedFeature(.likeExpression) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

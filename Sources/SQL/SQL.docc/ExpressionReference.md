@@ -57,6 +57,19 @@ precondition(result.sql == "SELECT \"score\" WHERE ((\"score\" BETWEEN ?1 AND ?2
 precondition(result.bindings == [.integer(1), .integer(10)])
 ```
 
+`LIKE` and `NOT LIKE` accept a separate pattern and, optionally, an `ESCAPE`
+expression. Binding a pattern keeps it out of SQL source, but `%` and `_`
+still have SQLite pattern semantics. SQLite checks the escape and may use a
+connection-provided LIKE implementation.
+
+```swift
+import SQL
+
+let result = try Select { Bind(.text("a_b")).like(Bind(.text("a!_b")), escape: Bind(.text("!"))) }.emit(profile: .f2a)
+precondition(result.sql == "SELECT (?1 LIKE ?2 ESCAPE ?3)")
+precondition(result.bindings == [.text("a_b"), .text("a!_b"), .text("!")])
+```
+
 ## Functions
 
 Construct a call through `Expression.call`. F1 admits this closed vocabulary:

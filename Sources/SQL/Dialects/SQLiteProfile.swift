@@ -28,6 +28,8 @@ public enum SQLiteFeature: String, Sendable {
     case binaryBitwise
     /// IS DISTINCT FROM and IS NOT DISTINCT FROM in the F2A profile.
     case distinctComparison
+    /// LIKE and NOT LIKE, with optional ESCAPE, in the F2A profile.
+    case likeExpression
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -57,6 +59,7 @@ public struct SQLiteProfile: Sendable {
         case .nullsOrdering: version >= SQLiteVersion(3, 30, 0)
         case .binaryBitwise: f2aEnabled
         case .distinctComparison: f2aEnabled
+        case .likeExpression: f2aEnabled
         }
     }
 }

@@ -2,6 +2,28 @@ import SQL
 import Testing
 
 @Test
+func likeConstructionBoundsAndRejectsInvalidChildren() {
+    let value = Expression.literal(.text("a"))
+    let invalid = Expression.column(QualifiedName([]))
+    let rejected = Expression.like(value, pattern: value, escape: invalid)
+    if case .invalid(.invalidQualification(.column, components: 0)) = rejected.syntax {} else {
+        Issue.record("Expected the invalid ESCAPE diagnostic")
+    }
+    #expect(rejected.nodeCount == 1)
+    #expect(rejected.depth == 1)
+    let shared = Expression.like(value, pattern: value, escape: value)
+    #expect(shared.nodeCount == 4)
+    #expect(shared.depth == 2)
+    var deep = value
+    for _ in 1..<SyntaxLimits.maximumDepth { deep = .grouped(deep) }
+    let tooDeep = Expression.like(value, pattern: deep)
+    if case .invalid(.limitExceeded(.depth)) = tooDeep.syntax {} else {
+        Issue.record("Expected the LIKE construction depth diagnostic")
+    }
+    #expect(tooDeep.nodeCount == 1)
+}
+
+@Test
 func inListConstructionCountsTheRightHandListSeparately() throws {
     let one = Expression.literal(.integer(1))
     let maximum = Array(repeating: one, count: SyntaxLimits.maximumClauseItems)
