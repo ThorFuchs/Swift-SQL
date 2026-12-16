@@ -257,6 +257,13 @@ struct SQLiteEmitter {
         try visit()
         try qualified(table.name, role: .table)
         if let alias = table.alias { try write(" AS "); try identifier(alias) }
+        if let index = table.index {
+            guard profile.admits(.tableIndex) else { throw .unsupportedFeature(.tableIndex) }
+            switch index {
+            case .indexedBy(let name): try write(" INDEXED BY "); try identifier(name)
+            case .notIndexed: try write(" NOT INDEXED")
+            }
+        }
     }
 
     private mutating func qualified(_ name: QualifiedName, role: SQLNameRole) throws(SQLError) {

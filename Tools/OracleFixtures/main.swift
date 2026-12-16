@@ -106,6 +106,16 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-indexed-by", Select([item(column("e", "x"))])
+            .from(TableReference(QualifiedName("expression_data"), alias: Identifier("e"), index: .indexedBy(Identifier("expression_xy"))))
+            .where(.binary(.binary(column("e", "x"), .add, column("e", "y")), .equal, .bind(.integer(3))))
+            .orderBy([OrderingTerm(.expression(column("e", "x")))]), profile: .f2b),
+        Fixture("f2b-not-indexed", Select([item(column("x"))])
+            .from(TableReference(QualifiedName("expression_data"), index: .notIndexed))
+            .where(.binary(.binary(column("x"), .add, column("y")), .equal, .bind(.integer(3))))
+            .orderBy([OrderingTerm(.expression(column("x")))]), profile: .f2b),
+        Fixture("f2b-missing-index", Select([item(column("x"))])
+            .from(TableReference(QualifiedName("expression_data"), index: .indexedBy(Identifier("missing_index")))), profile: .f2b),
         Fixture("f2a-row-between", Select([
             item(RowValue([.bind(.integer(1)), .bind(.integer(2))]).between(
                 RowValue([.bind(.integer(1)), .bind(.integer(1))]),

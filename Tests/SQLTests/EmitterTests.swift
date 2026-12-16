@@ -2,6 +2,29 @@ import SQL
 import Testing
 
 @Test
+func f2bTableIndexPreservesQuotingAliasAndProfile() throws {
+    let source = TableReference(QualifiedName([Identifier("main"), Identifier("expression_data")]),
+                                alias: Identifier("e"), index: .indexedBy(Identifier("index\"name")))
+    let query = Select { Bind(.integer(4)) }.from(source)
+    #expect(throws: SQLError.unsupportedFeature(.tableIndex)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.tableIndex)) { try query.emit(profile: .f2a) }
+    #expect(throws: SQLError.unsupportedFeature(.tableIndex)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let result = try query.emit(profile: .f2b)
+    #expect(result.sql == "SELECT ?1 FROM \"main\".\"expression_data\" AS \"e\" INDEXED BY \"index\"\"name\"")
+    #expect(result.bindings == [.integer(4)])
+    let noIndex = Select { Literal(.integer(1)) }.from(TableReference(QualifiedName("t"), index: .notIndexed))
+    #expect(try noIndex.emit(profile: .f2b).sql == "SELECT 1 FROM \"t\" NOT INDEXED")
+    let invalid = Select { Literal(.integer(1)) }.from(TableReference(QualifiedName("t"), index: .indexedBy(Identifier("bad\0name"))))
+    #expect(throws: SQLError.nulInIdentifier) { try invalid.emit(profile: .f2b) }
+    let joined = Select { Literal(.integer(1)) }.from(TableReference(QualifiedName("t")))
+        .join(Join(.cross, TableReference(QualifiedName("u"), index: .notIndexed), constraint: .none))
+    #expect(try joined.emit(profile: .f2b).sql == "SELECT 1 FROM \"t\" CROSS JOIN \"u\" NOT INDEXED")
+    #expect(throws: SQLError.limitExceeded(.sqlBytes)) { try query.emit(profile: .f2b, limits: SQLLimits(sqlBytes: 20)) }
+}
+
+@Test
 func f2aRowBetweenPreservesBoundsAndOccurrences() throws {
     let value = RowValue([.bind(.integer(1)), .bind(.integer(2))])
     let lower = RowValue([.bind(.integer(1)), .bind(.integer(1))])

@@ -6,17 +6,28 @@ public enum Selection: Sendable {
     case wildcard(table: Identifier?)
 }
 
-/// A named SQL source with an optional explicitly quoted alias.
+/// An explicit SQLite index requirement for a named table source.
+public enum TableIndex: Sendable {
+    /// Require the named index. SQLite reports an error if it cannot use it.
+    case indexedBy(Identifier)
+    /// Disallow ordinary indexes for this source; SQLite may still use the rowid.
+    case notIndexed
+}
+
+/// A named SQL source with an optional explicitly quoted alias and index requirement.
 public struct TableReference: Sendable {
     /// The explicit one- or two-component table name.
     public let name: QualifiedName
     /// The optional explicit source alias.
     public let alias: Identifier?
+    /// The optional explicit index requirement.
+    public let index: TableIndex?
 
     /// Creates a table reference. Qualification is checked when admitted to a statement.
-    public init(_ name: QualifiedName, alias: Identifier? = nil) {
+    public init(_ name: QualifiedName, alias: Identifier? = nil, index: TableIndex? = nil) {
         self.name = name
         self.alias = alias
+        self.index = index
     }
 }
 

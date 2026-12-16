@@ -1,0 +1,14 @@
+{
+  "format": "swift-sql-f2b-feature-v1",
+  "profile": "SQLiteProfile.f2b",
+  "sqliteProfileVersion": "3.54.1",
+  "scope": "Only explicit index requirements on named FROM and JOIN tables; no complete F2B or runtime capability claim",
+  "tableIndex": {
+    "feature": "tableIndex",
+    "forms": ["INDEXED BY", "NOT INDEXED"],
+    "rule": "F2B-Q01",
+    "source": "https://www.sqlite.org/lang_indexedby.html",
+    "sourceSHA256": "72a0eea0bb10b81aa518ce31b509965484ef38a01be007edd680d19e68298a13",
+    "sourceAccessDate": "2026-12-16"
+  }
+}

@@ -4,6 +4,30 @@ import SQLSQLiteAdapter
 import Testing
 
 @Test
+func f2bExplicitIndexRunsThroughPinnedAdapter() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        try await db.write { transaction throws(SQLiteError) in
+            _ = try transaction.execute("CREATE TABLE indexed_items (value INTEGER)")
+            _ = try transaction.execute("CREATE INDEX items_value ON indexed_items(value)")
+            _ = try transaction.execute("INSERT INTO indexed_items VALUES (1),(2)")
+        }
+        let value = Expression.column(QualifiedName("value"))
+        let source = TableReference(QualifiedName("indexed_items"), index: .indexedBy(Identifier("items_value")))
+        let query = SQLiteQuery(try Select { value }.from(source).where(value.eq(Bind(.integer(2)))).emit(profile: .f2b))
+        let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+        #expect(rows.map(\.values) == [[.integer(2)]])
+        let missing = TableReference(QualifiedName("indexed_items"), index: .indexedBy(Identifier("missing")))
+        let invalid = SQLiteQuery(try Select { value }.from(missing).emit(profile: .f2b))
+        do {
+            _ = try await db.read { tx throws(SQLiteError) in try invalid.query(in: tx) }
+            Issue.record("A missing required index must preserve the native error")
+        } catch { #expect(error.code == .sqlite) }
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
 func f2aMatchUsesNativeFTS5AndPreservesNativeErrors() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {

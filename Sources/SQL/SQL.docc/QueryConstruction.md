@@ -38,6 +38,24 @@ INNER and LEFT require ON or nonempty USING in this profile. CROSS admits
 no join constraint. HAVING legality and aggregate grouping remain native
 SQL questions. A query may have no FROM source, but JOIN requires FROM.
 
+## Explicit table index requirements
+
+The experimental F2B syntax profile adds a named index requirement or
+`NOT INDEXED` to a named source, including joined sources. SQLite checks
+whether an index exists and can be used. `NOT INDEXED` still permits rowid
+lookup. This is a requirement, not a performance hint or authorization.
+
+```swift
+import SQL
+
+let source = TableReference(QualifiedName("items"), alias: Identifier("i"),
+                            index: .indexedBy(Identifier("items_by_name")))
+let query = Select { AllColumns() }.from(source)
+let result = try query.emit(profile: .f2b)
+precondition(result.sql == "SELECT * FROM \"items\" AS \"i\" INDEXED BY \"items_by_name\"")
+precondition(result.bindings.isEmpty)
+```
+
 ## Projection and order
 
 Use ``AllColumns`` only for projection. `distinct()` adds SELECT DISTINCT.

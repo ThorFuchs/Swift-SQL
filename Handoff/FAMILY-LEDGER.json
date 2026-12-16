@@ -975,18 +975,25 @@
       "form": "INDEXED BY / NOT INDEXED",
       "originalStage": "F2",
       "workPackage": "F2B",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "Explicit named table index requirements are admitted under F2B; actual index existence, usability, plan selection and runtime execution remain SQLite concerns.",
+      "admittedSubforms": [
+        "INDEXED BY one quoted index identifier on a named FROM or JOIN source, after optional alias",
+        "NOT INDEXED on a named FROM or JOIN source; SQLite may still use rowid"
+      ],
       "remainingSubforms": [
-        "INDEXED BY named index",
-        "NOT INDEXED"
+        "Other future source and statement forms and additional engine/build/version qualifications remain unverified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Select.swift",
         "Sources/SQL/Syntax/Expression.swift",
-        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q01",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bTableIndexPreservesQuotingAliasAndProfile",
+        "Tools/sqlite_oracle.py:f2b-indexed-by,f2b-not-indexed,f2b-missing-index",
+        "https://www.sqlite.org/lang_indexedby.html (accessed 2026-12-16; SHA256 72a0eea0bb10b81aa518ce31b509965484ef38a01be007edd680d19e68298a13)"
       ]
     },
     {

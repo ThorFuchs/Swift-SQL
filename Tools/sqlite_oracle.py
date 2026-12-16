@@ -34,6 +34,17 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2b-indexed-by": (
+            "SELECT e.x FROM expression_data AS e INDEXED BY expression_xy WHERE e.x+e.y=? ORDER BY e.x",
+            [3], [(1,), (2,)],
+        ),
+        "f2b-not-indexed": (
+            "SELECT x FROM expression_data NOT INDEXED WHERE x+y=? ORDER BY x",
+            [3], [(1,), (2,)],
+        ),
+        "f2b-missing-index": (
+            "SELECT x FROM expression_data INDEXED BY missing_index", [], {"error": "no such index: missing_index"},
+        ),
         "f2a-row-between": (
             "SELECT (?, ?) BETWEEN (?, ?) AND (?, ?), (1,NULL) BETWEEN (1,1) AND (1,3), "
             "(1,2) NOT BETWEEN (1,3) AND (1,4), (1,NULL) IS DISTINCT FROM (1,NULL), "
@@ -435,6 +446,10 @@ def main():
                 # merely equal-looking query results after SQLite coercion.
                 if exact(bindings) != exact(reference_bindings):
                     raise AssertionError("typed bindings differ from independent expected sequence")
+                if fixture["id"] in ("f2b-indexed-by", "f2b-not-indexed"):
+                    plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
+                    if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
+                        raise AssertionError("native query plan contradicts the explicit index requirement")
                 if isinstance(expected, dict):
                     for candidate_sql, candidate_bindings in ((reference_sql, reference_bindings), (sql, bindings)):
                         try:

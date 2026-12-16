@@ -151,6 +151,16 @@ do {
     _ = try Select { leftRow.between(leftRow, and: rightRow) }.emit()
     fatalError("Expected F1 row-BETWEEN rejection")
 } catch SQLError.unsupportedFeature(.rowBetween) {}
+let indexedSource = TableReference(QualifiedName("items"), alias: Identifier("i"),
+                                   index: .indexedBy(Identifier("items_by_name")))
+let indexedQuery = Select { Bind(.integer(3)) }.from(indexedSource)
+let indexed = try indexedQuery.emit(profile: .f2b)
+precondition(indexed.sql == "SELECT ?1 FROM \"items\" AS \"i\" INDEXED BY \"items_by_name\"")
+precondition(indexed.bindings == [.integer(3)])
+do {
+    _ = try indexedQuery.emit(profile: .f2a)
+    fatalError("Expected F2A index requirement rejection")
+} catch SQLError.unsupportedFeature(.tableIndex) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

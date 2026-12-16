@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible F1 and admitted F2A subset compiler, safety and native-SQL checks.
+"""Reproducible F1 and admitted F2A/F2B subset compiler, safety and native-SQL checks.
 
 This verifies the implemented subset. It does not admit Apple/WASI targets,
 consumer execution adapters, unimplemented grammar, or a release.
@@ -29,7 +29,8 @@ COMPILER_STRICT = ["-swift-version", "6", "-strict-concurrency=complete", "-stri
 def source_hashes():
     paths = [ROOT / "Package.swift", ROOT / "Tests/CompileFail/manifest.json",
              ROOT / "Specification/F1-FUNCTIONS.json", ROOT / "Specification/F2A-FUNCTIONS.json", ROOT / "Specification/F2A-FEATURES.json",
-             ROOT / "Specification/Swift-SQL-F2A.html"]
+             ROOT / "Specification/Swift-SQL-F2A.html", ROOT / "Specification/F2B-FEATURES.json",
+             ROOT / "Specification/Swift-SQL-F2B.html"]
     for folder in ("Sources", "Tests", "Tools"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
@@ -48,7 +49,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A expression forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A expression and F2B index forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -108,6 +109,12 @@ def main():
             raise RuntimeError("F2A function ledger has an unexpected profile or feature")
         report["f1FunctionSignatures"] = {"registered": len(entries), "scope": signatures["scope"]}
         report["f2aFunctionSignatures"] = {"registered": len(f2a_entries), "scope": f2a_signatures["scope"]}
+        f2b = json.loads((ROOT / "Specification/F2B-FEATURES.json").read_text())
+        if (f2b["profile"] != "SQLiteProfile.f2b" or f2b["sqliteProfileVersion"] != "3.54.1"
+                or f2b["tableIndex"]["feature"] != "tableIndex"
+                or f2b["tableIndex"]["forms"] != ["INDEXED BY", "NOT INDEXED"]):
+            raise RuntimeError("F2B index feature ledger differs from the admitted profile")
+        report["f2bFeatures"] = {"tableIndexForms": f2b["tableIndex"]["forms"], "scope": f2b["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         operators = features["operators"]
         expected_operators = {"bitwiseAnd": "&", "bitwiseOr": "|", "shiftLeft": "<<", "shiftRight": ">>"}

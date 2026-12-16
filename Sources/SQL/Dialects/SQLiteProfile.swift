@@ -52,6 +52,8 @@ public enum SQLiteFeature: String, Sendable {
     case rowMembership
     /// Structured row BETWEEN and NOT BETWEEN in the F2A profile.
     case rowBetween
+    /// Explicit INDEXED BY and NOT INDEXED on named table sources.
+    case tableIndex
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -60,13 +62,15 @@ public struct SQLiteProfile: Sendable {
     /// The version used for syntax checks.
     public let version: SQLiteVersion
     private let f2aEnabled: Bool
+    private let f2bEnabled: Bool
 
     /// Creates a syntax profile without inspecting a runtime.
-    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false }
+    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false; self.f2bEnabled = false }
 
-    private init(version: SQLiteVersion, f2aEnabled: Bool) {
+    private init(version: SQLiteVersion, f2aEnabled: Bool, f2bEnabled: Bool = false) {
         self.version = version
         self.f2aEnabled = f2aEnabled
+        self.f2bEnabled = f2bEnabled
     }
 
     /// The F1 syntax baseline, SQLite 3.54.1.
@@ -74,6 +78,9 @@ public struct SQLiteProfile: Sendable {
 
     /// The experimental SQLite 3.54.1 F2A subset; no runtime capabilities are inferred.
     public static let f2a = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true)
+
+    /// The experimental F2B subset plus F2A, without a runtime capability claim.
+    public static let f2b = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true, f2bEnabled: true)
 
     /// Reports syntax admission for the requested feature; this is not runtime detection.
     public func admits(_ feature: SQLiteFeature) -> Bool {
@@ -93,6 +100,7 @@ public struct SQLiteProfile: Sendable {
         case .rowComparisons: f2aEnabled
         case .rowMembership: f2aEnabled
         case .rowBetween: f2aEnabled
+        case .tableIndex: f2bEnabled
         }
     }
 }

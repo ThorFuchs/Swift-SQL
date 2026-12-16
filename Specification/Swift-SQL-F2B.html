@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Swift-SQL F2B query draft</title></head><body>
+<h1>Swift-SQL F2B queries — Editor's Draft</h1>
+<p>This independent project draft admits only the documented F2B subset on the experimental SQLite 3.54.1 profile. It does not claim complete query support or runtime authority.</p>
+<p id="F2B-Q01"><a href="#F2B-Q01">F2B-Q01</a> An explicitly selected F2B profile MUST admit <code>INDEXED BY</code> with one quoted identifier or <code>NOT INDEXED</code> on a named FROM or JOIN table. It MUST emit the requirement after an explicit alias and preserve identifier identity. Other profiles MUST reject the requirement with a typed unsupported-feature diagnostic. The table and requirement remain subject to statement limits. Native SQLite checks index existence and usability; NOT INDEXED can still use the rowid. Syntax admission neither proves an index exists nor grants execution authority.</p>
+<h2>Evidence</h2>
+<p><a href="#F2B-Q01">F2B-Q01</a>: <a href="../Tests/SQLTests/EmitterTests.swift">emission, profile and identifier tests</a> and <a href="../Tools/sqlite_oracle.py">independent SQLite result, plan and error controls</a>.</p>
+</body></html>
