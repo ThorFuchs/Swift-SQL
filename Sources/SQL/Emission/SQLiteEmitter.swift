@@ -107,6 +107,11 @@ struct SQLiteEmitter {
 
     mutating func emit(_ statement: WithSelect) throws(SQLError) -> RenderedSQL {
         try validateLimits()
+        try withQuery(statement, expressionDepth: 1)
+        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    private mutating func withQuery(_ statement: WithSelect, expressionDepth: Int) throws(SQLError) {
         if let error = statement.diagnostic { throw error }
         guard profile.admits(.withSelect) else { throw .unsupportedFeature(.withSelect) }
         guard let body = statement.body else { throw .emptyCTEList }
@@ -125,18 +130,13 @@ struct SQLiteEmitter {
             }
             try write(" AS ")
             if let materialization = cte.materialization { try write(materialization.rawValue); try write(" ") }
-            guard limits.depth >= 2 else { throw .limitExceeded(.depth) }
+            guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
             guard let query = cte.body else { throw .emptyCTEList }
             try write("(")
-            switch query {
-            case .select(let selectBody): try select(selectBody, expressionDepth: 2)
-            case .compound(let compoundBody): try compoundQuery(compoundBody, expressionDepth: 2)
-            case .values(let valuesBody): try valuesQuery(valuesBody, expressionDepth: 2)
-            }
+            try queryBody(query, expressionDepth: expressionDepth + 1)
             try write(")")
         }
-        try write(" "); try select(body, expressionDepth: 1)
-        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+        try write(" "); try select(body, expressionDepth: expressionDepth)
     }
 
     private mutating func valuesQuery(_ values: ValuesQuery, expressionDepth: Int) throws(SQLError) {
@@ -156,6 +156,7 @@ struct SQLiteEmitter {
         case .select(let selectBody): try select(selectBody, expressionDepth: expressionDepth)
         case .compound(let compoundBody): try compoundQuery(compoundBody, expressionDepth: expressionDepth)
         case .values(let valuesBody): try valuesQuery(valuesBody, expressionDepth: expressionDepth)
+        case .withSelect(let withBody): try withQuery(withBody, expressionDepth: expressionDepth)
         }
     }
 

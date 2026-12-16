@@ -124,6 +124,16 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-nested-with-scalar", Select([
+            item(.bind(.integer(9))),
+            item(.scalarSubquery(.withSelect(WithSelect([
+                CommonTableExpression(Identifier("x"), columns: [Identifier("n")], body: .values(ValuesQuery([[.bind(.integer(7))]]))),
+            ], body: Select([item(column("n"))]).from(table("x")))))),
+        ]), profile: .f2b),
+        Fixture("f2b-nested-with-from", Select([item(column("q", "n"))])
+            .from(.withSelect(WithSelect([
+                CommonTableExpression(Identifier("x"), columns: [Identifier("n")], body: .values(ValuesQuery([[.bind(.integer(7))]]))),
+            ], body: Select([item(column("n"))]).from(table("x")))), as: Identifier("q")), profile: .f2b),
         Fixture("f2b-query-compound-in", Select([
             item(.inSubquery(.bind(.integer(2)), .compound(CompoundSelect(Select([item(.bind(.integer(1)))]))
                 .appending(.union, Select([item(.bind(.integer(2)))]))))),

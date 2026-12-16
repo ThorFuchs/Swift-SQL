@@ -182,7 +182,7 @@ terms with explicit UNION, UNION ALL, INTERSECT or EXCEPT. Terms share the whole
 binding order. This form rejects ORDER BY and LIMIT in individual terms;
 use its explicit compound-wide `orderBy` and `limit` modifiers. SQLite
 checks whether compound ordering expressions match result columns. A ``Query``
-can wrap Select, CompoundSelect or ValuesQuery for admitted subquery and source
+can wrap Select, CompoundSelect, ValuesQuery or WithSelect for admitted subquery and source
 roles, while preserving shared limits. SQLite does not allow compound ORDER BY
 or LIMIT when the rightmost term is VALUES. ``CompoundSelect/contributions``
 exposes all subsequent terms; ``CompoundSelect/terms`` exposes only Select terms.
@@ -229,9 +229,10 @@ precondition(result.bindings == [.integer(1), .integer(2)])
 ## Common table expressions
 
 ``WithSelect`` prefixes a SELECT with ordered structured CTEs. Each CTE can
-contain a Select, CompoundSelect or ValuesQuery, optional column names and an
+contain a Select, CompoundSelect, ValuesQuery or WithSelect, optional column names and an
 explicit materialization hint. SQLite determines name resolution, recursive
 legality and termination; library syntax limits do not impose execution budgets.
+WITH SELECT can itself be used in admitted ``Query`` roles and nested CTE bodies.
 
 ```swift
 import SQL
@@ -242,6 +243,18 @@ let result = try WithSelect([cte], body: Select { AllColumns() }
     .from(TableReference(QualifiedName("numbers")))).emit(profile: .f2b)
 precondition(result.sql == "WITH \"numbers\" (\"n\") AS MATERIALIZED (VALUES (?1)) SELECT * FROM \"numbers\"")
 precondition(result.bindings == [.integer(1)])
+```
+
+```swift
+import SQL
+
+let cte = CommonTableExpression(Identifier("x"), columns: [Identifier("n")],
+    body: .values(ValuesQuery([[.bind(.integer(7))]])))
+let inner = WithSelect([cte], body: Select { Expression.column(QualifiedName("n")) }
+    .from(TableReference(QualifiedName("x"))))
+let result = try Select { Expression.scalarSubquery(.withSelect(inner)) }.emit(profile: .f2b)
+precondition(result.sql == "SELECT (WITH \"x\" (\"n\") AS (VALUES (?1)) SELECT \"n\" FROM \"x\")")
+precondition(result.bindings == [.integer(7)])
 ```
 
 ## Projection and order

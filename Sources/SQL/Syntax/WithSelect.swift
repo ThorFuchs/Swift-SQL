@@ -6,20 +6,23 @@ public enum CTEMaterialization: String, Sendable {
     case notMaterialized = "NOT MATERIALIZED"
 }
 
-/// A structured SELECT, compound or VALUES query for admitted query roles.
-public enum Query: Sendable {
+/// A structured SELECT, compound, VALUES or WITH query for admitted query roles.
+public indirect enum Query: Sendable {
     /// A structured SELECT.
     case select(Select)
     /// A structured compound SELECT or VALUES query.
     case compound(CompoundSelect)
     /// Structured VALUES rows.
     case values(ValuesQuery)
+    /// A structured WITH-prefixed SELECT.
+    case withSelect(WithSelect)
 
     var diagnostic: SQLError? {
         switch self {
         case .select(let query): query.diagnostic
         case .compound(let query): query.diagnostic
         case .values(let query): query.diagnostic
+        case .withSelect(let query): query.diagnostic
         }
     }
     var nodeCount: Int {
@@ -27,6 +30,7 @@ public enum Query: Sendable {
         case .select(let query): query.nodeCount
         case .compound(let query): query.nodeCount
         case .values(let query): query.nodeCount
+        case .withSelect(let query): query.nodeCount
         }
     }
     var embeddedDepth: Int {
@@ -34,6 +38,7 @@ public enum Query: Sendable {
         case .select(let query): query.embeddedDepth
         case .compound(let query): query.embeddedDepth
         case .values(let query): query.embeddedDepth
+        case .withSelect(let query): query.embeddedDepth
         }
     }
 
@@ -43,6 +48,7 @@ public enum Query: Sendable {
         case .select(let query): try query.emit(profile: profile, limits: limits)
         case .compound(let query): try query.emit(profile: profile, limits: limits)
         case .values(let query): try query.emit(profile: profile, limits: limits)
+        case .withSelect(let query): try query.emit(profile: profile, limits: limits)
         }
     }
 }
@@ -96,7 +102,7 @@ public struct CommonTableExpression: Sendable {
     }
 }
 
-/// A bounded top-level WITH or WITH RECURSIVE prefix and SELECT body.
+/// A bounded WITH or WITH RECURSIVE prefix and SELECT body.
 public struct WithSelect: Sendable {
     /// The retained ordered CTEs, or an empty list after failure.
     public let ctes: [CommonTableExpression]
@@ -106,13 +112,17 @@ public struct WithSelect: Sendable {
     public let body: Select?
     /// The first construction diagnostic, if any.
     public let diagnostic: SQLError?
+    let nodeCount: Int
+    let embeddedDepth: Int
 
     private init(error: SQLError, recursive: Bool) {
         self.ctes = []; self.recursive = recursive; self.body = nil; self.diagnostic = error
+        self.nodeCount = 1; self.embeddedDepth = 1
     }
 
-    private init(ctes: [CommonTableExpression], recursive: Bool, body: Select) {
+    private init(ctes: [CommonTableExpression], recursive: Bool, body: Select, nodes: Int, depth: Int) {
         self.ctes = ctes; self.recursive = recursive; self.body = body; self.diagnostic = nil
+        self.nodeCount = nodes; self.embeddedDepth = depth
     }
 
     /// Creates a WITH prefix, checking all CTEs and the main SELECT before retention.
@@ -122,18 +132,20 @@ public struct WithSelect: Sendable {
             self.init(error: .limitExceeded(.clauseItems), recursive: recursive); return
         }
         var nodes = 1
+        var depth = body.embeddedDepth
         for cte in ctes {
             if let error = cte.diagnostic { self.init(error: error, recursive: recursive); return }
             guard cte.nodeCount <= SyntaxLimits.maximumNodes - nodes else {
                 self.init(error: .limitExceeded(.nodes), recursive: recursive); return
             }
             nodes += cte.nodeCount
+            depth = max(depth, cte.embeddedDepth + 1)
         }
         if let error = body.diagnostic { self.init(error: error, recursive: recursive); return }
         guard body.nodeCount <= SyntaxLimits.maximumNodes - nodes else {
             self.init(error: .limitExceeded(.nodes), recursive: recursive); return
         }
-        self.init(ctes: ctes, recursive: recursive, body: body)
+        self.init(ctes: ctes, recursive: recursive, body: body, nodes: nodes + body.nodeCount, depth: depth)
     }
 
     /// Emits the WITH-prefixed SELECT and separate ordered bindings.

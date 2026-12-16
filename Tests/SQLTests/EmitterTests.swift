@@ -2,6 +2,36 @@ import SQL
 import Testing
 
 @Test
+func f2bNestedWithQuerySharesMixedGraphLimits() throws {
+    let cte = CommonTableExpression(Identifier("x"), columns: [Identifier("n")],
+        body: .values(ValuesQuery([[.bind(.integer(7))]])))
+    let n = Expression.column(QualifiedName("n"))
+    let inner = WithSelect([cte], body: Select { n }.from(TableReference(QualifiedName("x"))))
+    let query: Query = .withSelect(inner)
+    let outer = Select { Bind(.integer(9)); Expression.scalarSubquery(query) }
+    let output = try outer.emit(profile: .f2b, limits: SQLLimits(nodes: 14, depth: 4))
+    #expect(output.sql == "SELECT ?1, (WITH \"x\" (\"n\") AS (VALUES (?2)) SELECT \"n\" FROM \"x\")")
+    #expect(output.bindings == [.integer(9), .integer(7)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try outer.emit(profile: .f2b, limits: SQLLimits(nodes: 13)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try outer.emit(profile: .f2b, limits: SQLLimits(depth: 3)) }
+    #expect(throws: SQLError.unsupportedFeature(.expressionSubqueries)) { try outer.emit(profile: .f2a) }
+    let source = Select { AllColumns() }.from(query, as: Identifier("q"))
+    #expect(try source.emit(profile: .f2b).sql == "SELECT * FROM (WITH \"x\" (\"n\") AS (VALUES (?1)) SELECT \"n\" FROM \"x\") AS \"q\"")
+    var nested = inner
+    for _ in 0..<10_000 {
+        let next = CommonTableExpression(Identifier("x"), body: .withSelect(nested))
+        nested = WithSelect([next], body: Select { Literal(.integer(1)) })
+    }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try nested.emit(profile: .f2b) }
+    var shared = inner
+    for _ in 0..<20 {
+        let item = CommonTableExpression(Identifier("x"), body: .withSelect(shared))
+        shared = WithSelect([item, item], body: Select { Literal(.integer(1)) })
+    }
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try shared.emit(profile: .f2b) }
+}
+
+@Test
 func f2bCommonQueryComposesCompoundAndValuesAcrossRoles() throws {
     let compound = CompoundSelect(Select { Bind(.integer(1)).as("n") })
         .appending(.unionAll, Select { Bind(.integer(2)) })

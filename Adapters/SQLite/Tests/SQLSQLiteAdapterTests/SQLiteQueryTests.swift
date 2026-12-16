@@ -17,6 +17,12 @@ func f2bRecursiveCTEExecutesThroughAdapter() async throws {
         let query = SQLiteQuery(try WithSelect([cte], recursive: true, body: main).emit(profile: .f2b))
         let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
         #expect(rows.map(\.values) == [[.integer(1)], [.integer(2)], [.integer(3)]])
+        let nestedCTE = CommonTableExpression(Identifier("x"), columns: [Identifier("n")],
+            body: .values(ValuesQuery([[.bind(.integer(7))]])))
+        let nestedWith = WithSelect([nestedCTE], body: Select { n }.from(TableReference(QualifiedName("x"))))
+        let nestedQuery = SQLiteQuery(try Select { Expression.scalarSubquery(.withSelect(nestedWith)) }.emit(profile: .f2b))
+        let nestedRows = try await db.read { tx throws(SQLiteError) in try nestedQuery.query(in: tx) }
+        #expect(nestedRows.map(\.values) == [[.integer(7)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

@@ -237,6 +237,10 @@ let witnessWith = try WithSelect([witnessCTE], body: Select { AllColumns() }
     .from(TableReference(QualifiedName("one")))).emit(profile: .f2b)
 precondition(witnessWith.sql == "WITH \"one\" (\"n\") AS (VALUES (?1)) SELECT * FROM \"one\"")
 precondition(witnessWith.bindings == [.integer(1)])
+let nestedWith = try Select { Expression.scalarSubquery(.withSelect(WithSelect([witnessCTE],
+    body: Select { AllColumns() }.from(TableReference(QualifiedName("one")))))) }.emit(profile: .f2b)
+precondition(nestedWith.sql == "SELECT (WITH \"one\" (\"n\") AS (VALUES (?1)) SELECT * FROM \"one\")")
+precondition(nestedWith.bindings == [.integer(1)])
 let commonQuery: Query = .compound(CompoundSelect(Select { Bind(.integer(1)) })
     .appending(.unionAll, Select { Bind(.integer(2)) }))
 let nestedCompound = try Select { Bind(.integer(2)).inSubquery(commonQuery) }.emit(profile: .f2b)

@@ -2,7 +2,7 @@
   "format": "swift-sql-f2b-feature-v1",
   "profile": "SQLiteProfile.f2b",
   "sqliteProfileVersion": "3.54.1",
-  "scope": "Explicit index requirements, selected joins, structured SELECT/compound/VALUES query composition and top-level WITH SELECT; no complete F2B or runtime capability claim",
+  "scope": "Explicit index requirements, selected joins, structured SELECT/compound/VALUES/WITH query composition; no complete F2B or runtime capability claim",
   "tableIndex": {
     "feature": "tableIndex",
     "forms": ["INDEXED BY", "NOT INDEXED"],
@@ -62,7 +62,7 @@
   "withSelect": {
     "feature": "withSelect",
     "forms": ["WITH", "WITH RECURSIVE", "MATERIALIZED", "NOT MATERIALIZED"],
-    "bodyShapes": ["SELECT", "compound", "VALUES"],
+    "bodyShapes": ["SELECT", "compound", "VALUES", "WITH SELECT"],
     "mainShape": "SELECT",
     "rule": "F2B-Q14",
     "nativeCases": ["f2b-recursive-cte", "f2b-cte-materialization"],
@@ -71,10 +71,11 @@
     "sourceAccessDate": "2026-12-16"
   },
   "commonQuery": {
-    "forms": ["SELECT", "compound", "VALUES"],
+    "forms": ["SELECT", "compound", "VALUES", "WITH SELECT"],
     "roles": ["scalar", "EXISTS", "IN", "row IN", "FROM", "JOIN", "CTE body"],
     "rule": "F2B-Q15",
-    "nativeCases": ["f2b-query-compound-in", "f2b-query-compound-scalar", "f2b-query-compound-from", "f2b-query-compound-join"],
+    "withRule": "F2B-Q16",
+    "nativeCases": ["f2b-query-compound-in", "f2b-query-compound-scalar", "f2b-query-compound-from", "f2b-query-compound-join", "f2b-nested-with-scalar", "f2b-nested-with-from"],
     "source": "https://www.sqlite.org/lang_select.html",
     "sourceSHA256": "770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0",
     "sourceAccessDate": "2026-12-16"
