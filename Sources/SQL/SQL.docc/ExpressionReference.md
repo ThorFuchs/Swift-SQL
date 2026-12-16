@@ -8,6 +8,8 @@ aggregate calls over inline partition and ordering expressions. SQLite determine
 placement, peer and default-frame semantics; no implicit tie breaker is added.
 DISTINCT window aggregates are rejected. Named windows and explicit frames are
 outside this subset.
+`Expression.ntile(_:over:)` accepts one structured bucket-count expression;
+SQLite validates its value when executing the query.
 
 ```swift
 import SQL

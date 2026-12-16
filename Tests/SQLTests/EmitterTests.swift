@@ -16,6 +16,11 @@ func inlineWindowsEnforceProfilesRolesAndBudgets() throws {
         #expect(try Select { Expression.window(function, over: WindowSpec()) }.emit(profile: .f2c).sql == "SELECT (\(name)() OVER ())")
     }
     let bindings = WindowSpec(partitionBy: [.bind(.integer(3))], orderBy: [WindowOrdering(.bind(.integer(4)))])
+    let tiles = Select { Expression.ntile(.bind(.integer(2)), over: bindings) }
+    let tilesOutput = try tiles.emit(profile: .f2c)
+    #expect(tilesOutput.sql == "SELECT (ntile(?1) OVER (PARTITION BY ?2 ORDER BY ?3))")
+    #expect(tilesOutput.bindings == [.integer(2), .integer(3), .integer(4)])
+    #expect(throws: SQLError.unsupportedFeature(.inlineWindows)) { try tiles.emit(profile: .f2b) }
     let aggregate = AggregateCall(.sum, .bind(.integer(1))).over(bindings, filter: Bind(.integer(2)))
     let result = try Select { aggregate }.emit(profile: .f2c)
     #expect(result.sql == "SELECT (sum(?1) FILTER (WHERE ?2) OVER (PARTITION BY ?3 ORDER BY ?4))")

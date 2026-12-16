@@ -74,6 +74,14 @@
     "source": "https://www.sqlite.org/windowfunctions.html",
     "sourceSHA256": "a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e",
     "sourceAccessDate": "2026-12-16",
-    "additionalRule": "F2C-W02"
+    "additionalRule": "F2C-W02",
+    "ntile": {
+      "arity": 1,
+      "rule": "F2C-W03",
+      "nativeCases": [
+        "f2c-inline-windows",
+        "f2c-ntile-invalid"
+      ]
+    }
   }
 }

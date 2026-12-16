@@ -482,6 +482,10 @@ struct SQLiteEmitter {
             guard profile.admits(.inlineWindows) else { throw .unsupportedFeature(.inlineWindows) }
             try write("("); try write(function.rawValue); try write("() OVER ")
             try windowSpec(spec, depth: depth + 1); try write(")")
+        case .windowNtile(let buckets, let spec):
+            guard profile.admits(.inlineWindows) else { throw .unsupportedFeature(.inlineWindows) }
+            try write("(ntile("); try expression(buckets, depth: depth + 1); try write(") OVER ")
+            try windowSpec(spec, depth: depth + 1); try write(")")
         case .aggregateWindow(let aggregate, let predicate, let spec):
             guard profile.admits(.inlineWindows) else { throw .unsupportedFeature(.inlineWindows) }
             try write("("); try expression(aggregate, depth: depth + 1)

@@ -5,6 +5,8 @@ precondition(windowWitness.sql == "SELECT (rank() OVER (ORDER BY ?1))")
 precondition(windowWitness.bindings == [.integer(4)])
 let distributionWitness = try Select { Expression.window(.cumulativeDistribution, over: WindowSpec()) }.emit(profile: .f2c)
 precondition(distributionWitness.sql == "SELECT (cume_dist() OVER ())")
+let tileWitness = try Select { Expression.ntile(.bind(.integer(2)), over: WindowSpec()) }.emit(profile: .f2c)
+precondition(tileWitness.sql == "SELECT (ntile(?1) OVER ())" && tileWitness.bindings == [.integer(2)])
 
 struct Documents: Sendable {
     let id = Field<Int64>("id")

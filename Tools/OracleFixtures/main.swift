@@ -131,9 +131,11 @@ private func fixtures() throws -> [Fixture] {
             item(.window(.denseRank, over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))]))),
             item(.window(.percentRank, over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))]))),
             item(.window(.cumulativeDistribution, over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))]))),
+            item(.ntile(.bind(.integer(2)), over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
             item(AggregateCall(.sum, column("val")).over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
             item(AggregateCall(.sum, column("val")).over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]), filter: SQL.Expression.binary(column("val"), .greaterThan, .bind(.integer(10))))),
         ]).from(table("window_data")).orderBy([OrderingTerm(.expression(column("id")))]), profile: .f2c),
+        Fixture("f2c-ntile-invalid", Select([item(.ntile(.literal(.integer(0)), over: WindowSpec()))]).from(table("window_data")), profile: .f2c),
         Fixture("f2c-aggregate-filter", Select([
             item(AggregateCall.countAll().filter(SQL.Expression.binary(column("category"), .equal, .bind(.text("work"))))),
             item(AggregateCall(.sum, column("size")).filter(SQL.Expression.binary(column("category"), .equal, .bind(.text("work"))))),

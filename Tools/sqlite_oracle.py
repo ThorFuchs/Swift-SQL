@@ -38,11 +38,13 @@ def reference_cases():
             "SELECT id, row_number() OVER (PARTITION BY grp ORDER BY val,id), "
             "rank() OVER (PARTITION BY grp ORDER BY val), dense_rank() OVER (PARTITION BY grp ORDER BY val), "
             "percent_rank() OVER (PARTITION BY grp ORDER BY val), cume_dist() OVER (PARTITION BY grp ORDER BY val), "
+            "ntile(?) OVER (PARTITION BY grp ORDER BY val,id), "
             "sum(val) OVER (PARTITION BY grp ORDER BY val,id), "
             "sum(val) FILTER (WHERE val>?) OVER (PARTITION BY grp ORDER BY val,id) FROM window_data ORDER BY id",
-            [10], [(1,1,1,1,0.0,2/3,10,None), (2,2,1,1,0.0,2/3,20,None), (3,3,3,2,1.0,1.0,40,20),
-                   (4,1,1,1,0.0,0.5,None,None), (5,2,2,2,1.0,1.0,5,None)],
+            [2,10], [(1,1,1,1,0.0,2/3,1,10,None), (2,2,1,1,0.0,2/3,1,20,None), (3,3,3,2,1.0,1.0,2,40,20),
+                     (4,1,1,1,0.0,0.5,1,None,None), (5,2,2,2,1.0,1.0,2,5,None)],
         ),
+        "f2c-ntile-invalid": ("SELECT ntile(0) OVER () FROM window_data", [], {"error": "argument of ntile must be a positive integer"}),
         "f2c-aggregate-filter": (
             "SELECT count(*) FILTER (WHERE category=?), sum(size) FILTER (WHERE category=?), "
             "count(DISTINCT owner_id) FILTER (WHERE category=?), sum(size) FILTER (WHERE 0), count(*) FILTER (WHERE NULL) FROM documents",

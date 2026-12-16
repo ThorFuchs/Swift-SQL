@@ -188,8 +188,10 @@ def main():
                 or windows["functions"] != expected_windows or window_cases != expected_windows
                 or windows["nativeCases"] != ["f2c-inline-windows"] or windows["additionalRule"] != "F2C-W02"):
             raise RuntimeError("F2C inline window ledger differs from its declared vocabulary")
+        if windows["ntile"] != {"arity": 1, "rule": "F2C-W03", "nativeCases": ["f2c-inline-windows", "f2c-ntile-invalid"]}:
+            raise RuntimeError("F2C ntile ledger differs from its declared vocabulary")
         report["f2cFeatures"] = {"aggregateFilterFunctions": expected_aggregates,
-                                 "inlineWindowFunctions": expected_windows, "scope": f2c["scope"]}
+                                 "inlineWindowFunctions": expected_windows, "ntile": windows["ntile"], "scope": f2c["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

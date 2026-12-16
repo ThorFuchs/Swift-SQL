@@ -2206,10 +2206,11 @@
       "status": "PARTIAL",
       "note": "F2C admits bounded inline windows for the exact functions in F2C-W01; SQLite determines placement, peers and default frame semantics.",
       "admittedSubforms": [
-        "row_number(), rank(), dense_rank(), percent_rank(), cume_dist() and typed count/sum/total/avg/min/max and count(*) OVER inline window, with optional aggregate FILTER and without DISTINCT"
+        "row_number(), rank(), dense_rank(), percent_rank(), cume_dist() and typed count/sum/total/avg/min/max and count(*) OVER inline window, with optional aggregate FILTER and without DISTINCT",
+        "ntile(expression) OVER bounded inline window; SQLite validates positive bucket count"
       ],
       "remainingSubforms": [
-        "ntile, lag, lead, first_value, last_value and nth_value",
+        "lag, lead, first_value, last_value and nth_value",
         "Additional aggregate signatures and explicit frame restrictions"
       ],
       "profileEvidence": [
@@ -2222,7 +2223,8 @@
         "Tests/SQLTests/EmitterTests.swift:inlineWindowsEnforceProfilesRolesAndBudgets",
         "Tools/sqlite_oracle.py:f2c-inline-windows",
         "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:inlineWindowExecutesThroughAdapter",
-        "Specification/Swift-SQL-F2C.html#F2C-W02"
+        "Specification/Swift-SQL-F2C.html#F2C-W02",
+        "Specification/Swift-SQL-F2C.html#F2C-W03"
       ]
     },
     {
