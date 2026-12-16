@@ -1310,132 +1310,220 @@
       "form": "CREATE [TEMP] TABLE [IF NOT EXISTS]",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "CREATE TABLE, TEMP/TEMPORARY and IF NOT EXISTS"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+      ]
     },
     {
       "id": "D02",
       "form": "CREATE TABLE AS SELECT",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "CREATE TABLE AS structured SELECT"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+      ]
     },
     {
       "id": "D03",
       "form": "Column definition, type name (size/precision)",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Column definitions and structured declared type names with size/precision"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+      ]
     },
     {
       "id": "D04",
       "form": "Column PK [ASC/DESC] [AUTOINCREMENT], NOT NULL, UNIQUE",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Column PRIMARY KEY, sort direction and AUTOINCREMENT",
+        "NOT NULL and UNIQUE with explicit conflict clauses"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+      ]
     },
     {
       "id": "D05",
       "form": "DEFAULT literal/expression; COLLATE",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "DEFAULT literals and admitted schema expressions",
+        "Column COLLATE with named collation"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+      ]
     },
     {
       "id": "D06",
       "form": "CHECK; named constraint",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "CHECK expressions and named constraints"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+      ]
     },
     {
       "id": "D07",
       "form": "Foreign key REFERENCES + columns/actions",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "REFERENCES target and optional column list",
+        "ON DELETE/UPDATE actions, MATCH and deferrability"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+      ]
     },
     {
       "id": "D08",
       "form": "Generated ALWAYS AS (…) VIRTUAL/STORED",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Generated column ALWAYS AS with VIRTUAL or STORED"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+      ]
     },
     {
       "id": "D09",
       "form": "Table PK, UNIQUE, CHECK, FK constraints",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Table PRIMARY KEY, UNIQUE, CHECK and FOREIGN KEY constraints"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+      ]
     },
     {
       "id": "D10",
       "form": "WITHOUT ROWID, STRICT",
       "originalStage": "F3/G",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "WITHOUT ROWID and STRICT table options"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+      ]
     },
     {
       "id": "D11",
       "form": "CREATE [UNIQUE] INDEX … ON … (expr) WHERE",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "CREATE INDEX and UNIQUE INDEX",
+        "Indexed expressions, collations, order and partial WHERE"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createindex.html (accessed 2026-12-16; SHA256 13c810d494653e2400e49ba563e5894b5bb623e4b797a10e84251ef598e39519)"
+      ]
     },
     {
       "id": "D12",
       "form": "CREATE [TEMP] VIEW [IF NOT EXISTS] … AS SELECT",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "CREATE VIEW with TEMP, IF NOT EXISTS, column list and SELECT body"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createview.html (accessed 2026-12-16; SHA256 8f260ab57ad0f5f51bb53b66657e1bd624873bd816c29b646a020ecb3eea0ccd)"
+      ]
     },
     {
       "id": "D13",
@@ -1464,33 +1552,58 @@
       "form": "CREATE VIRTUAL TABLE … USING module(args)",
       "originalStage": "G",
       "workPackage": "F3C",
-      "status": "UNREVIEWED",
-      "note": "Only structured, profile-admitted module grammar; no raw argument fragment.",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3C. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "CREATE VIRTUAL TABLE with validated module-specific arguments"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createvtab.html (accessed 2026-12-16; SHA256 b97fac06ee7a2344edac5b9652b98bf54dc9621923fce9a24ca5a67f5fb04df6)"
+      ]
     },
     {
       "id": "D16",
       "form": "ALTER TABLE RENAME TO / RENAME COLUMN / ADD COLUMN / DROP COLUMN",
       "originalStage": "F3/G",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "RENAME TABLE, RENAME COLUMN, ADD COLUMN and DROP COLUMN"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_altertable.html (accessed 2026-12-16; SHA256 deb6861b7727d2d2a0bb149788579a8b7eb442bcc58d075bc92422ee2d77f370)"
+      ]
     },
     {
       "id": "D17",
       "form": "DROP TABLE / INDEX / VIEW / TRIGGER [IF EXISTS]",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "DROP TABLE, INDEX and VIEW with IF EXISTS",
+        "DROP TRIGGER requires explicit scope decision"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_droptable.html (accessed 2026-12-16; SHA256 aa22a485393e5ddbd263c18b831b5e09e48fc2c27e34f0cbd46ab4410d635769)",
+        "https://www.sqlite.org/lang_dropindex.html (accessed 2026-12-16; SHA256 0f1ec147e695827f654709063cf09f0be67e49bdc8a63824445889320814d4cf)",
+        "https://www.sqlite.org/lang_dropview.html (accessed 2026-12-16; SHA256 7ed51f1fd967acd4bdea094e3a1eef3cbfc909a24ff0315eb9ff05be082160b1)",
+        "https://www.sqlite.org/lang_droptrigger.html (accessed 2026-12-16; SHA256 10927109fba8f6e7f2a7fa4f0823755553b1258561b2fac0ad9ae1be6b77025c)"
+      ]
     },
     {
       "id": "A01",
@@ -1747,110 +1860,181 @@
       "form": "json(), jsonb(), json_valid(), json_error_position()",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F2D. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "json, jsonb, json_valid and json_error_position with documented signatures and flags"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+      ]
     },
     {
       "id": "J02",
       "form": "json_extract, jsonb_extract, ->, ->>",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F2D. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "json_extract and jsonb_extract",
+        "JSON -> and ->> operators with version and JSONB semantics"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+      ]
     },
     {
       "id": "J03",
       "form": "json_array, json_object, jsonb_array, jsonb_object",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F2D. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "json_array/json_object and JSONB constructor variants"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+      ]
     },
     {
       "id": "J04",
       "form": "json_insert/set/replace and jsonb variants",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F2D. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "json_insert/set/replace and JSONB variants with ordered paths and value provenance"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+      ]
     },
     {
       "id": "J05",
       "form": "json_remove / jsonb_remove, json_patch / jsonb_patch",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F2D. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "json_remove/jsonb_remove and json_patch/jsonb_patch"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+      ]
     },
     {
       "id": "J06",
       "form": "json_type, json_array_length, json_quote, json_pretty",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F2D. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "json_type, json_array_length, json_quote and json_pretty"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+      ]
     },
     {
       "id": "J07",
       "form": "json_group_array/object and jsonb_* aggregate variants",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F2D. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "json_group_array/object and JSONB aggregate variants"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+      ]
     },
     {
       "id": "J08",
       "form": "json_each/tree and jsonb_each/tree",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F2D. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "json_each/tree and version-gated jsonb_each/tree table-valued forms"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+      ]
     },
     {
       "id": "J09",
       "form": "JSON path grammar including dynamic path and literal path",
       "originalStage": "F2",
       "workPackage": "F2D",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F2D. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Structured or bound JSON paths, dynamic path semantics and malformed path errors"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+      ]
     },
     {
       "id": "J10",
       "form": "Generated columns/partial or expression index over JSON",
       "originalStage": "F3/G",
       "workPackage": "F3B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Generated columns and partial/expression indexes over JSON, subject to schema roles"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+      ]
     },
     {
       "id": "T01",
