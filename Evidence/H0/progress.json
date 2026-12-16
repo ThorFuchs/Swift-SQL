@@ -105,14 +105,16 @@
   "wasi": {
     "sdk": "swift-6.4.2-RELEASE_wasm",
     "build": "PASS",
-    "runtime": "HOLD: WasmKit unavailable"
+    "runtime": "WasmKit 0.3.1",
+    "execution": "PASS SQLConsumerWitness",
+    "wasmSHA256": "1c8dd2c76e379ce40fb8da1cc755615f8a15d8f8dcb45b9b7fbc3f7dace59e27",
+    "scope": "pure SQL consumer; no native SQLite execution"
   },
   "compileManifestUnregisteredWitness": "PASS: expected rejection",
   "ledger": "4 PARTIAL, 112 UNREVIEWED, 6 DEFERRED, 4 EXCLUDED, 6 OWNER",
   "holds": [
     "H0 coverage reconciliation and audits incomplete",
     "Apple SDK and execution unavailable",
-    "WASI execution not verified",
     "Further H0, F2-F5 and release gates remain"
   ],
   "inventoryComparison": "PASS: all original IDs and rows match pinned upstream bytes"
