@@ -2,13 +2,22 @@
   "format": "swift-sql-f2b-feature-v1",
   "profile": "SQLiteProfile.f2b",
   "sqliteProfileVersion": "3.54.1",
-  "scope": "Only explicit index requirements on named FROM and JOIN tables; no complete F2B or runtime capability claim",
+  "scope": "Explicit index requirements and selected outer/natural joins on named tables; no complete F2B or runtime capability claim",
   "tableIndex": {
     "feature": "tableIndex",
     "forms": ["INDEXED BY", "NOT INDEXED"],
     "rule": "F2B-Q01",
     "source": "https://www.sqlite.org/lang_indexedby.html",
     "sourceSHA256": "72a0eea0bb10b81aa518ce31b509965484ef38a01be007edd680d19e68298a13",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "extendedJoins": {
+    "feature": "extendedJoins",
+    "constrained": ["LEFT OUTER JOIN", "RIGHT JOIN", "RIGHT OUTER JOIN", "FULL JOIN", "FULL OUTER JOIN"],
+    "natural": ["NATURAL JOIN", "NATURAL LEFT JOIN", "NATURAL RIGHT JOIN", "NATURAL FULL JOIN"],
+    "rule": "F2B-Q02",
+    "source": "https://www.sqlite.org/lang_select.html",
+    "sourceSHA256": "770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0",
     "sourceAccessDate": "2026-12-16"
   }
 }

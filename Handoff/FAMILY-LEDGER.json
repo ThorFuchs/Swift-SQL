@@ -899,16 +899,21 @@
       "status": "PARTIAL",
       "note": "",
       "admittedSubforms": [
-        "LEFT JOIN named table with ON or nonempty USING"
+        "LEFT JOIN named table with ON or nonempty USING",
+        "LEFT OUTER JOIN on named sources with explicit ON or nonempty USING in F2B"
       ],
       "remainingSubforms": [
-        "Explicit OUTER spelling and wider relation/join grammar remain unrepresented or unqualified"
+        "Other relation forms and join contexts remain unrepresented or unqualified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G02",
         "Tools/sqlite_oracle.py:left-using",
         "Tests/SQLTests/EmitterTests.swift",
-        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q02",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bExtendedJoinsEnforceKindsAndConstraints",
+        "Tools/sqlite_oracle.py:f2b-left-outer,f2b-right-join,f2b-full-using,f2b-natural-inner,f2b-natural-left,f2b-natural-right,f2b-natural-full"
       ]
     },
     {
@@ -916,18 +921,23 @@
       "form": "RIGHT/FULL OUTER JOIN",
       "originalStage": "F2/G",
       "workPackage": "F2B",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "The explicitly selected F2B SQLite 3.54.1 profile admits the named-source subset; native version and execution remain independent.",
+      "admittedSubforms": [
+        "RIGHT JOIN, RIGHT OUTER JOIN, FULL JOIN and FULL OUTER JOIN with explicit ON or nonempty USING on named sources"
+      ],
       "remainingSubforms": [
-        "RIGHT JOIN and RIGHT OUTER JOIN",
-        "FULL JOIN and FULL OUTER JOIN, including native version admission"
+        "Other source kinds, optional constraints, join spellings and older engine profiles remain unqualified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Select.swift",
         "Sources/SQL/Syntax/Expression.swift",
-        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q02",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bExtendedJoinsEnforceKindsAndConstraints",
+        "Tools/sqlite_oracle.py:f2b-left-outer,f2b-right-join,f2b-full-using,f2b-natural-inner,f2b-natural-left,f2b-natural-right,f2b-natural-full"
       ]
     },
     {
@@ -958,16 +968,21 @@
       "status": "PARTIAL",
       "note": "F1 admits nonempty USING for INNER/LEFT; NATURAL and other forms need explicit review.",
       "admittedSubforms": [
-        "Nonempty USING identifier list for INNER and LEFT JOIN"
+        "Nonempty USING identifier list for INNER and LEFT JOIN",
+        "NATURAL, NATURAL LEFT, NATURAL RIGHT and NATURAL FULL JOIN without ON or USING on named sources in F2B"
       ],
       "remainingSubforms": [
-        "NATURAL JOIN and broader relation and join variants remain open"
+        "Other NATURAL spellings and broader source and join variants remain unqualified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G02",
         "Tests/SQLTests/EmitterTests.swift",
         "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
-        "Tools/sqlite_oracle.py:inner-using,left-using"
+        "Tools/sqlite_oracle.py:inner-using,left-using",
+        "Specification/Swift-SQL-F2B.html#F2B-Q02",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bExtendedJoinsEnforceKindsAndConstraints",
+        "Tools/sqlite_oracle.py:f2b-left-outer,f2b-right-join,f2b-full-using,f2b-natural-inner,f2b-natural-left,f2b-natural-right,f2b-natural-full"
       ]
     },
     {

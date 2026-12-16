@@ -161,6 +161,14 @@ do {
     _ = try indexedQuery.emit(profile: .f2a)
     fatalError("Expected F2A index requirement rejection")
 } catch SQLError.unsupportedFeature(.tableIndex) {}
+let joined = Select { AllColumns() }.from(TableReference(QualifiedName("a")))
+    .join(Join(.naturalFull, TableReference(QualifiedName("b")), constraint: .none))
+let joinedSQL = try joined.emit(profile: .f2b)
+precondition(joinedSQL.sql == "SELECT * FROM \"a\" NATURAL FULL JOIN \"b\"")
+do {
+    _ = try joined.emit(profile: .f2a)
+    fatalError("Expected F2A extended-join rejection")
+} catch SQLError.unsupportedFeature(.extendedJoins) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

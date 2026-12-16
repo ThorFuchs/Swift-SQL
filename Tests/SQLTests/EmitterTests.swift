@@ -2,6 +2,31 @@ import SQL
 import Testing
 
 @Test
+func f2bExtendedJoinsEnforceKindsAndConstraints() throws {
+    let left = TableReference(QualifiedName("a"))
+    let right = TableReference(QualifiedName("b"))
+    let condition = Expression.binary(.column(QualifiedName("x")), .equal, .bind(.integer(2)))
+    let constrained: [JoinKind] = [.leftOuter, .right, .rightOuter, .full, .fullOuter]
+    for kind in constrained {
+        let query = Select { Literal(.integer(1)) }.from(left).join(Join(kind, right, constraint: .on(condition)))
+        #expect(throws: SQLError.unsupportedFeature(.extendedJoins)) { try query.emit(profile: .f2a) }
+        let result = try query.emit(profile: .f2b)
+        #expect(result.sql == "SELECT 1 FROM \"a\" \(kind.rawValue) \"b\" ON (\"x\" = ?1)")
+        #expect(result.bindings == [.integer(2)])
+        let invalid = Select { Literal(.integer(1)) }.from(left).join(Join(kind, right, constraint: .none))
+        #expect(throws: SQLError.invalidJoinConstraint) { try invalid.emit(profile: .f2b) }
+    }
+    let natural: [JoinKind] = [.natural, .naturalLeft, .naturalRight, .naturalFull]
+    for kind in natural {
+        let query = Select { Literal(.integer(1)) }.from(left).join(Join(kind, right, constraint: .none))
+        #expect(throws: SQLError.unsupportedFeature(.extendedJoins)) { try query.emit() }
+        #expect(try query.emit(profile: .f2b).sql == "SELECT 1 FROM \"a\" \(kind.rawValue) \"b\"")
+        let invalid = Select { Literal(.integer(1)) }.from(left).join(Join(kind, right, constraint: .on(condition)))
+        #expect(throws: SQLError.invalidJoinConstraint) { try invalid.emit(profile: .f2b) }
+    }
+}
+
+@Test
 func f2bTableIndexPreservesQuotingAliasAndProfile() throws {
     let source = TableReference(QualifiedName([Identifier("main"), Identifier("expression_data")]),
                                 alias: Identifier("e"), index: .indexedBy(Identifier("index\"name")))

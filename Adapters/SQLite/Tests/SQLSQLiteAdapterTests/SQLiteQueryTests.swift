@@ -4,6 +4,26 @@ import SQLSQLiteAdapter
 import Testing
 
 @Test
+func f2bFullJoinUsesNativeNullExtension() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        try await db.write { transaction throws(SQLiteError) in
+            _ = try transaction.execute("CREATE TABLE join_a (n INTEGER)")
+            _ = try transaction.execute("CREATE TABLE join_b (n INTEGER)")
+            _ = try transaction.execute("INSERT INTO join_a VALUES (1),(2)")
+            _ = try transaction.execute("INSERT INTO join_b VALUES (2),(3)")
+        }
+        let n = Expression.column(QualifiedName("n"))
+        let query = SQLiteQuery(try Select { n }.from(TableReference(QualifiedName("join_a")))
+            .join(Join(.full, TableReference(QualifiedName("join_b")), constraint: .using([Identifier("n")])))
+            .orderBy([OrderingTerm(.expression(n))]).emit(profile: .f2b))
+        let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+        #expect(rows.map(\.values) == [[.integer(1)], [.integer(2)], [.integer(3)]])
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
 func f2bExplicitIndexRunsThroughPinnedAdapter() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {

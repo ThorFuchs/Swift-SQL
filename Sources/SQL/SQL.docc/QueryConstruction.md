@@ -38,6 +38,23 @@ INNER and LEFT require ON or nonempty USING in this profile. CROSS admits
 no join constraint. HAVING legality and aggregate grouping remain native
 SQL questions. A query may have no FROM source, but JOIN requires FROM.
 
+The experimental F2B profile adds LEFT OUTER, RIGHT, RIGHT OUTER, FULL
+and FULL OUTER with ON or nonempty USING, and NATURAL, NATURAL LEFT,
+NATURAL RIGHT and NATURAL FULL without a separate constraint. SQLite chooses
+NATURAL columns by matching names and determines outer-join NULL extension.
+This is a deliberately bounded subset of SQLite's accepted join grammar.
+
+```swift
+import SQL
+
+let query = Select { AllColumns() }
+    .from(TableReference(QualifiedName("a")))
+    .join(Join(.full, TableReference(QualifiedName("b")), constraint: .using([Identifier("id")])))
+let result = try query.emit(profile: .f2b)
+precondition(result.sql == "SELECT * FROM \"a\" FULL JOIN \"b\" USING (\"id\")")
+precondition(result.bindings.isEmpty)
+```
+
 ## Explicit table index requirements
 
 The experimental F2B syntax profile adds a named index requirement or

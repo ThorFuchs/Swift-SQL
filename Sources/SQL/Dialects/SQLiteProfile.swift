@@ -54,6 +54,8 @@ public enum SQLiteFeature: String, Sendable {
     case rowBetween
     /// Explicit INDEXED BY and NOT INDEXED on named table sources.
     case tableIndex
+    /// Additional explicit outer and natural join keywords in the F2B profile.
+    case extendedJoins
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -101,6 +103,7 @@ public struct SQLiteProfile: Sendable {
         case .rowMembership: f2aEnabled
         case .rowBetween: f2aEnabled
         case .tableIndex: f2bEnabled
+        case .extendedJoins: f2bEnabled
         }
     }
 }

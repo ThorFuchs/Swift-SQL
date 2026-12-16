@@ -49,7 +49,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A expression and F2B index forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A expressions and F2B index and join forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -114,7 +114,17 @@ def main():
                 or f2b["tableIndex"]["feature"] != "tableIndex"
                 or f2b["tableIndex"]["forms"] != ["INDEXED BY", "NOT INDEXED"]):
             raise RuntimeError("F2B index feature ledger differs from the admitted profile")
-        report["f2bFeatures"] = {"tableIndexForms": f2b["tableIndex"]["forms"], "scope": f2b["scope"]}
+        joins = f2b["extendedJoins"]
+        source_select = (ROOT / "Sources/SQL/Syntax/Select.swift").read_text()
+        join_enum = source_select.split("public enum JoinKind:", 1)[1].split("/// The constraint associated", 1)[0]
+        join_spellings = re.findall(r'^\s*case\s+\w+\s*=\s*"([^"]+)"', join_enum, re.M)
+        expected_joins = ["LEFT OUTER JOIN", "RIGHT JOIN", "RIGHT OUTER JOIN", "FULL JOIN", "FULL OUTER JOIN",
+                          "NATURAL JOIN", "NATURAL LEFT JOIN", "NATURAL RIGHT JOIN", "NATURAL FULL JOIN"]
+        if (joins["feature"] != "extendedJoins" or joins["constrained"] + joins["natural"] != expected_joins
+                or any(join_spellings.count(spelling) != 1 for spelling in expected_joins)):
+            raise RuntimeError("F2B join feature ledger differs from its declared vocabulary")
+        report["f2bFeatures"] = {"tableIndexForms": f2b["tableIndex"]["forms"], "extendedJoinForms": expected_joins,
+                                 "scope": f2b["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         operators = features["operators"]
         expected_operators = {"bitwiseAnd": "&", "bitwiseOr": "|", "shiftLeft": "<<", "shiftRight": ">>"}

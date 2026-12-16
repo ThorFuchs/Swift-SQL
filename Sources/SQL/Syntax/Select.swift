@@ -31,7 +31,7 @@ public struct TableReference: Sendable {
     }
 }
 
-/// The admitted F1 join keywords.
+/// Join keywords; extended forms require the F2B profile.
 public enum JoinKind: String, Sendable {
     /// INNER JOIN; requires an ON or USING constraint.
     case inner = "INNER JOIN"
@@ -39,6 +39,24 @@ public enum JoinKind: String, Sendable {
     case left = "LEFT JOIN"
     /// CROSS JOIN; no constraint is admitted.
     case cross = "CROSS JOIN"
+    /// LEFT OUTER JOIN; requires ON or USING in this profile.
+    case leftOuter = "LEFT OUTER JOIN"
+    /// RIGHT JOIN; requires ON or USING in this profile.
+    case right = "RIGHT JOIN"
+    /// RIGHT OUTER JOIN; requires ON or USING in this profile.
+    case rightOuter = "RIGHT OUTER JOIN"
+    /// FULL JOIN; requires ON or USING in this profile.
+    case full = "FULL JOIN"
+    /// FULL OUTER JOIN; requires ON or USING in this profile.
+    case fullOuter = "FULL OUTER JOIN"
+    /// NATURAL JOIN; an explicit ON or USING is not admitted.
+    case natural = "NATURAL JOIN"
+    /// NATURAL LEFT JOIN; an explicit ON or USING is not admitted.
+    case naturalLeft = "NATURAL LEFT JOIN"
+    /// NATURAL RIGHT JOIN; an explicit ON or USING is not admitted.
+    case naturalRight = "NATURAL RIGHT JOIN"
+    /// NATURAL FULL JOIN; an explicit ON or USING is not admitted.
+    case naturalFull = "NATURAL FULL JOIN"
 }
 
 /// The constraint associated with a join. Emission checks its compatibility with the kind.
@@ -47,7 +65,7 @@ public enum JoinConstraint: Sendable {
     case on(Expression)
     /// An ordered, nonempty list of unqualified column names.
     case using([Identifier])
-    /// No constraint; admitted only for CROSS JOIN.
+    /// No constraint; admitted for CROSS JOIN and F2B NATURAL JOIN forms.
     case none
 }
 

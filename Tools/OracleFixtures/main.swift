@@ -106,6 +106,33 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-left-outer", Select([item(column("l", "n")), item(column("r", "n"))])
+            .from(table("sort_numbers", as: "l"))
+            .join(Join(.leftOuter, table("join_numbers", as: "r"),
+                       constraint: .on(.binary(column("l", "n"), .equal, column("r", "n")))))
+            .orderBy([OrderingTerm(.expression(column("l", "n")))]), profile: .f2b),
+        Fixture("f2b-natural-inner", Select([item(column("n"))]).from(table("sort_numbers"))
+            .join(Join(.natural, table("join_numbers"), constraint: .none))
+            .orderBy([OrderingTerm(.expression(column("n")))]), profile: .f2b),
+        Fixture("f2b-natural-left", Select([item(column("n"))]).from(table("sort_numbers"))
+            .join(Join(.naturalLeft, table("join_numbers"), constraint: .none))
+            .orderBy([OrderingTerm(.expression(column("n")))]), profile: .f2b),
+        Fixture("f2b-natural-right", Select([item(column("n"))]).from(table("sort_numbers"))
+            .join(Join(.naturalRight, table("join_numbers"), constraint: .none))
+            .orderBy([OrderingTerm(.expression(column("n")))]), profile: .f2b),
+        Fixture("f2b-right-join", Select([item(column("l", "n")), item(column("r", "n"))])
+            .from(table("sort_numbers", as: "l"))
+            .join(Join(.rightOuter, table("join_numbers", as: "r"),
+                       constraint: .on(.binary(column("l", "n"), .equal, column("r", "n")))))
+            .orderBy([OrderingTerm(.expression(column("r", "n")))]), profile: .f2b),
+        Fixture("f2b-full-using", Select([item(column("n"))])
+            .from(table("sort_numbers"))
+            .join(Join(.full, table("join_numbers"), constraint: .using([Identifier("n")])))
+            .orderBy([OrderingTerm(.expression(column("n")))]), profile: .f2b),
+        Fixture("f2b-natural-full", Select([item(column("n"))])
+            .from(table("sort_numbers"))
+            .join(Join(.naturalFull, table("join_numbers"), constraint: .none))
+            .orderBy([OrderingTerm(.expression(column("n")))]), profile: .f2b),
         Fixture("f2b-indexed-by", Select([item(column("e", "x"))])
             .from(TableReference(QualifiedName("expression_data"), alias: Identifier("e"), index: .indexedBy(Identifier("expression_xy"))))
             .where(.binary(.binary(column("e", "x"), .add, column("e", "y")), .equal, .bind(.integer(3))))

@@ -34,6 +34,31 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2b-left-outer": (
+            "SELECT l.n, r.n FROM sort_numbers AS l LEFT OUTER JOIN join_numbers AS r ON l.n=r.n ORDER BY l.n",
+            [], [(1, None), (2, 2)],
+        ),
+        "f2b-natural-inner": (
+            "SELECT n FROM sort_numbers NATURAL JOIN join_numbers ORDER BY n", [], [(2,)],
+        ),
+        "f2b-natural-left": (
+            "SELECT n FROM sort_numbers NATURAL LEFT JOIN join_numbers ORDER BY n", [], [(1,), (2,)],
+        ),
+        "f2b-natural-right": (
+            "SELECT n FROM sort_numbers NATURAL RIGHT JOIN join_numbers ORDER BY n", [], [(2,), (3,)],
+        ),
+        "f2b-right-join": (
+            "SELECT l.n, r.n FROM sort_numbers AS l RIGHT OUTER JOIN join_numbers AS r ON l.n=r.n ORDER BY r.n",
+            [], [(2, 2), (None, 3)],
+        ),
+        "f2b-full-using": (
+            "SELECT n FROM sort_numbers FULL JOIN join_numbers USING(n) ORDER BY n",
+            [], [(1,), (2,), (3,)],
+        ),
+        "f2b-natural-full": (
+            "SELECT n FROM sort_numbers NATURAL FULL JOIN join_numbers ORDER BY n",
+            [], [(1,), (2,), (3,)],
+        ),
         "f2b-indexed-by": (
             "SELECT e.x FROM expression_data AS e INDEXED BY expression_xy WHERE e.x+e.y=? ORDER BY e.x",
             [3], [(1,), (2,)],

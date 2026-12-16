@@ -51,8 +51,17 @@ struct SQLiteEmitter {
         try listSize(statement.joins.count)
         for join in statement.joins {
             try visit()
+            switch join.kind {
+            case .inner, .left, .cross: break
+            default:
+                guard profile.admits(.extendedJoins) else { throw .unsupportedFeature(.extendedJoins) }
+            }
             switch (join.kind, join.constraint) {
             case (.cross, .none), (.inner, .on), (.inner, .using), (.left, .on), (.left, .using): break
+            case (.leftOuter, .on), (.leftOuter, .using), (.right, .on), (.right, .using),
+                 (.rightOuter, .on), (.rightOuter, .using), (.full, .on), (.full, .using),
+                 (.fullOuter, .on), (.fullOuter, .using), (.natural, .none), (.naturalLeft, .none),
+                 (.naturalRight, .none), (.naturalFull, .none): break
             default: throw .invalidJoinConstraint
             }
             try write(" ")
