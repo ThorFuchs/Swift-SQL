@@ -2,6 +2,23 @@ import SQL
 import Testing
 
 @Test
+func f2aRegexpRequiresProfileAndPreservesBindings() throws {
+    let query = Select {
+        Bind(.text("abc")).regexp(Bind(.text("^a")))
+        Bind(.text("xyz")).notRegexp(Bind(.text("^a")))
+    }
+    #expect(throws: SQLError.unsupportedFeature(.regexpOperators)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.regexpOperators)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let output = try query.emit(profile: .f2a)
+    #expect(output.sql == "SELECT (?1 REGEXP ?2), (?3 NOT REGEXP ?4)")
+    #expect(output.bindings == [.text("abc"), .text("^a"), .text("xyz"), .text("^a")])
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2a, limits: SQLLimits(depth: 1)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2a, limits: SQLLimits(bindings: 3)) }
+}
+
+@Test
 func likelihoodRequiresNativeCompatibleProbabilityLiteral() throws {
     let value = Expression.bind(.integer(7))
     for probability in [0.0, 0.5, 1.0] {

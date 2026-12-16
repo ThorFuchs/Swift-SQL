@@ -36,6 +36,10 @@ public enum BinaryOperator: String, Sendable {
     case jsonText = "->"
     /// SQLite JSON extraction producing an SQL scalar or NULL; admitted by F2A.
     case jsonValue = "->>"
+    /// SQLite REGEXP syntax; a connection-provided function is required.
+    case regexp = "REGEXP"
+    /// SQLite NOT REGEXP syntax; a connection-provided function is required.
+    case notRegexp = "NOT REGEXP"
     /// SQL equality.
     case equal = "="
     /// SQL inequality.

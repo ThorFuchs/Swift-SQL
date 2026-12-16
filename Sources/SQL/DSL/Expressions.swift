@@ -133,6 +133,16 @@ extension SQLExpressible {
         .binary(sqlExpression, .jsonValue, path.sqlExpression)
     }
 
+    /// Forms SQLite REGEXP syntax; a runtime-provided function defines matching.
+    public func regexp(_ pattern: some SQLExpressible) -> Expression {
+        .binary(sqlExpression, .regexp, pattern.sqlExpression)
+    }
+
+    /// Forms SQLite NOT REGEXP syntax; a runtime-provided function defines matching.
+    public func notRegexp(_ pattern: some SQLExpressible) -> Expression {
+        .binary(sqlExpression, .notRegexp, pattern.sqlExpression)
+    }
+
     /// Forms unary SQL NOT.
     public func not() -> Expression { .unary(.not, sqlExpression) }
     /// Forms unary SQL minus.

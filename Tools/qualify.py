@@ -160,6 +160,13 @@ def main():
                 or any(declarations.get(name) != spelling for name, spelling in json_actual.items())
                 or features["jsonFeature"] != "jsonOperators"):
             raise RuntimeError("F2A JSON operator ledger differs from its declared vocabulary")
+        regexp_operators = features["regexpOperators"]
+        regexp_expected = {"regexp": "REGEXP", "notRegexp": "NOT REGEXP"}
+        regexp_actual = {item["case"]: item["sql"] for item in regexp_operators}
+        if (len(regexp_operators) != len(regexp_actual) or regexp_actual != regexp_expected
+                or any(declarations.get(name) != spelling for name, spelling in regexp_actual.items())
+                or features["regexpFeature"] != "regexpOperators"):
+            raise RuntimeError("F2A REGEXP operator ledger differs from its declared vocabulary")
         report["f2aFeatures"] = {"registeredOperators": len(operators) + len(comparison), "scope": features["scope"]}
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])
@@ -202,7 +209,7 @@ def main():
             oracle_environment["LD_LIBRARY_PATH"] = str(args.sqlite_library_dir.resolve()) + os.pathsep + oracle_environment.get("LD_LIBRARY_PATH", "")
         oracle = json.loads(run("sqlite-oracle", oracle_command, env=oracle_environment).stdout)
         report["nativeOracle"] = {key: oracle[key] for key in (
-            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "fixtureSHA256"
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "fixtureSHA256"
         ) if key in oracle}
         if source_hashes() != report["sourceSHA256"]:
             raise RuntimeError("source changed during qualification; rerun against a stable tree")

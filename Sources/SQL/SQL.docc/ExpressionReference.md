@@ -74,6 +74,19 @@ precondition(result.bindings == [.text("a_b"), .text("a!_b"), .text("!")])
 bound pattern still contains glob syntax, and the connection may override the
 native implementation.
 
+`REGEXP` and `NOT REGEXP` are syntax only: SQLite does not provide a default
+REGEXP function. A connection must register a provider, whose pattern language
+and behavior are separate from the syntax profile. Binding a pattern does not
+make that provider's pattern language literal.
+
+```swift
+import SQL
+
+let result = try Select { Bind(.text("abc")).regexp(Bind(.text("^a"))) }.emit(profile: .f2a)
+precondition(result.sql == "SELECT (?1 REGEXP ?2)")
+precondition(result.bindings == [.text("abc"), .text("^a")])
+```
+
 ```swift
 import SQL
 

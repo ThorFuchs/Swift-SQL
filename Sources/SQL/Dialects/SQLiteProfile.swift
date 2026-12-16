@@ -42,6 +42,8 @@ public enum SQLiteFeature: String, Sendable {
     case jsonOperators
     /// The explicitly registered F2A scalar function subset.
     case scalarFunctions
+    /// REGEXP and NOT REGEXP syntax; the runtime must provide a matching function.
+    case regexpOperators
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -78,6 +80,7 @@ public struct SQLiteProfile: Sendable {
         case .castExpression: f2aEnabled
         case .jsonOperators: f2aEnabled
         case .scalarFunctions: f2aEnabled
+        case .regexpOperators: f2aEnabled
         }
     }
 }

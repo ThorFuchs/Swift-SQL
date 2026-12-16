@@ -434,17 +434,24 @@
       "form": "MATCH, REGEXP and negated forms",
       "originalStage": "F2/G",
       "workPackage": "F2A",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed expression vocabulary. Implement and qualify the listed F2A forms; no native or profile admission is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2A admits REGEXP syntax only; SQLite has no default implementation and a connection provider determines behavior. MATCH remains open.",
+      "admittedSubforms": [
+        "Structured REGEXP and NOT REGEXP expressions under the explicit F2A profile"
+      ],
       "remainingSubforms": [
-        "MATCH and NOT MATCH operators with provider/context admission",
-        "REGEXP and NOT REGEXP operators with registered-function availability"
+        "MATCH and NOT MATCH with FTS/provider/context admission",
+        "Provider-specific regular expression syntax, error and runtime availability qualification"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E01",
         "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
-        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E16",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-regexp (fixture-only Python re provider; default absence checked)",
+        "Tests/SQLTests/EmitterTests.swift:f2aRegexpRequiresProfileAndPreservesBindings"
       ]
     },
     {

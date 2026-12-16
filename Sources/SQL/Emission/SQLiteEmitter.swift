@@ -136,6 +136,8 @@ struct SQLiteEmitter {
                 guard profile.admits(.distinctComparison) else { throw .unsupportedFeature(.distinctComparison) }
             case .jsonText, .jsonValue:
                 guard profile.admits(.jsonOperators) else { throw .unsupportedFeature(.jsonOperators) }
+            case .regexp, .notRegexp:
+                guard profile.admits(.regexpOperators) else { throw .unsupportedFeature(.regexpOperators) }
             default: break
             }
             try write("("); try expression(lhs, depth: depth + 1)

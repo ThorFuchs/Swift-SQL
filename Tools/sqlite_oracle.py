@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 import shutil
 import sqlite3
@@ -33,6 +34,10 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-regexp": (
+            "SELECT ? REGEXP ?, ? NOT REGEXP ?, NULL REGEXP ?",
+            ["abc", "^a", "xyz", "^a", "^a"], [(1, 1, None)],
+        ),
         "f2a-likelihood": (
             "SELECT likelihood(?,0.25), likely(NULL), unlikely(3)", [7], [(7, None, 3)],
         ),
@@ -354,6 +359,20 @@ def main():
         else:
             raise RuntimeError("unknown quoted identifier was accepted; oracle is invalid")
         setup(connection)
+
+        try:
+            connection.execute("SELECT 'x' REGEXP 'x'").fetchall()
+        except sqlite3.OperationalError as error:
+            if "no such function: REGEXP" not in str(error):
+                raise RuntimeError("unexpected missing-REGEXP control error") from error
+        else:
+            raise RuntimeError("REGEXP unexpectedly available before fixture provider registration")
+        def fixture_regexp(pattern, value):
+            if pattern is None or value is None:
+                return None
+            return int(re.search(pattern, value) is not None)
+        connection.create_function("regexp", 2, fixture_regexp)
+        report["regexpProvider"] = "Python re callback registered only in disposable oracle connection; default absence verified"
 
         # Native preparation requires a REAL probability literal, not an integer
         # token or a bound parameter, even when their values are in range.

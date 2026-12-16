@@ -106,6 +106,11 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-regexp", Select([
+            item(.binary(.bind(.text("abc")), .regexp, .bind(.text("^a")))),
+            item(.binary(.bind(.text("xyz")), .notRegexp, .bind(.text("^a")))),
+            item(.binary(null, .regexp, .bind(.text("^a")))),
+        ]), profile: .f2a),
         Fixture("f2a-likelihood", Select([
             item(.call(.likelihood, [.bind(.integer(7)), .literal(.real(0.25))])),
             item(.call(.likely, [null])),

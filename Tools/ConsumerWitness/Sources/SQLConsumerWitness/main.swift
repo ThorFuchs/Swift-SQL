@@ -114,6 +114,13 @@ precondition(epoch.bindings == [.text("1970-01-01")])
 let hint = try Select { Expression.call(.likelihood, [.bind(.integer(7)), .literal(.real(0.25))]) }.emit(profile: .f2a)
 precondition(hint.sql == "SELECT likelihood(?1, 0.25)")
 precondition(hint.bindings == [.integer(7)])
+let regex = try Select { Bind(.text("abc")).regexp(Bind(.text("^a"))) }.emit(profile: .f2a)
+precondition(regex.sql == "SELECT (?1 REGEXP ?2)")
+precondition(regex.bindings == [.text("abc"), .text("^a")])
+do {
+    _ = try Select { Bind(.text("abc")).notRegexp(Bind(.text("^a"))) }.emit()
+    fatalError("Expected F1 REGEXP rejection")
+} catch SQLError.unsupportedFeature(.regexpOperators) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {
