@@ -99,6 +99,22 @@ public enum SQLFunction: Sendable, Equatable {
     case substring
     /// SQLite octet_length with one argument; admitted by the F2A profile.
     case octetLength
+    /// SQLite instr with two arguments; admitted by the F2A profile.
+    case instr
+    /// SQLite replace with three arguments; admitted by the F2A profile.
+    case replace
+    /// SQLite trim with one or two arguments; admitted by the F2A profile.
+    case trim
+    /// SQLite ltrim with one or two arguments; admitted by the F2A profile.
+    case leftTrim
+    /// SQLite rtrim with one or two arguments; admitted by the F2A profile.
+    case rightTrim
+    /// SQLite unicode with one argument; admitted by the F2A profile.
+    case unicode
+    /// SQLite unhex with one or two arguments; admitted by the F2A profile.
+    case unhex
+    /// SQLite quote with one argument; admitted by the F2A profile.
+    case quote
 
     /// The exact lowercase SQL spelling admitted by F1.
     public var sqlName: String {
@@ -120,6 +136,14 @@ public enum SQLFunction: Sendable, Equatable {
         case .ifNull: "ifnull"
         case .substring: "substr"
         case .octetLength: "octet_length"
+        case .instr: "instr"
+        case .replace: "replace"
+        case .trim: "trim"
+        case .leftTrim: "ltrim"
+        case .rightTrim: "rtrim"
+        case .unicode: "unicode"
+        case .unhex: "unhex"
+        case .quote: "quote"
         }
     }
 
@@ -127,8 +151,10 @@ public enum SQLFunction: Sendable, Equatable {
         switch self {
         case .minimum, .maximum: count >= 1
         case .coalesce: count >= 2
-        case .nullIf, .ifNull: count == 2
+        case .nullIf, .ifNull, .instr: count == 2
+        case .replace: count == 3
         case .substring: count == 2 || count == 3
+        case .trim, .leftTrim, .rightTrim, .unhex: count == 1 || count == 2
         default: count == 1
         }
     }
@@ -142,7 +168,8 @@ public enum SQLFunction: Sendable, Equatable {
 
     var requiresF2A: Bool {
         switch self {
-        case .ifNull, .substring, .octetLength: true
+        case .ifNull, .substring, .octetLength, .instr, .replace, .trim,
+             .leftTrim, .rightTrim, .unicode, .unhex, .quote: true
         default: false
         }
     }

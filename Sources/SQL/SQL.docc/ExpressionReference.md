@@ -153,6 +153,20 @@ The explicit F2A profile additionally admits `ifnull` with two arguments,
 `substr` with two or three, and `octet_length` with one. Their availability
 and behavior depend on the actual SQLite runtime.
 
+F2A also admits `instr`, `replace`, `trim`, `ltrim`, `rtrim`, `unicode`,
+`unhex`, and `quote` with the checked arities in the signature ledger.
+For example, `unhex` returns a native SQLite BLOB or NULL; it does not turn
+its result into a Swift value during construction.
+
+```swift
+import SQL
+
+let expression = Expression.call(.unhex, [.bind(.text("4142"))])
+let result = try Select { expression }.emit(profile: .f2a)
+precondition(result.sql == "SELECT unhex(?1)")
+precondition(result.bindings == [.text("4142")])
+```
+
 ```swift
 import SQL
 

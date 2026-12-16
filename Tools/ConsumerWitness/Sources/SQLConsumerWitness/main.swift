@@ -96,6 +96,9 @@ do {
     _ = try Select { Expression.call(.ifNull, [.literal(.null), .literal(.integer(1))]) }.emit()
     fatalError("Expected F1 F2A-function rejection")
 } catch SQLError.unsupportedFeature(.scalarFunctions) {}
+let unhex = try Select { Expression.call(.unhex, [.bind(.text("4142"))]) }.emit(profile: .f2a)
+precondition(unhex.sql == "SELECT unhex(?1)")
+precondition(unhex.bindings == [.text("4142")])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

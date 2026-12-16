@@ -10,6 +10,14 @@
   "functions": [
     {"case":"ifNull", "sql":"ifnull", "min":2, "max":2, "distinct":false},
     {"case":"substring", "sql":"substr", "min":2, "max":3, "distinct":false},
-    {"case":"octetLength", "sql":"octet_length", "min":1, "max":1, "distinct":false}
+    {"case":"octetLength", "sql":"octet_length", "min":1, "max":1, "distinct":false},
+    {"case":"instr", "sql":"instr", "min":2, "max":2, "distinct":false},
+    {"case":"replace", "sql":"replace", "min":3, "max":3, "distinct":false},
+    {"case":"trim", "sql":"trim", "min":1, "max":2, "distinct":false},
+    {"case":"leftTrim", "sql":"ltrim", "min":1, "max":2, "distinct":false},
+    {"case":"rightTrim", "sql":"rtrim", "min":1, "max":2, "distinct":false},
+    {"case":"unicode", "sql":"unicode", "min":1, "max":1, "distinct":false},
+    {"case":"unhex", "sql":"unhex", "min":1, "max":2, "distinct":false},
+    {"case":"quote", "sql":"quote", "min":1, "max":1, "distinct":false}
   ]
 }

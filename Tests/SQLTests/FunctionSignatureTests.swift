@@ -27,6 +27,8 @@ private struct F2AFunctionLedger: Decodable {
 func f2aFunctionSignaturesMatchRegisteredArityAndProfile() throws {
     let functions: [String: SQLFunction] = [
         "ifNull": .ifNull, "substring": .substring, "octetLength": .octetLength,
+        "instr": .instr, "replace": .replace, "trim": .trim, "leftTrim": .leftTrim,
+        "rightTrim": .rightTrim, "unicode": .unicode, "unhex": .unhex, "quote": .quote,
     ]
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()

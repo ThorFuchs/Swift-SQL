@@ -106,6 +106,17 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-text-functions", Select([
+            item(.call(.instr, [.literal(.text("abca")), .literal(.text("bc"))])),
+            item(.call(.replace, [.literal(.text("a-b-a")), .literal(.text("-")), .literal(.text("/"))])),
+            item(.call(.trim, [.literal(.text("..ab..")), .literal(.text("."))])),
+            item(.call(.leftTrim, [.literal(.text("..ab..")), .literal(.text("."))])),
+            item(.call(.rightTrim, [.literal(.text("..ab..")), .literal(.text("."))])),
+            item(.call(.unicode, [.bind(.text("\u{E9}"))])),
+            item(.call(.unhex, [.bind(.text("41 42")), .literal(.text(" "))])),
+            item(.call(.unhex, [.literal(.text("GG"))])),
+            item(.call(.quote, [.literal(.text("O'Reilly"))])),
+        ]), profile: .f2a),
         Fixture("f2a-scalar-functions", Select([
             item(.call(.ifNull, [null, .bind(.text("fallback"))])),
             item(.call(.substring, [.literal(.text("abcdef")), integer(2), integer(3)])),

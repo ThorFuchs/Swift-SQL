@@ -17,11 +17,12 @@ func f2aExpressionsExecuteThroughThePinnedAdapter() async throws {
             Bind(.text("12.9")).cast(as: .integer)
             Bind(.text("{\"a\":1}")).jsonValue(at: Bind(.text("a")))
             Expression.call(.octetLength, [.bind(.text("\u{E9}"))])
+            Expression.call(.unhex, [.bind(.text("4142"))])
         }.emit(profile: .f2a))
         let rows = try await db.read { transaction throws(SQLiteError) in
             try query.query(in: transaction)
         }
-        #expect(rows.map(\.values) == [[.integer(2), .integer(1), .integer(1), .integer(1), .integer(1), .integer(7), .integer(12), .integer(1), .integer(2)]])
+        #expect(rows.map(\.values) == [[.integer(2), .integer(1), .integer(1), .integer(1), .integer(1), .integer(7), .integer(12), .integer(1), .integer(2), .blob([65, 66])]])
         await db.close()
     } catch { await db.close(); throw error }
 }
