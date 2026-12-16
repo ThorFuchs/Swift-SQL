@@ -1,0 +1,261 @@
+/// SQL bytes and ordered occurrence bindings. Values are never interpolated.
+public struct RenderedSQL: Sendable, Equatable {
+    public let sql: String
+    public let bindings: [SQLValue]
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.sql.utf8.elementsEqual(rhs.sql.utf8) && lhs.bindings == rhs.bindings
+    }
+}
+
+struct SQLiteEmitter {
+    let profile: SQLiteProfile
+    let limits: SQLLimits
+    private var bytes: [UInt8] = []
+    private var bindings: [SQLValue] = []
+    private var nodes = 0
+    private var bindingBytes = 0
+
+    init(profile: SQLiteProfile, limits: SQLLimits) {
+        self.profile = profile
+        self.limits = limits
+    }
+
+    mutating func emit(_ statement: Select) throws(SQLError) -> RenderedSQL {
+        guard limits.sqlBytes >= 0, limits.nodes >= 0, limits.depth > 0,
+              limits.bindings >= 0, limits.bindingBytes >= 0, limits.clauseItems >= 0 else {
+            throw .invalidLimits
+        }
+        if let error = statement.diagnostic { throw error }
+        try visit()
+        guard !statement.projection.isEmpty else { throw .emptyClause(.projection) }
+        try listSize(statement.projection.count)
+        try write(statement.isDistinct ? "SELECT DISTINCT " : "SELECT ")
+        for (index, item) in statement.projection.enumerated() {
+            if index != 0 { try write(", ") }
+            try visit()
+            switch item {
+            case .expression(let value, let alias):
+                try expression(value)
+                if let alias { try write(" AS "); try identifier(alias) }
+            case .wildcard(let table):
+                if let table { try identifier(table); try write(".") }
+                try write("*")
+            }
+        }
+        if let source = statement.source { try write(" FROM "); try table(source) }
+        if !statement.joins.isEmpty && statement.source == nil { throw .joinWithoutFrom }
+        try listSize(statement.joins.count)
+        for join in statement.joins {
+            try visit()
+            switch (join.kind, join.constraint) {
+            case (.cross, .none), (.inner, .on), (.inner, .using), (.left, .on), (.left, .using): break
+            default: throw .invalidJoinConstraint
+            }
+            try write(" ")
+            try write(join.kind.rawValue)
+            try write(" ")
+            try table(join.table)
+            switch join.constraint {
+            case .none: break
+            case .on(let condition): try write(" ON "); try expression(condition)
+            case .using(let columns):
+                guard !columns.isEmpty else { throw .invalidJoinConstraint }
+                try listSize(columns.count)
+                try write(" USING (")
+                for (index, column) in columns.enumerated() {
+                    if index != 0 { try write(", ") }
+                    try identifier(column)
+                }
+                try write(")")
+            }
+        }
+        if let predicate = statement.predicate { try write(" WHERE "); try expression(predicate) }
+        if let grouping = statement.grouping {
+            guard !grouping.isEmpty else { throw .emptyClause(.groupBy) }
+            try write(" GROUP BY ")
+            try expressionList(grouping)
+        }
+        if let having = statement.havingPredicate { try write(" HAVING "); try expression(having) }
+        if let ordering = statement.ordering {
+            guard !ordering.isEmpty else { throw .emptyClause(.orderBy) }
+            try listSize(ordering.count)
+            try write(" ORDER BY ")
+            let hasWildcard = statement.projection.contains { item in
+                if case .wildcard = item { return true }
+                return false
+            }
+            for (index, term) in ordering.enumerated() {
+                if index != 0 { try write(", ") }
+                try visit()
+                switch term.target {
+                case .expression(let value): try expression(value)
+                case .ordinal(let ordinal):
+                    guard ordinal > 0, hasWildcard || ordinal <= statement.projection.count else {
+                        throw .invalidOrderOrdinal
+                    }
+                    try write(String(ordinal))
+                }
+                if let direction = term.direction { try write(" "); try write(direction.rawValue) }
+                if let nulls = term.nulls {
+                    guard profile.admits(.nullsOrdering) else { throw .unsupportedFeature(.nullsOrdering) }
+                    try write(" NULLS "); try write(nulls.rawValue)
+                }
+            }
+        }
+        if let limit = statement.rowLimit {
+            try write(" LIMIT "); try expression(limit.count)
+            if let offset = limit.offset { try write(" OFFSET "); try expression(offset) }
+        }
+        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    private mutating func expression(_ value: Expression, depth: Int = 1) throws(SQLError) {
+        guard depth <= limits.depth else { throw .limitExceeded(.depth) }
+        try visit()
+        switch value.syntax {
+        case .invalid(let error): throw error
+        case .column(let name): try qualified(name, role: .column)
+        case .bind(let value): try bind(value)
+        case .literal(let value): try literal(value)
+        case .unary(let op, let child):
+            try write("("); try write(op.rawValue); try write(" ")
+            try expression(child, depth: depth + 1)
+            try write(")")
+        case .binary(let lhs, let op, let rhs):
+            try write("("); try expression(lhs, depth: depth + 1)
+            try write(" "); try write(op.rawValue); try write(" ")
+            try expression(rhs, depth: depth + 1); try write(")")
+        case .isNull(let child, let negated):
+            try write("("); try expression(child, depth: depth + 1)
+            try write(negated ? " IS NOT NULL)" : " IS NULL)")
+        case .inList(let child, let values, let negated):
+            try write("("); try expression(child, depth: depth + 1)
+            try write(negated ? " NOT IN (" : " IN (")
+            try expressionList(values, depth: depth + 1); try write("))")
+        case .between(let child, let lower, let upper, let negated):
+            try write("("); try expression(child, depth: depth + 1)
+            try write(negated ? " NOT BETWEEN " : " BETWEEN ")
+            try expression(lower, depth: depth + 1); try write(" AND ")
+            try expression(upper, depth: depth + 1); try write(")")
+        case .collate(let child, let collation):
+            try write("("); try expression(child, depth: depth + 1)
+            try write(" COLLATE "); try identifier(collation); try write(")")
+        case .function(let function, let arguments, let distinct):
+            guard function.accepts(arguments.count) else { throw .invalidFunctionArity(function) }
+            if distinct && (!function.admitsDistinct || arguments.count != 1) {
+                throw .invalidDistinctFunction(function)
+            }
+            try write(function.sqlName); try write("(")
+            if distinct { try write("DISTINCT ") }
+            try expressionList(arguments, depth: depth + 1); try write(")")
+        case .countAll: try write("count(*)")
+        case .grouped(let child):
+            try write("("); try expression(child, depth: depth + 1); try write(")")
+        }
+    }
+
+    private mutating func expressionList(_ values: [Expression], depth: Int = 1) throws(SQLError) {
+        try listSize(values.count)
+        for (index, value) in values.enumerated() {
+            if index != 0 { try write(", ") }
+            try expression(value, depth: depth)
+        }
+    }
+
+    private mutating func table(_ table: TableReference) throws(SQLError) {
+        try visit()
+        try qualified(table.name, role: .table)
+        if let alias = table.alias { try write(" AS "); try identifier(alias) }
+    }
+
+    private mutating func qualified(_ name: QualifiedName, role: SQLNameRole) throws(SQLError) {
+        let maximum = role == .column ? 3 : 2
+        guard !name.parts.isEmpty, name.parts.count <= maximum else {
+            throw .invalidQualification(role, components: name.parts.count)
+        }
+        for (index, part) in name.parts.enumerated() {
+            if index != 0 { try write(".") }
+            try identifier(part)
+        }
+    }
+
+    private mutating func identifier(_ name: Identifier) throws(SQLError) {
+        try quoted(name.rawValue, quote: 34, nulError: .nulInIdentifier)
+    }
+
+    private mutating func bind(_ value: SQLValue) throws(SQLError) {
+        guard bindings.count < limits.bindings else { throw .limitExceeded(.bindings) }
+        let count: Int
+        switch value {
+        case .null: count = 0
+        case .integer: count = 8
+        case .real(let value):
+            guard value.isFinite else { throw .nonFiniteReal }
+            count = 8
+        case .text(let value): count = value.utf8.count
+        case .blob(let value): count = value.count
+        }
+        guard count <= limits.bindingBytes - bindingBytes else { throw .limitExceeded(.bindingBytes) }
+        bindingBytes += count
+        bindings.append(value)
+        try write("?"); try write(String(bindings.count))
+    }
+
+    private mutating func literal(_ value: SQLValue) throws(SQLError) {
+        switch value {
+        case .null: try write("NULL")
+        case .integer(let value): try write(String(value))
+        case .real(let value):
+            guard value.isFinite else { throw .nonFiniteReal }
+            try write(String(value))
+        case .text(let value): try quoted(value, quote: 39, nulError: .nulInTextLiteral)
+        case .blob(let value):
+            // Count before allocating the hex representation; divide to avoid overflow.
+            guard limits.sqlBytes - bytes.count >= 3,
+                  value.count <= (limits.sqlBytes - bytes.count - 3) / 2 else {
+                throw .limitExceeded(.sqlBytes)
+            }
+            try write("X'")
+            let digits: [UInt8] = Array("0123456789ABCDEF".utf8)
+            for byte in value {
+                bytes.append(digits[Int(byte >> 4)])
+                bytes.append(digits[Int(byte & 15)])
+            }
+            try write("'")
+        }
+    }
+
+    private mutating func quoted(_ text: String, quote: UInt8, nulError: SQLError) throws(SQLError) {
+        // Check the whole encoded size, including escaped quotes, before growing.
+        var size = 2
+        let remaining = limits.sqlBytes - bytes.count
+        guard size <= remaining else { throw .limitExceeded(.sqlBytes) }
+        for byte in text.utf8 {
+            if byte == 0 { throw nulError }
+            let addition = byte == quote ? 2 : 1
+            guard addition <= remaining - size else { throw .limitExceeded(.sqlBytes) }
+            size += addition
+        }
+        bytes.append(quote)
+        for byte in text.utf8 {
+            bytes.append(byte)
+            if byte == quote { bytes.append(quote) }
+        }
+        bytes.append(quote)
+    }
+
+    private mutating func write(_ text: String) throws(SQLError) {
+        guard text.utf8.count <= limits.sqlBytes - bytes.count else { throw .limitExceeded(.sqlBytes) }
+        bytes.append(contentsOf: text.utf8)
+    }
+
+    private mutating func visit() throws(SQLError) {
+        guard nodes < limits.nodes else { throw .limitExceeded(.nodes) }
+        nodes += 1
+    }
+
+    private func listSize(_ count: Int) throws(SQLError) {
+        guard count <= limits.clauseItems else { throw .limitExceeded(.clauseItems) }
+    }
+}

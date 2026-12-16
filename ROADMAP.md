@@ -1,6 +1,15 @@
 # Swift-SQL roadmap
 
-Architecture baseline R2, 2026-12-16. No release commitment.
+Architecture baseline R2 and executable F1 candidate, 2026-12-16. No release commitment.
+
+## Current implementation
+
+F1a now has an executable candidate: dependency-free SQL module, bounded concrete
+SELECT AST/emitter, typed descriptors, parameter-pack builder, native Swift Testing,
+compile-negative corpus and independent SQLite oracle. See the
+[implementation contract](Documentation/F1-IMPLEMENTATION.md) and `Evidence/F1/`
+for exact qualification scope. Apple/WASI and consumer adapters remain separate
+gates. The 132-family inventory is not an implementation claim.
 
 | Wave | Deliverable | Gate |
 | --- | --- | --- |

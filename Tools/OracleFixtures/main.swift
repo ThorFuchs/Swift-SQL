@@ -1,0 +1,205 @@
+import Foundation
+import SQL
+
+// This producer contains only concrete AST inputs and emitted results. The
+// independent reference SQL and expected native rows live in sqlite_oracle.py.
+private struct WireBinding: Encodable {
+    let kind: String
+    var integer: String? = nil
+    var realBits: String? = nil
+    var text: String? = nil
+    var bytes: [UInt8]? = nil
+
+    init(_ value: SQLValue) {
+        switch value {
+        case .null:
+            kind = "null"
+        case .integer(let value):
+            kind = "integer"
+            integer = String(value)
+        case .real(let value):
+            kind = "real"
+            realBits = String(value.bitPattern, radix: 16)
+        case .text(let value):
+            kind = "text"
+            text = value
+        case .blob(let value):
+            kind = "blob"
+            bytes = value
+        }
+    }
+}
+
+private struct Fixture: Encodable {
+    let id: String
+    let sql: String
+    let bindings: [WireBinding]
+
+    init(_ id: String, _ query: Select) throws {
+        self.id = id
+        let output = try query.emit()
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
+}
+
+private struct Document: Encodable {
+    let format = "swift-sql-native-oracle-v1"
+    let input = "concrete SQL AST; independent reference SQL resides in Python"
+    let fixtures: [Fixture]
+}
+
+private func column(_ name: String) -> SQL.Expression {
+    .column(QualifiedName(name))
+}
+
+private func column(_ qualifier: String, _ name: String) -> SQL.Expression {
+    .column(QualifiedName([Identifier(qualifier), Identifier(name)]))
+}
+
+private func integer(_ value: Int64) -> SQL.Expression { .literal(.integer(value)) }
+private func item(_ expression: SQL.Expression, as alias: String? = nil) -> Selection {
+    .expression(expression, alias: alias.map(Identifier.init))
+}
+private func table(_ name: String, as alias: String? = nil) -> TableReference {
+    TableReference(QualifiedName(name), alias: alias.map(Identifier.init))
+}
+
+private func fixtures() throws -> [Fixture] {
+    let null = SQL.Expression.literal(.null)
+    let a = column("a")
+    let n = column("n")
+    let x = column("x")
+    let y = column("y")
+    let textOne = SQL.Expression.bind(.text("1"))
+    let nfc = "\u{E9}"
+    let nfd = "e\u{301}"
+    let noCase = Identifier("NOCASE")
+    let binary = Identifier("BINARY")
+    let collationLeft = SQL.Expression.collate(.literal(.text("a")), noCase)
+    let collationRight = SQL.Expression.collate(.literal(.text("A")), binary)
+
+    let dOwner = column("d", "owner_id")
+    let oID = column("o", "id")
+    let oName = column("o", "name")
+    let dSize = column("d", "size")
+    let dCategory = column("d", "category")
+    let realistic = Select([
+        item(oName, as: "owner"),
+        item(.countAll(), as: "documents"),
+        item(.call(.sum, [dSize]), as: "total_size"),
+    ])
+    .from(table("documents", as: "d"))
+    .join(Join(.inner, table("owners", as: "o"),
+               constraint: .on(.binary(dOwner, .equal, oID))))
+    .where(.binary(
+        .binary(dSize, .greaterThan, .bind(.integer(10))),
+        .and,
+        .inList(dCategory, [.bind(.text("work")), .bind(.text("personal"))])
+    ))
+    .groupBy([oName])
+    .having(.binary(.countAll(), .greaterThanOrEqual, .bind(.integer(2))))
+    .orderBy([
+        OrderingTerm(.expression(column("total_size")), direction: .descending),
+        OrderingTerm(.expression(column("owner")), direction: .ascending),
+    ])
+    .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
+
+    return try [
+        Fixture("null-membership", Select([
+            item(.binary(null, .equal, null)),
+            item(.isNull(null)),
+            item(.inList(integer(5), [null])),
+            item(.inList(integer(5), [null], negated: true)),
+            item(.inList(null, [])),
+            item(.inList(null, [], negated: true)),
+        ])),
+        Fixture("grouping", Select([
+            item(.binary(integer(9), .subtract, .binary(integer(4), .subtract, integer(1)))),
+            item(.binary(.binary(integer(9), .subtract, integer(4)), .subtract, integer(1))),
+            item(.binary(.binary(integer(1), .add, integer(2)), .multiply, integer(3))),
+            item(.binary(integer(1), .add, .binary(integer(2), .multiply, integer(3)))),
+        ])),
+        Fixture("affinity", Select([
+            item(.binary(a, .equal, textOne)),
+            item(.binary(.unary(.plus, a), .equal, textOne)),
+        ]).from(table("typed"))
+            .where(.isNull(a, negated: true))
+            .orderBy([OrderingTerm(.expression(a))])),
+        Fixture("ordinal-order", Select([item(n)])
+            .from(table("sort_numbers"))
+            .orderBy([OrderingTerm(.ordinal(1))])),
+        Fixture("parameter-order", Select([item(n)])
+            .from(table("sort_numbers"))
+            .orderBy([
+                OrderingTerm(.expression(.bind(.integer(1)))),
+                OrderingTerm(.expression(column("rowid"))),
+            ])),
+        Fixture("collation-order", Select([
+            item(.binary(collationLeft, .equal, collationRight)),
+            item(.binary(collationRight, .equal, collationLeft)),
+        ])),
+        Fixture("unicode-text", Select([
+            item(.binary(.bind(.text(nfc)), .equal, .bind(.text(nfd)))),
+            item(.call(.hex, [.bind(.text(nfc))])),
+            item(.call(.hex, [.bind(.text(nfd))])),
+        ])),
+        Fixture("unicode-identifiers", Select([
+            item(column(nfd)), item(column(nfc)), item(column("quote\"column")),
+        ]).from(table("odd.table"))),
+        Fixture("qualified-quoted-names", Select([
+            item(column("o", "quote\"column"), as: "alias\";--"),
+            item(column("o", "semi;--")),
+            item(.literal(.text("rock'n'roll\\folder"))),
+        ]).from(TableReference(
+            QualifiedName([Identifier("main"), Identifier("odd.table")]),
+            alias: Identifier("o")
+        ))),
+        Fixture("qualified-wildcard", Select([.wildcard(table: Identifier("q"))])
+            .from(table("sort_numbers", as: "q"))
+            .orderBy([OrderingTerm(.expression(column("q", "n")))])),
+        Fixture("nul-bindings", Select([
+            item(.call(.hex, [.bind(.text("a\u{0}b"))])),
+            item(.call(.hex, [.bind(.blob([0x61, 0, 0x62]))])),
+        ])),
+        Fixture("mixed-bindings", Select([
+            item(.bind(.text("sensitive'); DROP TABLE documents; --"))),
+            item(.bind(.integer(Int64.min))),
+            item(.bind(.integer(Int64.max))),
+            item(.bind(.real(1.25))),
+            item(.bind(.text("sensitive'); DROP TABLE documents; --"))),
+            item(.bind(.null)),
+            item(.bind(.blob([0, 0xFF, 0x27, 0x22]))),
+        ])),
+        Fixture("index-canonical", Select([item(x)])
+            .from(table("expression_data"))
+            .where(.binary(.binary(x, .add, y), .equal, .bind(.integer(3))))
+            .orderBy([OrderingTerm(.expression(x))])),
+        Fixture("index-reversed", Select([item(x)])
+            .from(table("expression_data"))
+            .where(.binary(.binary(y, .add, x), .equal, .bind(.integer(3))))
+            .orderBy([OrderingTerm(.expression(x))])),
+        Fixture("join-group-having-limit", realistic),
+        Fixture("nulls-last", Select([item(a)]).from(table("typed"))
+            .orderBy([OrderingTerm(.expression(a), direction: .ascending, nulls: .last)])),
+        Fixture("duplicate-output-alias", Select([
+            item(integer(1), as: "same"), item(integer(2), as: "same"),
+        ])),
+        Fixture("empty-blob", Select([
+            item(.call(.typeOf, [.literal(.blob([]))])),
+            item(.call(.length, [.literal(.blob([]))])),
+            item(.call(.hex, [.bind(.blob([]))])),
+        ])),
+        Fixture("zero-limit", Select([item(n)]).from(table("sort_numbers"))
+            .limit(.bind(.integer(0)))),
+        Fixture("between", Select([
+            item(.between(.bind(.integer(2)), lower: integer(1), upper: integer(3))),
+            item(.between(null, lower: integer(1), upper: integer(3), negated: true)),
+        ])),
+    ]
+}
+
+let encoder = JSONEncoder()
+encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+let data = try encoder.encode(Document(fixtures: fixtures()))
+print(String(decoding: data, as: UTF8.self))

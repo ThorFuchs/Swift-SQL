@@ -1,0 +1,389 @@
+{
+  "schema": "swift-sql-builder-typecheck-v1",
+  "status": "PASS_TYPECHECK",
+  "toolchain": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "compiler_driver": "<workspace>/toolchains/swift-6.4.2-RELEASE-ubuntu24.04/usr/bin/swift-driver",
+  "module_directory": "<workspace>/Swift-SQL/.build/out/Products/Debug-linux-x86_64",
+  "expected_samples": 27,
+  "successful_samples": 27,
+  "benchmark_script_sha256": "8be9f75dee64300fc8732eb0623ee6e610714213569e2fe3e4222a82bbcf270e",
+  "package_manifest_sha256": "65eb1d9beed1ca72ec1d63db38a2054cfaa9a2b0bef2ccc158a607e7df060afe",
+  "reference_source": "Tests/SQLTests/ReferenceProjectionBuilders.swift",
+  "reference_sha256": "9725b2b5e5ea5e8173de91c45ebb65232161482157755f50e65ed25e89dca14a",
+  "source_hashes": {
+    "Sources/SQL/DSL/Expressions.swift": "cfd5f7ce727cd6222ef40f2031c8fd1fe4e08fbf19e30c86d19fc92347541b27",
+    "Sources/SQL/DSL/SQLBuilder.swift": "83cd04d88352992c409ebec4f3fe76d41824c2fd6e97562b311d6e9a3ef96c86",
+    "Sources/SQL/DSL/Schema.swift": "4fdc857e6fcc9a912a44fc389fc74373ced7826a4bf04251bc352be0e4ec58f1",
+    "Sources/SQL/Dialects/SQLiteProfile.swift": "e83b31e6e41ae0663c44a6a1c9018ee4987b8167899189158970ba3c6287111d",
+    "Sources/SQL/Emission/SQLiteEmitter.swift": "70cb1918fecc6564021851e3debec96447828862878b57057cc270926d54c95d",
+    "Sources/SQL/Syntax/Diagnostics.swift": "e813ef331b108514b750ac98e1c0f72312d996fea35ed72f7a39a05042adab53",
+    "Sources/SQL/Syntax/Expression.swift": "03302f5d07fc144128e0c5a7e7e0e4ca66c419f089d7325257caf35037c373a5",
+    "Sources/SQL/Syntax/Select.swift": "7a84750d847499efe28636f0ac5e13adc0a9e26d51be7e2769efd0961368e7ae",
+    "Sources/SQL/Syntax/Values.swift": "997c4f6443e47cde3a5c87b175c678463417f9dc1e20b3abccba9bee7f45c617"
+  },
+  "module_hashes": {
+    "SQL.swiftmodule/Project/x86_64-unknown-linux-gnu.swiftsourceinfo": "a3cc1f85c5679915d9d516fecbdcc96ef26931f78975b53e4e47e33e3d96cd6e",
+    "SQL.swiftmodule/x86_64-unknown-linux-gnu.swiftdoc": "acd7742c7dd966573fc931624e87777c5b796f5c5edb751349988bb147249196",
+    "SQL.swiftmodule/x86_64-unknown-linux-gnu.swiftmodule": "3dda2e4ba84b2230663a8b733250eed778ba76b47605c9257104b27df74f8d6d"
+  },
+  "generated_source_hashes": {
+    "A-list/20": "1f55a5fa0c6a917bfdc41187110bbaa72194cc2e593804fa340de3c2ae8ebc2e",
+    "A-list/100": "aac624e4ad145e891af254afcc7cf1b67ad0528281f1a85584691d6e6a129399",
+    "A-list/500": "98912ca736607e37b89ca17b4fa4f8aa0157c7658380a0db10a459696d3dbe86",
+    "B-pack/20": "5cafe0f670065aa9be011f050af5de48a87011389fb1ae188b2c2b59e495b1ef",
+    "B-pack/100": "60796dd7451476daabf53dad5d1ae4d405b6683e00c572f7d58f36785152f5c8",
+    "B-pack/500": "aee705689d540a8b5b3ef360917eddb5b6c0ef073ac786f673008c4d41f3cdfa",
+    "C-partial/20": "59d2631b45cb8fddd86328c7d67c8d66392e484d962a08402d3687b8b64be609",
+    "C-partial/100": "58a8f70092edd7c29a08e47b184cd3843bd4450ea52f0cdeb942dfb0e0f86133",
+    "C-partial/500": "62d28341b5d208bf889007acff8ef031995f2f0c1cd02eb8527931b1aa923450"
+  },
+  "sources_unchanged_during_run": true,
+  "timeout_seconds": 15.0,
+  "samples": [
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.202496281999629,
+      "diagnostics": "",
+      "variant": "A-list",
+      "children": 20,
+      "repetition": 1,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.30153349499960314,
+      "diagnostics": "",
+      "variant": "B-pack",
+      "children": 20,
+      "repetition": 1,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.2781400809981278,
+      "diagnostics": "",
+      "variant": "C-partial",
+      "children": 20,
+      "repetition": 1,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.2565362630011805,
+      "diagnostics": "",
+      "variant": "B-pack",
+      "children": 20,
+      "repetition": 2,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.2598405780008761,
+      "diagnostics": "",
+      "variant": "C-partial",
+      "children": 20,
+      "repetition": 2,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.24274444699767628,
+      "diagnostics": "",
+      "variant": "A-list",
+      "children": 20,
+      "repetition": 2,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.30335538700092,
+      "diagnostics": "",
+      "variant": "C-partial",
+      "children": 20,
+      "repetition": 3,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.15687949499988463,
+      "diagnostics": "",
+      "variant": "A-list",
+      "children": 20,
+      "repetition": 3,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.15289739199943142,
+      "diagnostics": "",
+      "variant": "B-pack",
+      "children": 20,
+      "repetition": 3,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.4230459829996107,
+      "diagnostics": "",
+      "variant": "A-list",
+      "children": 100,
+      "repetition": 1,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.3146632600000885,
+      "diagnostics": "",
+      "variant": "B-pack",
+      "children": 100,
+      "repetition": 1,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.4536192519990436,
+      "diagnostics": "",
+      "variant": "C-partial",
+      "children": 100,
+      "repetition": 1,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.2924588310015679,
+      "diagnostics": "",
+      "variant": "B-pack",
+      "children": 100,
+      "repetition": 2,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.49998454800152103,
+      "diagnostics": "",
+      "variant": "C-partial",
+      "children": 100,
+      "repetition": 2,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.3774541839993617,
+      "diagnostics": "",
+      "variant": "A-list",
+      "children": 100,
+      "repetition": 2,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.5328595370010589,
+      "diagnostics": "",
+      "variant": "C-partial",
+      "children": 100,
+      "repetition": 3,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.3533212900001672,
+      "diagnostics": "",
+      "variant": "A-list",
+      "children": 100,
+      "repetition": 3,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.29113082899857545,
+      "diagnostics": "",
+      "variant": "B-pack",
+      "children": 100,
+      "repetition": 3,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 4.8091628789989045,
+      "diagnostics": "",
+      "variant": "A-list",
+      "children": 500,
+      "repetition": 1,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 3.1099459680008295,
+      "diagnostics": "",
+      "variant": "B-pack",
+      "children": 500,
+      "repetition": 1,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 8.03480159800165,
+      "diagnostics": "",
+      "variant": "C-partial",
+      "children": 500,
+      "repetition": 1,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 2.900484656998742,
+      "diagnostics": "",
+      "variant": "B-pack",
+      "children": 500,
+      "repetition": 2,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 7.997583776999818,
+      "diagnostics": "",
+      "variant": "C-partial",
+      "children": 500,
+      "repetition": 2,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 4.109306025002297,
+      "diagnostics": "",
+      "variant": "A-list",
+      "children": 500,
+      "repetition": 2,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 7.6622696699996595,
+      "diagnostics": "",
+      "variant": "C-partial",
+      "children": 500,
+      "repetition": 3,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 4.491594724997412,
+      "diagnostics": "",
+      "variant": "A-list",
+      "children": 500,
+      "repetition": 3,
+      "peak_rss_kib": null
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 3.2203104459986207,
+      "diagnostics": "",
+      "variant": "B-pack",
+      "children": 500,
+      "repetition": 3,
+      "peak_rss_kib": null
+    }
+  ],
+  "summary": [
+    {
+      "children": 20,
+      "variant": "A-list",
+      "successful_samples": 3,
+      "median_wall_seconds": 0.202496281999629,
+      "median_peak_rss_kib": null
+    },
+    {
+      "children": 20,
+      "variant": "B-pack",
+      "successful_samples": 3,
+      "median_wall_seconds": 0.2565362630011805,
+      "median_peak_rss_kib": null
+    },
+    {
+      "children": 20,
+      "variant": "C-partial",
+      "successful_samples": 3,
+      "median_wall_seconds": 0.2781400809981278,
+      "median_peak_rss_kib": null
+    },
+    {
+      "children": 100,
+      "variant": "A-list",
+      "successful_samples": 3,
+      "median_wall_seconds": 0.3774541839993617,
+      "median_peak_rss_kib": null
+    },
+    {
+      "children": 100,
+      "variant": "B-pack",
+      "successful_samples": 3,
+      "median_wall_seconds": 0.2924588310015679,
+      "median_peak_rss_kib": null
+    },
+    {
+      "children": 100,
+      "variant": "C-partial",
+      "successful_samples": 3,
+      "median_wall_seconds": 0.49998454800152103,
+      "median_peak_rss_kib": null
+    },
+    {
+      "children": 500,
+      "variant": "A-list",
+      "successful_samples": 3,
+      "median_wall_seconds": 4.491594724997412,
+      "median_peak_rss_kib": null
+    },
+    {
+      "children": 500,
+      "variant": "B-pack",
+      "successful_samples": 3,
+      "median_wall_seconds": 3.1099459680008295,
+      "median_peak_rss_kib": null
+    },
+    {
+      "children": 500,
+      "variant": "C-partial",
+      "successful_samples": 3,
+      "median_wall_seconds": 7.997583776999818,
+      "median_peak_rss_kib": null
+    }
+  ],
+  "limitations": [
+    "Typecheck subprocess wall time, not query construction, emission or execution performance.",
+    "One Linux host, three repetitions, flat projections with mixed real AST expressions.",
+    "Common reference definitions are compiled in every variant; SQL uses the prebuilt debug module.",
+    "Process startup, import caching and concurrent host load are not isolated.",
+    "Peak RSS is supplied by GNU time when available, not an allocator-specific measurement.",
+    "This run does not qualify Apple deployment targets, WASI, IDE latency, binary size or incremental builds."
+  ],
+  "presentationNote": "Task-local workspace prefix replaced with <workspace>; measured data and input hashes unchanged."
+}

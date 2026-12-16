@@ -5,6 +5,10 @@
 admission. R0: 132 grammar families, 30 independent SQL checks PASS, vector
 and native renderer HOLD. Those are not DSL execution tests.
 
+Historical audit snapshot: later [F1 implementation](F1-IMPLEMENTATION.md) and
+[native Swift 6.4.2 receipts](../Evidence/F1/README.md) add actual SQL-emitter
+evidence. The original measurements below remain unchanged.
+
 ## Primary references
 
 - [Swift 6.4 release](https://www.swift.org/blog/swift-6.4-released/)

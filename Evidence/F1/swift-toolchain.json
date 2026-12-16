@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-16",
+  "source": "https://download.swift.org/swift-6.4.2-release/ubuntu2404/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE-ubuntu24.04.tar.gz",
+  "official_index": "https://www.swift.org/install/linux/ubuntu/24_04/",
+  "archive_bytes": 1124819616,
+  "archive_sha256": "2e9ebec040ad459dd89a6d093a02d8314939135104850fae4d5c0f174fb3ba8c",
+  "signature_status": "GOOD; gpg verify exit 0",
+  "signing_key_fingerprint": "52BB7E3DE28A71BE22EC05FFEF80A866B47A981F",
+  "key_source": "https://www.swift.org/keys/all-keys.asc",
+  "swift_version": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "swiftpm_version": "Swift Package Manager - Swift 6.4.2",
+  "host": "Debian GNU/Linux 13.7 (trixie), x86_64",
+  "installation": "task-local; no global installation or sudo",
+  "smoke": "parameter-pack iteration and Sendable compiled/executed exit 0",
+  "flags": [
+    "-swift-version",
+    "6",
+    "-strict-concurrency=complete",
+    "-strict-memory-safety",
+    "-Werror",
+    "StrictMemorySafety"
+  ]
+}

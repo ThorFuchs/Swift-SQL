@@ -1,0 +1,155 @@
+import SQL
+import Testing
+
+@Test
+func clausesEmitInSQLOrderWithOccurrenceBindings() throws {
+    let query = Select { Bind(.text("projection")) }
+        .limit(Bind(.integer(5)), offset: Bind(.integer(2)))
+        .orderBy { Bind(.integer(7)).desc() }
+        .having(Bind(.integer(1)))
+        .groupBy { Bind(.text("group")) }
+        .where(Bind(.integer(1)))
+        .join(Join(.inner, TableReference(QualifiedName("other")), constraint: .on(.bind(.integer(1)))))
+        .from(TableReference(QualifiedName("items")))
+        .distinct()
+    let result = try query.emit()
+    #expect(result.sql == "SELECT DISTINCT ?1 FROM \"items\" INNER JOIN \"other\" ON ?2 WHERE ?3 GROUP BY ?4 HAVING ?5 ORDER BY ?6 DESC LIMIT ?7 OFFSET ?8")
+    #expect(result.bindings == [.text("projection"), .integer(1), .integer(1), .text("group"), .integer(1), .integer(7), .integer(5), .integer(2)])
+}
+
+@Test
+func quotingPreservesNamesLiteralsAndUntrustedBoundText() throws {
+    let bound = "'); DROP TABLE documents; --"
+    let result = try Select {
+        Expression.column(QualifiedName([Identifier("d"), Identifier("a.b\";--")]))
+        Literal(.text("a'b"))
+        Literal(.blob([0, 0xFE, 0xFF]))
+        Bind(.text(bound))
+    }.from(TableReference(QualifiedName([Identifier("main"), Identifier("data")]), alias: Identifier("d"))).emit()
+    #expect(result.sql == "SELECT \"d\".\"a.b\"\";--\", 'a''b', X'00FEFF', ?1 FROM \"main\".\"data\" AS \"d\"")
+    #expect(result.bindings == [.text(bound)])
+    #expect(!result.sql.contains(bound))
+}
+
+@Test
+func representationIdentityDoesNotApplyUnicodeNormalizationOrSQLComparison() {
+    let nfc = "\u{E9}"
+    let nfd = "e\u{301}"
+    #expect(nfc == nfd) // The Swift behavior we deliberately do not inherit.
+    #expect(Identifier(nfc) != Identifier(nfd))
+    #expect(Set([Identifier(nfc), Identifier(nfd)]).count == 2)
+    #expect(SQLValue.text(nfc) != SQLValue.text(nfd))
+    #expect(SQLValue.real(0.0) != SQLValue.real(-0.0))
+    #expect(SQLValue.integer(1) != SQLValue.real(1.0))
+    #expect(SQLValue.real(Double(bitPattern: 0x7ff8_0000_0000_0001)) == SQLValue.real(Double(bitPattern: 0x7ff8_0000_0000_0001)))
+}
+
+@Test
+func duplicateSingletonClausesFailWithoutCombiningOrReplacing() {
+    let base = Select { Literal(.integer(1)) }
+    let table = TableReference(QualifiedName("items"))
+    let one = Expression.literal(.integer(1))
+    let term = OrderingTerm(.ordinal(1))
+    let cases: [(Select, SQLClause)] = [
+        (base.from(table).from(table), .from),
+        (base.where(one).where(one), .where),
+        (base.groupBy([one]).groupBy([one]), .groupBy),
+        (base.having(one).having(one), .having),
+        (base.orderBy([term]).orderBy([term]), .orderBy),
+        (base.limit(one).limit(one), .limit),
+        (base.distinct().distinct(), .distinct),
+    ]
+    for (query, clause) in cases {
+        #expect(throws: SQLError.duplicateClause(clause)) { try query.emit() }
+    }
+    let twiceInvalid = base.where(one).where(one).distinct().distinct()
+    #expect(twiceInvalid.diagnostic == .duplicateClause(.where))
+}
+
+@Test
+func explicitNULLAndEmptyMembershipAndUnaryFormsSurvive() throws {
+    let result = try Select {
+        Literal(.null).eq(Literal(.null))
+        Literal(.null).notIn([])
+        Literal(.integer(-1)).negated()
+        Expression.column(QualifiedName("value")).unaryPlus()
+    }.emit()
+    #expect(result.sql == "SELECT (NULL = NULL), (NULL NOT IN ()), (- -1), (+ \"value\")")
+    #expect(result.bindings.isEmpty)
+}
+
+@Test
+func ordinalsAndBindsKeepDifferentGrammar() throws {
+    let base = Select { Expression.column(QualifiedName("id")) }
+    #expect(try base.orderBy([OrderingTerm(.ordinal(1))]).emit().sql == "SELECT \"id\" ORDER BY 1")
+    #expect(try base.orderBy([OrderingTerm(.expression(.bind(.integer(1))))]).emit().sql == "SELECT \"id\" ORDER BY ?1")
+    #expect(throws: SQLError.invalidOrderOrdinal) { try base.orderBy([OrderingTerm(.ordinal(0))]).emit() }
+    #expect(throws: SQLError.invalidOrderOrdinal) { try base.orderBy([OrderingTerm(.ordinal(2))]).emit() }
+    // Star width is a native-schema question; the emitter cannot impose 1 here.
+    #expect(try Select { AllColumns() }.orderBy([OrderingTerm(.ordinal(2))]).emit().sql == "SELECT * ORDER BY 2")
+}
+
+@Test
+func functionsHaveCheckedArityAndDistinctForms() throws {
+    let value = Expression.column(QualifiedName("score"))
+    #expect(try Select { Expression.call(.count, [value], distinct: true) }.emit().sql == "SELECT count(DISTINCT \"score\")")
+    #expect(throws: SQLError.invalidFunctionArity(.length)) {
+        try Select { Expression.call(.length, []) }.emit()
+    }
+    #expect(throws: SQLError.invalidDistinctFunction(.coalesce)) {
+        try Select { Expression.call(.coalesce, [value, .literal(.null)], distinct: true) }.emit()
+    }
+    #expect(throws: SQLError.invalidDistinctFunction(.maximum)) {
+        try Select { Expression.call(.maximum, [value, .literal(.integer(1))], distinct: true) }.emit()
+    }
+}
+
+@Test
+func grammarRoleValidationRejectsIncompleteSyntax() {
+    let one = Expression.literal(.integer(1))
+    let base = Select { one }
+    let table = TableReference(QualifiedName("items"))
+    #expect(throws: SQLError.emptyClause(.projection)) { try Select([]).emit() }
+    #expect(throws: SQLError.emptyClause(.groupBy)) { try base.groupBy([]).emit() }
+    #expect(throws: SQLError.emptyClause(.orderBy)) { try base.orderBy([]).emit() }
+    #expect(throws: SQLError.invalidQualification(.column, components: 0)) {
+        try Select { Expression.column(QualifiedName([])) }.emit()
+    }
+    #expect(throws: SQLError.invalidQualification(.table, components: 3)) {
+        try base.from(TableReference(QualifiedName([Identifier("a"), Identifier("b"), Identifier("c")]))).emit()
+    }
+    #expect(throws: SQLError.joinWithoutFrom) { try base.join(Join(.cross, table, constraint: .none)).emit() }
+    #expect(throws: SQLError.invalidJoinConstraint) { try base.from(table).join(Join(.left, table, constraint: .none)).emit() }
+    #expect(throws: SQLError.invalidJoinConstraint) { try base.from(table).join(Join(.inner, table, constraint: .using([]))).emit() }
+}
+
+@Test
+func profileAdmissionIsExplicitAndIndependentOfRuntime() throws {
+    let query = Select { Literal(.null) }.orderBy { Literal(.null).asc(nulls: .last) }
+    #expect(throws: SQLError.unsupportedFeature(.nullsOrdering)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 29, 0)))
+    }
+    #expect(try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 30, 0))).sql.hasSuffix("NULLS LAST"))
+}
+
+@Test
+func invalidPayloadsFailWithoutIncludingDataInDiagnostics() {
+    let nulIdentifier = "private\u{0}identifier"
+    #expect(throws: SQLError.nulInIdentifier) { try Select { Expression.column(QualifiedName(nulIdentifier)) }.emit() }
+    #expect(throws: SQLError.nulInTextLiteral) { try Select { Literal(.text("private\u{0}value")) }.emit() }
+    for value in [Double.infinity, -Double.infinity, Double.nan] {
+        #expect(throws: SQLError.nonFiniteReal) { try Select { Bind(.real(value)) }.emit() }
+        #expect(throws: SQLError.nonFiniteReal) { try Select { Literal(.real(value)) }.emit() }
+    }
+    #expect(!SQLError.nulInIdentifier.description.contains("private"))
+}
+
+@Test
+func reusableQueryCanEmitAcrossTasksWithoutSharedState() async throws {
+    let query = Select { Bind(.text("parallel")); Bind(.blob([0, 255])) }
+    let expected = try query.emit()
+    try await withThrowingTaskGroup(of: RenderedSQL.self) { group in
+        for _ in 0..<32 { group.addTask { try query.emit() } }
+        for try await actual in group { #expect(actual == expected) }
+    }
+}

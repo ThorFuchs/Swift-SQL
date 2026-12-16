@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""Execute emitted Swift SQL against an independent, strict-DQS SQLite oracle.
+
+Usage:
+  swift run --quiet SQLOracleFixtures > /tmp/swift-sql-fixtures.json
+  python3 Tools/sqlite_oracle.py --fixtures /tmp/swift-sql-fixtures.json
+  python3 Tools/sqlite_oracle.py --swift /path/to/swift
+
+The host engine version is always recorded. A host pass does not qualify the
+shipping 3.54.1 profile. Use --require-sqlite-version 3.54.1 for that admission.
+No third-party Python packages or database files are required.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+import shutil
+import sqlite3
+import struct
+import subprocess
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PROFILE_SQLITE_VERSION = "3.54.1"
+
+
+def reference_cases():
+    """Handwritten source and expected rows; never derived from emitted SQL."""
+    secret = "sensitive'); DROP TABLE documents; --"
+    return {
+        "null-membership": (
+            "SELECT NULL=NULL, NULL IS NULL, 5 IN(NULL), 5 NOT IN(NULL), NULL IN(), NULL NOT IN()",
+            [], [(None, 1, None, None, 0, 1)],
+        ),
+        "grouping": (
+            "SELECT 9-(4-1), (9-4)-1, (1+2)*3, 1+(2*3)", [], [(6, 4, 9, 7)],
+        ),
+        "affinity": (
+            "SELECT a=?, +a=? FROM typed WHERE a IS NOT NULL ORDER BY a",
+            ["1", "1"], [(1, 0), (0, 0)],
+        ),
+        "ordinal-order": ("SELECT n FROM sort_numbers ORDER BY 1", [], [(1,), (2,)]),
+        "parameter-order": (
+            "SELECT n FROM sort_numbers ORDER BY ?, rowid", [1], [(2,), (1,)],
+        ),
+        "collation-order": (
+            "SELECT ('a' COLLATE NOCASE)=('A' COLLATE BINARY), "
+            "('A' COLLATE BINARY)=('a' COLLATE NOCASE)", [], [(1, 0)],
+        ),
+        "unicode-text": (
+            "SELECT ?=?, hex(?), hex(?)", ["\u00e9", "e\u0301", "\u00e9", "e\u0301"],
+            [(0, "C3A9", "65CC81")],
+        ),
+        "unicode-identifiers": (
+            'SELECT "e\u0301", "\u00e9", "quote""column" FROM "odd.table"',
+            [], [(10, 20, "rock'n'roll\\folder")],
+        ),
+        "qualified-quoted-names": (
+            'SELECT o."quote""column" AS "alias"";--", o."semi;--", '
+            "'rock''n''roll\\folder' FROM main.\"odd.table\" AS o",
+            [], [("rock'n'roll\\folder", "safe", "rock'n'roll\\folder")],
+        ),
+        "qualified-wildcard": (
+            "SELECT q.* FROM sort_numbers AS q ORDER BY q.n", [], [(1,), (2,)],
+        ),
+        "nul-bindings": (
+            "SELECT hex(?), hex(?)", ["a\0b", b"a\0b"], [("610062", "610062")],
+        ),
+        "mixed-bindings": (
+            "SELECT ?, ?, ?, ?, ?, ?, ?",
+            [secret, -(2**63), 2**63 - 1, 1.25, secret, None, b"\x00\xff\x27\x22"],
+            [(secret, -(2**63), 2**63 - 1, 1.25, secret, None, b"\x00\xff\x27\x22")],
+        ),
+        "index-canonical": (
+            "SELECT x FROM expression_data WHERE x+y=? ORDER BY x", [3], [(1,), (2,)],
+        ),
+        "index-reversed": (
+            "SELECT x FROM expression_data WHERE y+x=? ORDER BY x", [3], [(1,), (2,)],
+        ),
+        "join-group-having-limit": (
+            "SELECT o.name AS owner, count(*) AS documents, sum(d.size) AS total_size "
+            "FROM documents AS d INNER JOIN owners AS o ON d.owner_id=o.id "
+            "WHERE d.size>? AND d.category IN (?, ?) GROUP BY o.name "
+            "HAVING count(*)>=? ORDER BY total_size DESC, owner ASC LIMIT ? OFFSET ?",
+            [10, "work", "personal", 2, 2, 0], [("Lin", 2, 110), ("Ada", 2, 70)],
+        ),
+        "nulls-last": ("SELECT a FROM typed ORDER BY a ASC NULLS LAST", [], [(1,), (2,), (None,)]),
+        "duplicate-output-alias": ("SELECT 1 AS same, 2 AS same", [], [(1, 2)]),
+        "empty-blob": ("SELECT typeof(X''), length(X''), hex(?)", [b""], [("blob", 0, "")]),
+        "zero-limit": ("SELECT n FROM sort_numbers LIMIT ?", [0], []),
+        "between": ("SELECT ? BETWEEN 1 AND 3, NULL NOT BETWEEN 1 AND 3", [2], [(1, None)]),
+    }
+
+
+def setup(connection):
+    connection.executescript('''
+        CREATE TABLE typed(a INTEGER);
+        INSERT INTO typed VALUES(2),(1),(NULL);
+        CREATE TABLE sort_numbers(n INTEGER);
+        INSERT INTO sort_numbers VALUES(2),(1);
+        CREATE TABLE "odd.table"("é" INTEGER, "é" INTEGER, "quote""column" TEXT, "semi;--" TEXT);
+        CREATE TABLE expression_data(x INTEGER, y INTEGER);
+        INSERT INTO expression_data VALUES(1,2),(2,1),(3,4);
+        CREATE INDEX expression_xy ON expression_data(x+y);
+        CREATE TABLE owners(id INTEGER PRIMARY KEY, name TEXT);
+        INSERT INTO owners VALUES(1,'Ada'),(2,'Lin'),(3,'OneDoc');
+        CREATE TABLE documents(id INTEGER PRIMARY KEY, title TEXT, category TEXT, owner_id INTEGER, size INTEGER);
+        INSERT INTO documents VALUES
+          (1,'a','work',1,20),(2,'b','personal',1,50),
+          (3,'c','work',2,30),(4,'d','work',2,80),
+          (5,'e',NULL,2,100),(6,'f','work',1,5),(7,'g','personal',3,200);
+    ''')
+    connection.execute('INSERT INTO "odd.table" VALUES(10,20,?,?)', ("rock'n'roll\\folder", "safe"))
+
+
+def decode_binding(binding):
+    kind = binding["kind"]
+    if kind == "null":
+        return None
+    if kind == "integer":
+        value = int(binding["integer"])
+        if not -(2**63) <= value < 2**63:
+            raise ValueError("binding outside signed Int64 domain")
+        return value
+    if kind == "real":
+        bits = int(binding["realBits"], 16)
+        value = struct.unpack(">d", bits.to_bytes(8, "big"))[0]
+        if not math.isfinite(value):
+            raise ValueError("non-finite binding outside initial domain")
+        return value
+    if kind == "text":
+        return binding["text"]
+    if kind == "blob":
+        return bytes(binding["bytes"])
+    raise ValueError(f"unknown binding type {kind!r}")
+
+
+def exact(value):
+    """Preserve storage class, text UTF-8 bytes and binary64 bits in comparison."""
+    if value is None:
+        return ("null",)
+    if isinstance(value, bool):
+        raise TypeError("Bool is not an admitted SQLite storage class here")
+    if isinstance(value, int):
+        return ("integer", str(value))
+    if isinstance(value, float):
+        return ("real", struct.pack(">d", value).hex())
+    if isinstance(value, str):
+        return ("text", value.encode("utf-8").hex())
+    if isinstance(value, bytes):
+        return ("blob", value.hex())
+    if isinstance(value, (tuple, list)):
+        return tuple(exact(child) for child in value)
+    raise TypeError(f"unexpected SQLite result type {type(value)}")
+
+
+def parameter_slots(sql):
+    """Inspect ?NNN tokens while skipping SQL string/identifier quoted content."""
+    slots, index = [], 0
+    while index < len(sql):
+        character = sql[index]
+        if character in ("'", '"'):
+            quote = character
+            index += 1
+            while index < len(sql):
+                if sql[index] == quote:
+                    index += 1
+                    if index < len(sql) and sql[index] == quote:
+                        index += 1
+                        continue
+                    break
+                index += 1
+            continue
+        if character == "?":
+            end = index + 1
+            while end < len(sql) and sql[end].isascii() and sql[end].isdigit():
+                end += 1
+            if end == index + 1:
+                raise ValueError("emitter contract requires numbered parameters")
+            slots.append(int(sql[index + 1:end]))
+            index = end
+            continue
+        index += 1
+    return slots
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fixtures", type=Path, help="JSON from SQLOracleFixtures; otherwise run producer")
+    parser.add_argument("--swift", default=shutil.which("swift"), help="Swift executable for producer")
+    parser.add_argument("--require-sqlite-version", help="fail admission if actual engine differs")
+    parser.add_argument("--output", type=Path, help="also save this machine-readable receipt")
+    arguments = parser.parse_args()
+    report = {
+        "format": "swift-sql-native-oracle-receipt-v1",
+        "sqliteVersion": sqlite3.sqlite_version,
+        "consumerProfileVersion": PROFILE_SQLITE_VERSION,
+        "consumerProfileVersionMatched": sqlite3.sqlite_version == PROFILE_SQLITE_VERSION,
+        "admission": "host semantic evidence; consumer backend qualification is separate",
+        "dqsDisabled": False,
+        "fixtures": [],
+    }
+    exit_code = 1
+    try:
+        if arguments.require_sqlite_version and sqlite3.sqlite_version != arguments.require_sqlite_version:
+            raise RuntimeError(f"required SQLite {arguments.require_sqlite_version}; actual {sqlite3.sqlite_version}")
+        if arguments.fixtures:
+            payload = arguments.fixtures.read_bytes()
+            report["producer"] = "supplied emitted fixture file; compiler version not inferred"
+        else:
+            if not arguments.swift:
+                raise RuntimeError("Swift unavailable; pass --swift or --fixtures")
+            version = subprocess.run([arguments.swift, "--version"], capture_output=True, text=True, check=True)
+            report["swiftVersion"] = version.stdout.strip()
+            producer = subprocess.run(
+                [arguments.swift, "run", "--quiet", "SQLOracleFixtures"],
+                cwd=ROOT, capture_output=True, check=True, timeout=300,
+            )
+            payload = producer.stdout
+            report["producer"] = "swift run --quiet SQLOracleFixtures"
+        report["fixtureSHA256"] = hashlib.sha256(payload).hexdigest()
+        document = json.loads(payload)
+        if document.get("format") != "swift-sql-native-oracle-v1":
+            raise ValueError("unexpected emitted fixture format")
+        reference = reference_cases()
+        identifiers = [fixture["id"] for fixture in document["fixtures"]]
+        if len(identifiers) != len(set(identifiers)) or set(identifiers) != set(reference):
+            raise ValueError("fixture identifiers must match the independent catalog exactly")
+
+        connection = sqlite3.connect(":memory:")
+        if not hasattr(connection, "setconfig") or not hasattr(sqlite3, "SQLITE_DBCONFIG_DQS_DML"):
+            raise RuntimeError("strict DQS oracle requires Python sqlite3 Connection.setconfig support")
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+            if connection.getconfig(option):
+                raise RuntimeError("SQLite refused strict DQS configuration")
+        report["dqsDisabled"] = True
+        report["sqliteSourceID"] = connection.execute("SELECT sqlite_source_id()").fetchone()[0]
+        try:
+            connection.execute('SELECT "certainly_missing_column"')
+        except sqlite3.OperationalError:
+            report["dqsNegativeControl"] = "PASS"
+        else:
+            raise RuntimeError("unknown quoted identifier was accepted; oracle is invalid")
+        setup(connection)
+
+        for fixture in document["fixtures"]:
+            result = {"id": fixture["id"], "status": "FAIL"}
+            try:
+                sql = fixture["sql"]
+                bindings = [decode_binding(value) for value in fixture["bindings"]]
+                if "\0" in sql:
+                    raise AssertionError("emitted SQL contains NUL")
+                if parameter_slots(sql) != list(range(1, len(bindings) + 1)):
+                    raise AssertionError("parameter slots are not ordered, contiguous occurrences")
+                reference_sql, reference_bindings, expected = reference[fixture["id"]]
+                # This also verifies occurrence order and exact transport, not
+                # merely equal-looking query results after SQLite coercion.
+                if exact(bindings) != exact(reference_bindings):
+                    raise AssertionError("typed bindings differ from independent expected sequence")
+                oracle = connection.execute(reference_sql, reference_bindings).fetchall()
+                actual = connection.execute(sql, bindings).fetchall()
+                if exact(oracle) != exact(expected):
+                    raise AssertionError("independent reference SQL disagrees with explicit expected rows")
+                if exact(actual) != exact(expected):
+                    raise AssertionError("emitted SQL disagrees with native reference/expected rows")
+                if fixture["id"] in ("index-canonical", "index-reversed"):
+                    plan = [row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings)]
+                    has_index = any("USING INDEX expression_xy" in detail for detail in plan)
+                    if has_index != (fixture["id"] == "index-canonical"):
+                        raise AssertionError("expression-index structure was not preserved")
+                    result["plan"] = plan
+                result.update(status="PASS", rows=len(actual), bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+            except Exception as error:
+                result["error"] = f"{type(error).__name__}: {error}"
+            report["fixtures"].append(result)
+        report["passed"] = sum(result["status"] == "PASS" for result in report["fixtures"])
+        report["failed"] = len(report["fixtures"]) - report["passed"]
+        report["status"] = "PASS" if report["failed"] == 0 else "FAIL"
+        exit_code = 0 if report["status"] == "PASS" else 1
+        connection.close()
+    except Exception as error:
+        report["status"] = "FAIL"
+        report["error"] = f"{type(error).__name__}: {error}"
+        if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+            report["producerError"] = error.stderr.decode() if isinstance(error.stderr, bytes) else error.stderr
+        if isinstance(error, subprocess.CalledProcessError) and error.stdout:
+            report["producerOutput"] = error.stdout.decode() if isinstance(error.stdout, bytes) else error.stdout
+    serialized = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+    if arguments.output:
+        arguments.output.write_text(serialized, encoding="utf-8")
+    print(serialized, end="")
+    return exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

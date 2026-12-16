@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Reproducible F1 compiler, safety, package-graph and native-SQL checks.
+
+This verifies the implemented subset. It does not admit Apple/WASI targets,
+consumer execution adapters, unimplemented grammar, or a release.
+Only the output directory receives evidence; no source/manifest is rewritten.
+"""
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+STRICT = ["-Xswiftc", "-strict-concurrency=complete", "-Xswiftc", "-strict-memory-safety",
+          "-Xswiftc", "-Werror", "-Xswiftc", "StrictMemorySafety"]
+COMPILER_STRICT = ["-swift-version", "6", "-strict-concurrency=complete", "-strict-memory-safety",
+                   "-Werror", "StrictMemorySafety"]
+
+
+def source_hashes():
+    paths = [ROOT / "Package.swift"]
+    for folder in ("Sources", "Tests", "Tools"):
+        paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py"))
+    return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--swift", default=shutil.which("swift"))
+    parser.add_argument("--require-swift-version", default="6.4.2")
+    parser.add_argument("--require-sqlite-version")
+    parser.add_argument("--oracle-python", default=sys.executable,
+                        help="Python interpreter whose sqlite3 module supplies the native oracle")
+    parser.add_argument("--sqlite-library-dir", type=Path, help="Optional task-local native oracle library directory")
+    parser.add_argument("--output-dir", type=Path, required=True)
+    args = parser.parse_args()
+    output = args.output_dir.resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
+              "scope": "implemented F1 subset; native host and exact compiler recorded",
+              "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
+              "sourceSHA256": source_hashes(),
+              "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
+    # Swift selects its driver mode from argv[0]; resolving the swift symlink
+    # to swift-driver would make even --version fail.
+    swift = os.path.abspath(shutil.which(args.swift) or args.swift) if args.swift else None
+    toolchain = str(Path(swift).parent.parent) if swift else ""
+
+    def run(label, command, *, env=None, expect=0, timeout=300):
+        started = time.monotonic()
+        result = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=timeout, env=env)
+        text = (result.stdout + result.stderr).replace(str(ROOT), "<repo>")
+        if toolchain:
+            text = text.replace(toolchain, "<toolchain>")
+        (output / (label + ".log")).write_text(text, encoding="utf-8")
+        entry = {"name": label, "exitCode": result.returncode, "seconds": round(time.monotonic() - started, 3)}
+        report["steps"].append(entry)
+        if expect is not None and result.returncode != expect:
+            raise RuntimeError(f"{label}: exit {result.returncode}; see {label}.log")
+        return result
+
+    try:
+        if not swift:
+            raise RuntimeError("Swift unavailable; provide --swift")
+        compiler = str(Path(swift).with_name("swiftc"))
+        version = run("compiler-version", [swift, "--version"]).stdout.strip()
+        report["swiftVersion"] = version
+        if not re.search(r"Swift version " + re.escape(args.require_swift_version) + r"(?:\s|$)", version):
+            raise RuntimeError("actual Swift compiler does not match the requested qualification pin")
+        target = json.loads(run("target-info", [compiler, "-print-target-info"]).stdout)
+        report["target"] = target["target"]
+        manifest = json.loads(run("package-manifest", [swift, "package", "dump-package"]).stdout)
+        if manifest["dependencies"]:
+            raise RuntimeError("default manifest contains external dependencies")
+        core = next(t for t in manifest["targets"] if t["name"] == "SQL")
+        if core["dependencies"] or "unsafeFlags" in json.dumps(core.get("settings", [])):
+            raise RuntimeError("core dependency or unsafe-flag contract violated")
+        graph = json.loads(run("package-graph", [swift, "package", "show-dependencies", "--format", "json"]).stdout)
+        if graph.get("dependencies"):
+            raise RuntimeError("resolved package graph is not empty")
+        report["externalDependencies"] = 0
+        for configuration in ("debug", "release"):
+            result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])
+            summary = re.findall(r"Test run with \d+ tests[^\n]*", result.stdout + result.stderr)
+            report[configuration + "Tests"] = summary[-1] if summary else "command passed; inspect log for test summary"
+
+        bin_path = Path(run("module-path", [swift, "build", "--show-bin-path"]).stdout.strip())
+        module_path = next((p for p in (bin_path / "Modules", bin_path) if (p / "SQL.swiftmodule").exists()), None)
+        if module_path is None:
+            raise RuntimeError("could not find the built SQL module")
+        with tempfile.TemporaryDirectory(prefix="swift-sql-compile-") as temp:
+            control = Path(temp) / "Positive.swift"
+            control.write_text("import SQL\nlet query = Select { Bind(.integer(1)) }\nlet _: RenderedSQL = try query.emit()\n")
+            run("compile-positive", [compiler, *COMPILER_STRICT, "-typecheck", "-I", str(module_path), str(control)])
+            expected = {
+                "OrderingInProjection.swift": "ProjectionContent",
+                "UnknownField.swift": "has no dynamic member",
+                "ExpressionInOrdering.swift": "OrderingContent",
+                "WildcardInGrouping.swift": "ExpressionContent",
+            }
+            negative = []
+            for name, diagnostic in expected.items():
+                result = run("compile-negative-" + Path(name).stem,
+                             [compiler, *COMPILER_STRICT, "-typecheck", "-I", str(module_path),
+                              str(ROOT / "Tests" / "CompileFail" / name)], expect=None)
+                if result.returncode == 0 or diagnostic not in result.stderr:
+                    raise RuntimeError(f"{name} was not rejected for its intended reason")
+                negative.append({"file": name, "status": "PASS", "diagnosticContains": diagnostic})
+            report["compileNegative"] = negative
+
+        oracle_command = [args.oracle_python, "-B", str(ROOT / "Tools" / "sqlite_oracle.py"),
+                          "--swift", swift, "--output", str(output / "sqlite-oracle.json")]
+        if args.require_sqlite_version:
+            oracle_command += ["--require-sqlite-version", args.require_sqlite_version]
+        oracle_environment = os.environ.copy()
+        if args.sqlite_library_dir:
+            oracle_environment["LD_LIBRARY_PATH"] = str(args.sqlite_library_dir.resolve()) + os.pathsep + oracle_environment.get("LD_LIBRARY_PATH", "")
+        oracle = json.loads(run("sqlite-oracle", oracle_command, env=oracle_environment).stdout)
+        report["nativeOracle"] = {key: oracle[key] for key in (
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "fixtureSHA256"
+        ) if key in oracle}
+        if source_hashes() != report["sourceSHA256"]:
+            raise RuntimeError("source changed during qualification; rerun against a stable tree")
+        report["status"] = "PASS"
+    except Exception as error:
+        report["error"] = f"{type(error).__name__}: {error}"
+    (output / "qualification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({key: value for key, value in report.items() if key != "sourceSHA256"}, indent=2))
+    return 0 if report["status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
