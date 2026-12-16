@@ -151,6 +151,20 @@ public enum SQLFunction: Sendable, Equatable {
     case sqliteCompileOptionGet
     /// SQLite sqlite_compileoption_used with one argument; runtime build options apply.
     case sqliteCompileOptionUsed
+    /// SQLite date with zero or more arguments; admitted by the F2A profile.
+    case date
+    /// SQLite time with zero or more arguments; admitted by the F2A profile.
+    case time
+    /// SQLite datetime with zero or more arguments; admitted by the F2A profile.
+    case dateTime
+    /// SQLite julianday with zero or more arguments; admitted by the F2A profile.
+    case julianDay
+    /// SQLite unixepoch with zero or more arguments; admitted by the F2A profile.
+    case unixEpoch
+    /// SQLite strftime with zero or more arguments; admitted by the F2A profile.
+    case strftime
+    /// SQLite timediff with exactly two arguments; admitted by the F2A profile.
+    case timeDiff
 
     /// The exact lowercase SQL spelling admitted by F1.
     public var sqlName: String {
@@ -198,6 +212,13 @@ public enum SQLFunction: Sendable, Equatable {
         case .sqliteSourceID: "sqlite_source_id"
         case .sqliteCompileOptionGet: "sqlite_compileoption_get"
         case .sqliteCompileOptionUsed: "sqlite_compileoption_used"
+        case .date: "date"
+        case .time: "time"
+        case .dateTime: "datetime"
+        case .julianDay: "julianday"
+        case .unixEpoch: "unixepoch"
+        case .strftime: "strftime"
+        case .timeDiff: "timediff"
         }
     }
 
@@ -215,6 +236,8 @@ public enum SQLFunction: Sendable, Equatable {
         case .round: count == 1 || count == 2
         case .iif, .ifFunction: count >= 2
         case .randomValue, .changes, .totalChanges, .lastInsertRowID, .sqliteVersion, .sqliteSourceID: count == 0
+        case .date, .time, .dateTime, .julianDay, .unixEpoch, .strftime: true
+        case .timeDiff: count == 2
         default: count == 1
         }
     }
@@ -232,7 +255,8 @@ public enum SQLFunction: Sendable, Equatable {
              .leftTrim, .rightTrim, .unicode, .unhex, .quote,
              .character, .format, .concat, .concatWS, .round, .sign, .iif, .ifFunction,
              .randomValue, .randomBlob, .zeroBlob, .changes, .totalChanges, .lastInsertRowID,
-             .sqliteVersion, .sqliteSourceID, .sqliteCompileOptionGet, .sqliteCompileOptionUsed: true
+             .sqliteVersion, .sqliteSourceID, .sqliteCompileOptionGet, .sqliteCompileOptionUsed,
+             .date, .time, .dateTime, .julianDay, .unixEpoch, .strftime, .timeDiff: true
         default: false
         }
     }

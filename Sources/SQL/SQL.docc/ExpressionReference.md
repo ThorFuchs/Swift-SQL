@@ -171,6 +171,20 @@ SQLite utility calls such as `random`, `zeroblob`, `changes` and
 the connection, runtime build or nondeterministic state; admission does not
 inspect or authorize a connection.
 
+F2A also admits SQLite's `date`, `time`, `datetime`, `julianday`,
+`unixepoch`, `strftime` and `timediff` calls with checked arities. Time values
+and modifiers retain SQLite semantics. Calls using the current time depend on
+the native runtime; no Swift temporal conversion occurs.
+
+```swift
+import SQL
+
+let expression = Expression.call(.unixEpoch, [.bind(.text("1970-01-01"))])
+let result = try Select { expression }.emit(profile: .f2a)
+precondition(result.sql == "SELECT unixepoch(?1)")
+precondition(result.bindings == [.text("1970-01-01")])
+```
+
 ```swift
 import SQL
 

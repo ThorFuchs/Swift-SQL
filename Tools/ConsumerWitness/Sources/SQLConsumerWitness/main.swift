@@ -108,6 +108,9 @@ precondition(conditional.bindings == [.integer(1), .text("yes"), .text("no")])
 let zeroBlob = try Select { Expression.call(.zeroBlob, [.bind(.integer(2))]) }.emit(profile: .f2a)
 precondition(zeroBlob.sql == "SELECT zeroblob(?1)")
 precondition(zeroBlob.bindings == [.integer(2)])
+let epoch = try Select { Expression.call(.unixEpoch, [.bind(.text("1970-01-01"))]) }.emit(profile: .f2a)
+precondition(epoch.sql == "SELECT unixepoch(?1)")
+precondition(epoch.bindings == [.text("1970-01-01")])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

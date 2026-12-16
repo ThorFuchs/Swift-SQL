@@ -106,6 +106,16 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-date-time", Select([
+            item(.call(.date, [.bind(.text("2024-01-02 03:04:05"))])),
+            item(.call(.time, [.literal(.text("2024-01-02 03:04:05"))])),
+            item(.call(.dateTime, [.literal(.text("2024-01-02 03:04:05"))])),
+            item(.call(.julianDay, [.literal(.text("2000-01-01"))])),
+            item(.call(.unixEpoch, [.literal(.text("1970-01-01"))])),
+            item(.call(.strftime, [.literal(.text("%Y-%m-%d")), .literal(.text("2024-01-02"))])),
+            item(.call(.timeDiff, [.literal(.text("2024-01-02")), .literal(.text("2024-01-01"))])),
+            item(.call(.strftime, [])),
+        ]), profile: .f2a),
         Fixture("f2a-sqlite-utilities", Select([
             item(.call(.typeOf, [.call(.randomValue, [])])),
             item(.call(.length, [.call(.randomBlob, [.bind(.integer(4))])])),

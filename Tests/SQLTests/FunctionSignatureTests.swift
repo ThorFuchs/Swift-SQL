@@ -35,6 +35,8 @@ func f2aFunctionSignaturesMatchRegisteredArityAndProfile() throws {
         "changes": .changes, "totalChanges": .totalChanges, "lastInsertRowID": .lastInsertRowID,
         "sqliteVersion": .sqliteVersion, "sqliteSourceID": .sqliteSourceID,
         "sqliteCompileOptionGet": .sqliteCompileOptionGet, "sqliteCompileOptionUsed": .sqliteCompileOptionUsed,
+        "date": .date, "time": .time, "dateTime": .dateTime, "julianDay": .julianDay,
+        "unixEpoch": .unixEpoch, "strftime": .strftime, "timeDiff": .timeDiff,
     ]
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()

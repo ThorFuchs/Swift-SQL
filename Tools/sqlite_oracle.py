@@ -33,6 +33,12 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-date-time": (
+            "SELECT date(?), time('2024-01-02 03:04:05'), datetime('2024-01-02 03:04:05'), "
+            "julianday('2000-01-01'), unixepoch('1970-01-01'), strftime('%Y-%m-%d','2024-01-02'), "
+            "timediff('2024-01-02','2024-01-01'), strftime()",
+            ["2024-01-02 03:04:05"], [("2024-01-02", "03:04:05", "2024-01-02 03:04:05", 2451544.5, 0, "2024-01-02", "+0000-00-01 00:00:00.000", None)],
+        ),
         "f2a-sqlite-utilities": (
             "SELECT typeof(random()), length(randomblob(?)), hex(zeroblob(2)), "
             "typeof(changes()), typeof(total_changes()), typeof(last_insert_rowid()), "
