@@ -274,6 +274,18 @@ struct SQLiteEmitter {
             try write(function.sqlName); try write("(")
             if distinct { try write("DISTINCT ") }
             try expressionList(arguments, depth: depth + 1); try write(")")
+        case .registeredFunction(let function, let arguments):
+            guard profile.admits(.registeredScalarFunctions) else { throw .unsupportedFeature(.registeredScalarFunctions) }
+            guard function.minimumArguments >= 0,
+                  function.maximumArguments.map({ $0 >= function.minimumArguments }) ?? true else {
+                throw .invalidRegisteredFunctionSignature
+            }
+            guard arguments.count >= function.minimumArguments,
+                  function.maximumArguments.map({ arguments.count <= $0 }) ?? true else {
+                throw .invalidRegisteredFunctionArity
+            }
+            try identifier(function.name); try write("(")
+            try expressionList(arguments, depth: depth + 1); try write(")")
         case .countAll: try write("count(*)")
         case .grouped(let child):
             try write("("); try expression(child, depth: depth + 1); try write(")")

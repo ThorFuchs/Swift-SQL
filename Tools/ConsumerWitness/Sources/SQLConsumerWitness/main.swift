@@ -99,6 +99,14 @@ do {
 let unhex = try Select { Expression.call(.unhex, [.bind(.text("4142"))]) }.emit(profile: .f2a)
 precondition(unhex.sql == "SELECT unhex(?1)")
 precondition(unhex.bindings == [.text("4142")])
+let described = RegisteredScalarFunction(Identifier("provider_fn"), minimumArguments: 1, maximumArguments: 1)
+let custom = try Select { Expression.call(described, [.bind(.integer(4))]) }.emit(profile: .f2a)
+precondition(custom.sql == "SELECT \"provider_fn\"(?1)")
+precondition(custom.bindings == [.integer(4)])
+do {
+    _ = try Select { Expression.call(described, []) }.emit(profile: .f2a)
+    fatalError("Expected registered-function arity rejection")
+} catch SQLError.invalidRegisteredFunctionArity {}
 let concat = try Select { Expression.call(.concat, [.bind(.text("a")), .literal(.null), .bind(.text("b"))]) }.emit(profile: .f2a)
 precondition(concat.sql == "SELECT concat(?1, NULL, ?2)")
 precondition(concat.bindings == [.text("a"), .text("b")])

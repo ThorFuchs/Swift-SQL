@@ -4,6 +4,20 @@ import SQLSQLiteAdapter
 import Testing
 
 @Test
+func f2aDescribedFunctionDoesNotInstallNativeProvider() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        let function = RegisteredScalarFunction(Identifier("missing_provider_fn"), minimumArguments: 0, maximumArguments: 0)
+        let query = SQLiteQuery(try Select { Expression.call(function, []) }.emit(profile: .f2a))
+        do {
+            _ = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+            Issue.record("A described function must not imply a native provider")
+        } catch { #expect(error.code == .sqlite) }
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
 func f2bDerivedSourceExecutesThroughAdapter() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {

@@ -280,6 +280,23 @@ public enum SQLFunction: Sendable, Equatable {
     }
 }
 
+/// Caller-supplied scalar function metadata. It does not register or verify a native function.
+public struct RegisteredScalarFunction: Sendable {
+    /// The single function identifier, emitted with identifier quoting.
+    public let name: Identifier
+    /// The minimum accepted argument count, inclusive.
+    public let minimumArguments: Int
+    /// The maximum accepted argument count, or nil for an unbounded declared maximum.
+    public let maximumArguments: Int?
+
+    /// Describes a function already supplied by a consumer; emission validates the bounds.
+    public init(_ name: Identifier, minimumArguments: Int, maximumArguments: Int? = nil) {
+        self.name = name
+        self.minimumArguments = minimumArguments
+        self.maximumArguments = maximumArguments
+    }
+}
+
 /// A SQLite keyword expression admitted by the explicit F2A profile.
 /// SQLite may resolve TRUE and FALSE as identifiers when schema names shadow them.
 public enum SQLKeyword: String, Sendable {
@@ -481,6 +498,8 @@ public struct Expression: Sendable {
         case collate(Expression, Identifier)
         /// A named built-in F1 function, its ordered arguments and DISTINCT flag.
         case function(SQLFunction, [Expression], distinct: Bool)
+        /// A caller-described scalar function and ordered argument expressions.
+        case registeredFunction(RegisteredScalarFunction, [Expression])
         /// The special count(*) form.
         case countAll
         /// A retained explicit parenthesis group.
@@ -712,6 +731,13 @@ public struct Expression: Sendable {
             return Self(.invalid(.limitExceeded(.clauseItems)))
         }
         return make(arguments) { .function(function, arguments, distinct: distinct) }
+    }
+    /// Forms a caller-described scalar function call; native registration remains external.
+    public static func call(_ function: RegisteredScalarFunction, _ arguments: [Self]) -> Self {
+        guard arguments.count <= SyntaxLimits.maximumClauseItems else {
+            return Self(.invalid(.limitExceeded(.clauseItems)))
+        }
+        return make(arguments) { .registeredFunction(function, arguments) }
     }
     /// Creates the special count(*) expression.
     public static func countAll() -> Self { Self(.countAll) }

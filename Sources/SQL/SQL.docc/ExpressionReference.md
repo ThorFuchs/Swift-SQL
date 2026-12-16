@@ -1,5 +1,21 @@
 # Expression reference
 
+## Caller-described scalar functions
+
+``RegisteredScalarFunction`` describes the name and argument counts of a
+consumer-provided function. It does not install, discover or authorize a native
+function. This form is limited to positional scalar calls; SQLite checks the
+actual function and runtime argument limits.
+
+```swift
+import SQL
+
+let function = RegisteredScalarFunction(Identifier("my_function"), minimumArguments: 1, maximumArguments: 1)
+let result = try Select { Expression.call(function, [.bind(.integer(4))]) }.emit(profile: .f2a)
+precondition(result.sql == "SELECT \"my_function\"(?1)")
+precondition(result.bindings == [.integer(4)])
+```
+
 Use the admitted operator and function vocabulary without introducing new SQL semantics.
 
 The methods on ``SQLExpressible`` return concrete ``Expression`` values.

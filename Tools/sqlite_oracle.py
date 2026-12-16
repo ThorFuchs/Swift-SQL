@@ -34,6 +34,8 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-registered-scalar": ('SELECT "fixture""sum"(?,?), "fixture""sum"(NULL,3)', [2, 3], [(5, None)]),
+        "f2a-registered-missing": ('SELECT "fixture_missing"()', [], {"error": "no such function: fixture_missing"}),
         "f2b-derived-source": (
             "SELECT ?, q.n FROM (SELECT ? AS n) AS q WHERE q.n > ?", [3, 7, 5], [(3, 7)],
         ),
@@ -448,6 +450,17 @@ def main():
         else:
             raise RuntimeError("unknown quoted identifier was accepted; oracle is invalid")
         setup(connection)
+        # Test-only provider, registered on this disposable connection. Its
+        # presence does not establish any production provider availability.
+        try:
+            connection.execute('SELECT "fixture""sum"(2,3)').fetchall()
+        except sqlite3.OperationalError as error:
+            if 'no such function: fixture"sum' not in str(error):
+                raise RuntimeError("unexpected missing registered-function control") from error
+        else:
+            raise RuntimeError("fixture function unexpectedly available before registration")
+        connection.create_function('fixture"sum', 2, lambda a, b: None if a is None or b is None else a + b)
+        report["registeredScalarProvider"] = "Python fixture callback registered only on disposable connection; absence before registration verified"
         report["fts5CompileOption"] = connection.execute("SELECT sqlite_compileoption_used('ENABLE_FTS5')").fetchone()[0]
         try:
             connection.execute("CREATE VIRTUAL TABLE docs_fts USING fts5(body)")

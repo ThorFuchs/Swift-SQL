@@ -134,6 +134,11 @@ def main():
                                  "derivedSources": derived["forms"],
                                  "scope": f2b["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
+        custom = features["registeredScalarFunctions"]
+        if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False
+                or custom["star"] is not False or custom["rule"] != "F2A-E21"
+                or custom["nativeCases"] != ["f2a-registered-scalar", "f2a-registered-missing"]):
+            raise RuntimeError("F2A registered scalar function ledger differs from the admitted shape")
         operators = features["operators"]
         expected_operators = {"bitwiseAnd": "&", "bitwiseOr": "|", "shiftLeft": "<<", "shiftRight": ">>"}
         actual_operators = {item["case"]: item["sql"] for item in operators}
@@ -261,7 +266,7 @@ def main():
         oracle_result = run("sqlite-oracle", oracle_command, env=oracle_environment, expect=None)
         oracle = json.loads(oracle_result.stdout)
         report["nativeOracle"] = {key: oracle[key] for key in (
-            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "fts5CompileOption", "fts5Capability", "fixtureSHA256"
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "fts5CompileOption", "fts5Capability", "fixtureSHA256"
         ) if key in oracle}
         if oracle_result.returncode != 0 or oracle.get("status") != "PASS":
             if oracle.get("status") == "HOLD":

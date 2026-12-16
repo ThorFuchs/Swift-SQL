@@ -1,6 +1,6 @@
 {
   "format": "swift-sql-f2a-feature-ledger-v1",
-  "scope": "Only explicitly admitted F2A bitwise, distinct-comparison, LIKE, GLOB, REGEXP, MATCH, keyword, CASE, CAST, row-comparison, row-membership and JSON operator forms; no complete F2A claim",
+  "scope": "Only explicitly admitted F2A operators, keyword, CASE, CAST, row forms and caller-described scalar calls; no complete F2A claim",
   "profile": "SQLiteProfile.f2a",
   "sqliteProfileVersion": "3.54.1",
   "feature": "binaryBitwise",
@@ -65,6 +65,18 @@
   "rowMembershipForms": ["IN", "NOT IN", "empty-list"],
   "rowBetweenFeature": "rowBetween",
   "rowBetweenForms": ["BETWEEN", "NOT BETWEEN"],
+  "registeredScalarFunctions": {
+    "feature": "registeredScalarFunctions",
+    "shape": "scalar positional arguments only; caller-supplied inclusive minimum and optional maximum",
+    "distinct": false,
+    "star": false,
+    "rule": "F2A-E21",
+    "nativeCases": ["f2a-registered-scalar", "f2a-registered-missing"],
+    "negativeControl": "Tests/SQLTests/EmitterTests.swift:f2aRegisteredScalarFunctionIsQuotedAndSignatureChecked",
+    "source": "https://www.sqlite.org/appfunc.html",
+    "sourceSHA256": "bfb3ddeee8e3b4182655f863adb935da7900356c1d750554eb7845cd012c8b9e",
+    "sourceAccessDate": "2026-12-16"
+  },
   "nativeCases": ["f2a-bitwise", "f2a-distinct-comparisons", "f2a-like", "f2a-like-invalid-escape", "f2a-glob", "f2a-keywords", "f2a-keyword-shadowing", "f2a-case", "f2a-cast", "f2a-json-operators", "f2a-json-malformed", "f2a-regexp", "f2a-match-table", "f2a-match-column", "f2a-not-match-fts", "f2a-match-invalid-context", "f2a-row-comparisons", "f2a-row-membership", "f2a-row-between"],
   "negativeControl": "Tests/SQLTests/EmitterTests.swift:f2aBitwiseOperatorsRequireExplicitProfileAndPreserveBindings",
   "distinctNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aDistinctComparisonsRequireProfileAndPreserveOccurrences",

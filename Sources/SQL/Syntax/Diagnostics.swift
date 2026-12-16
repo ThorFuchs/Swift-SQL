@@ -76,6 +76,10 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case invalidFunctionArity(SQLFunction)
     /// DISTINCT was requested for an unsupported function or arity.
     case invalidDistinctFunction(SQLFunction)
+    /// Caller-supplied scalar function argument bounds are invalid.
+    case invalidRegisteredFunctionSignature
+    /// A caller-described scalar function received an out-of-range argument count.
+    case invalidRegisteredFunctionArity
     /// likelihood requires a nonnegative REAL literal from 0.0 through 1.0.
     case invalidLikelihoodProbability
     /// A feature is not admitted by the selected syntax profile.
@@ -101,6 +105,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .nonFiniteReal: "Non-finite SQL real values require a qualified adapter policy"
         case .invalidFunctionArity(let function): "Invalid argument count for \(function.sqlName)"
         case .invalidDistinctFunction(let function): "DISTINCT is not admitted for \(function.sqlName) in this form"
+        case .invalidRegisteredFunctionSignature: "Invalid registered scalar function argument bounds"
+        case .invalidRegisteredFunctionArity: "Invalid argument count for registered scalar function"
         case .invalidLikelihoodProbability: "likelihood requires a REAL probability literal between 0.0 and 1.0"
         case .unsupportedFeature(let feature): "SQLite profile does not admit \(feature.rawValue)"
         }

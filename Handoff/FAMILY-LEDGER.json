@@ -681,10 +681,12 @@
         "F2A round, sign and iif/if with explicit checked arities and profile admission",
         "F2A SQLite utility calls with checked arity and profile admission",
         "F2A SQLite date/time calls with checked arity and profile admission",
-        "F2A likelihood, likely and unlikely with checked arity, constant probability role and profile admission"
+        "F2A likelihood, likely and unlikely with checked arity, constant probability role and profile admission",
+        "Caller-described scalar function identifier, inclusive minimum and optional maximum positional arity under F2A; registration and semantics remain consumer-owned"
       ],
       "remainingSubforms": [
-        "Arbitrary and registered functions, other star/DISTINCT/ORDER/FILTER forms and complete signature metadata are not admitted"
+        "Arbitrary and registered functions, other star/DISTINCT/ORDER/FILTER forms and complete signature metadata are not admitted",
+        "Aggregate/window/table-valued user functions and authoritative runtime registration remain unqualified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
@@ -726,7 +728,12 @@
         "Specification/F2A-FUNCTIONS.json",
         "Tools/sqlite_oracle.py:f2a-likelihood",
         "Tests/SQLTests/EmitterTests.swift:likelihoodRequiresNativeCompatibleProbabilityLiteral",
-        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E21",
+        "Specification/F2A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2aRegisteredScalarFunctionIsQuotedAndSignatureChecked",
+        "Tools/sqlite_oracle.py:f2a-registered-scalar,f2a-registered-missing",
+        "https://www.sqlite.org/appfunc.html (accessed 2026-12-16; SHA256 bfb3ddeee8e3b4182655f863adb935da7900356c1d750554eb7845cd012c8b9e)"
       ]
     },
     {

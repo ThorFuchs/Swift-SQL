@@ -106,6 +106,15 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-registered-scalar", Select([
+            item(.call(RegisteredScalarFunction(Identifier("fixture\"sum"), minimumArguments: 2, maximumArguments: 2),
+                       [.bind(.integer(2)), .bind(.integer(3))])),
+            item(.call(RegisteredScalarFunction(Identifier("fixture\"sum"), minimumArguments: 2, maximumArguments: 2),
+                       [null, integer(3)])),
+        ]), profile: .f2a),
+        Fixture("f2a-registered-missing", Select([
+            item(.call(RegisteredScalarFunction(Identifier("fixture_missing"), minimumArguments: 0, maximumArguments: 0), [])),
+        ]), profile: .f2a),
         Fixture("f2b-derived-source", Select([item(.bind(.integer(3))), item(column("q", "n"))])
             .from(Select([item(.bind(.integer(7)), as: "n")]), as: Identifier("q"))
             .where(.binary(column("q", "n"), .greaterThan, .bind(.integer(5)))), profile: .f2b),

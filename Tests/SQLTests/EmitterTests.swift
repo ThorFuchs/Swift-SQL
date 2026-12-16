@@ -2,6 +2,32 @@ import SQL
 import Testing
 
 @Test
+func f2aRegisteredScalarFunctionIsQuotedAndSignatureChecked() throws {
+    let function = RegisteredScalarFunction(Identifier("user\"fn"), minimumArguments: 2, maximumArguments: 2)
+    let query = Select { Expression.call(function, [.bind(.integer(1)), .bind(.text("x"))]) }
+    #expect(throws: SQLError.unsupportedFeature(.registeredScalarFunctions)) { try query.emit() }
+    let output = try query.emit(profile: .f2a)
+    #expect(output.sql == "SELECT \"user\"\"fn\"(?1, ?2)")
+    #expect(output.bindings == [.integer(1), .text("x")])
+    #expect(throws: SQLError.invalidRegisteredFunctionArity) {
+        try Select { Expression.call(function, [.literal(.integer(1))]) }.emit(profile: .f2a)
+    }
+    let invalid = RegisteredScalarFunction(Identifier("secret"), minimumArguments: 2, maximumArguments: 1)
+    #expect(throws: SQLError.invalidRegisteredFunctionSignature) {
+        try Select { Expression.call(invalid, []) }.emit(profile: .f2a)
+    }
+    let negative = RegisteredScalarFunction(Identifier("secret"), minimumArguments: -1)
+    #expect(throws: SQLError.invalidRegisteredFunctionSignature) {
+        try Select { Expression.call(negative, []) }.emit(profile: .f2a)
+    }
+    let badName = RegisteredScalarFunction(Identifier("bad\0name"), minimumArguments: 0, maximumArguments: 0)
+    #expect(throws: SQLError.nulInIdentifier) { try Select { Expression.call(badName, []) }.emit(profile: .f2a) }
+    let variadic = RegisteredScalarFunction(Identifier("f"), minimumArguments: 0)
+    #expect(try Select { Expression.call(variadic, []) }.emit(profile: .f2a).sql == "SELECT \"f\"()")
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2a, limits: SQLLimits(bindings: 1)) }
+}
+
+@Test
 func f2bDerivedSourceSharesBudgetsAndClauseOrder() throws {
     let inner = Select { Bind(.integer(7)).as("n") }
     let value = Expression.column(QualifiedName([Identifier("q"), Identifier("n")]))
