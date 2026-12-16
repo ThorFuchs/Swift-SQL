@@ -1,0 +1,39 @@
+{
+  "status": "PARTIAL_PASS_F1A_HOST_ONLY",
+  "toolchain": "Swift version 6.2.1 (swift-6.2.1-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "tests": {
+    "debug": 7,
+    "release": 7,
+    "negative_compile": 4,
+    "strict_core": "PASS",
+    "strict_full_test": "HOLD_GENERATED_RUNNER_UNSAFE_C_CALL",
+    "external_dependencies": 0
+  },
+  "oracle": {
+    "sqlite": "3.46.1",
+    "source_id": "2024-08-13 09:16:08 c9c2ab54ba1f5f46360f1b4f35d849cd3f080e6fc2b6c60e91b16c63f69aalt1",
+    "dqs_disabled": true,
+    "pass": 10
+  },
+  "holds": [
+    "Swift 6.4.2 macOS/Linux",
+    "iOS deployment",
+    "WASI",
+    "pinned SQLite engines",
+    "F1b real-AST comparative benchmarks",
+    "full capability ledger and extension coverage",
+    "bounded AST construction/teardown qualification"
+  ],
+  "sha256": {
+    "Package.swift": "d9857a904cd3e116c70d3af75e9709d0d3d3e5a10f5b94b9be4b41c3bb76bfc1",
+    "Sources/SQL/Content.swift": "6945b7bcf5f42e321e2a2199c931afb2c7abf7af528d82caaababc44f69b1294",
+    "Sources/SQL/Emitter.swift": "6a511da4848d5cf814992a82342e62a5808e4b019ecd12cab048f66981c59cc8",
+    "Sources/SQL/Select.swift": "e61bc1f071b0ff96747efb9a02920b4029187455472f73a891c68fc73531558e",
+    "Sources/SQL/Syntax.swift": "b26b8cc30a5cdd5c893a83d2944caa812bd46ed7c34e827faa89ceb73e7c0045",
+    "Sources/SQLWitness/main.swift": "3fb1f470ca5da856ace3084333d430d5826fb1bd88edc8971f98ce7e426d312d",
+    "Tests/SQLTests/SQLTests.swift": "af10b294ad1089d12456fcd399cf6ad8d5e0a04ce1521e7cfe5bbc849abd5f1e",
+    "Qualification/negative_roles.sh": "84ae89dc5e06a5589875409daeb8586b75ca6f50cce46b7df2d8317d2788c4d8",
+    "Qualification/sqlite_oracle.py": "edd0d6496185ccb02a166d092a1f023eb893468be95f90507d471ea29d12ea6e",
+    "Qualification/README.md": "c06f69628c145dccae9eb2e44886d6881acb1cfd1ec30736d6708aeaa7e4c101"
+  }
+}

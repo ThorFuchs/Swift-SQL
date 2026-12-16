@@ -2,7 +2,7 @@
 
 An engine-independent, native Swift language layer for explicit SQL.
 
-**Status:** architecture and feasibility witnesses; no shipping Swift package yet.
+**Status:** F1a R0 experimental implementation on this branch; host qualification PASS with explicit HOLDs. No shipping release. See [qualification](Qualification/README.md) and [receipt](Qualification/receipt.json).
 
 Swift value types, result builders and immutable modifiers construct SQL syntax.
 A deterministic emitter produces SQL text and ordered typed bindings for an
