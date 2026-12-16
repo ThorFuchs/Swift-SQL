@@ -51,6 +51,9 @@ func f2aExpressionsExecuteThroughThePinnedAdapter() async throws {
             RowValue([.bind(.integer(1)), .bind(.integer(2))]).inRows([
                 RowValue([.bind(.integer(1)), .bind(.integer(2))]),
             ])
+            RowValue([.bind(.integer(1)), .bind(.integer(2))]).between(
+                RowValue([.bind(.integer(1)), .bind(.integer(1))]),
+                and: RowValue([.bind(.integer(1)), .bind(.integer(3))]))
         }.emit(profile: .f2a))
         let rows = try await db.read { transaction throws(SQLiteError) in
             try query.query(in: transaction)
@@ -58,7 +61,7 @@ func f2aExpressionsExecuteThroughThePinnedAdapter() async throws {
         let expected: [SQLiteRawValue] = [
             .integer(2), .integer(1), .integer(1), .integer(1), .integer(1),
             .integer(7), .integer(12), .integer(1), .integer(2), .blob([65, 66]),
-            .text([97, 98]), .integer(-1), .integer(2), .integer(0), .integer(7), .integer(1), .integer(1),
+            .text([97, 98]), .integer(-1), .integer(2), .integer(0), .integer(7), .integer(1), .integer(1), .integer(1),
         ]
         #expect(rows.map(\.values) == [expected])
         await db.close()

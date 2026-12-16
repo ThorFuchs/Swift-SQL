@@ -2,6 +2,26 @@ import SQL
 import Testing
 
 @Test
+func f2aRowBetweenPreservesBoundsAndOccurrences() throws {
+    let value = RowValue([.bind(.integer(1)), .bind(.integer(2))])
+    let lower = RowValue([.bind(.integer(1)), .bind(.integer(1))])
+    let upper = RowValue([.bind(.integer(1)), .bind(.integer(3))])
+    let query = Select { value.between(lower, and: upper) }
+    #expect(throws: SQLError.unsupportedFeature(.rowBetween)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.rowBetween)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let result = try query.emit(profile: .f2a, limits: SQLLimits(nodes: 12, depth: 3))
+    #expect(result.sql == "SELECT ((?1, ?2) BETWEEN (?3, ?4) AND (?5, ?6))")
+    #expect(result.bindings == [.integer(1), .integer(2), .integer(1), .integer(1), .integer(1), .integer(3)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2a, limits: SQLLimits(nodes: 11)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2a, limits: SQLLimits(depth: 2)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2a, limits: SQLLimits(bindings: 5)) }
+    let distinct = try Select { value.compared(.isDistinctFrom, to: lower) }.emit(profile: .f2a)
+    #expect(distinct.sql == "SELECT ((?1, ?2) IS DISTINCT FROM (?3, ?4))")
+}
+
+@Test
 func f2aRowMembershipPreservesOrderAndEmptyLists() throws {
     let lhs = RowValue([.bind(.integer(1)), .bind(.integer(2))])
     let a = RowValue([.bind(.integer(1)), .bind(.integer(2))])

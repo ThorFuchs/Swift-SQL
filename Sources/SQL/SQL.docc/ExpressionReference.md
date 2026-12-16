@@ -191,6 +191,20 @@ precondition(result.sql == "SELECT ((?1, ?2) IN ((?3, ?4)))")
 precondition(result.bindings == [.integer(1), .integer(2), .integer(1), .integer(2)])
 ```
 
+Row `BETWEEN` also requires equally sized value and bounds; order and
+binding occurrences are preserved.
+
+```swift
+import SQL
+
+let value = RowValue([.bind(.integer(1)), .bind(.integer(2))])
+let lower = RowValue([.bind(.integer(1)), .bind(.integer(1))])
+let upper = RowValue([.bind(.integer(1)), .bind(.integer(3))])
+let result = try Select { value.between(lower, and: upper) }.emit(profile: .f2a)
+precondition(result.sql == "SELECT ((?1, ?2) BETWEEN (?3, ?4) AND (?5, ?6))")
+precondition(result.bindings == [.integer(1), .integer(2), .integer(1), .integer(1), .integer(1), .integer(3)])
+```
+
 ## Functions
 
 Construct a call through `Expression.call`. F1 admits this closed vocabulary:

@@ -34,6 +34,12 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-row-between": (
+            "SELECT (?, ?) BETWEEN (?, ?) AND (?, ?), (1,NULL) BETWEEN (1,1) AND (1,3), "
+            "(1,2) NOT BETWEEN (1,3) AND (1,4), (1,NULL) IS DISTINCT FROM (1,NULL), "
+            "(1,NULL) IS NOT DISTINCT FROM (1,NULL)",
+            [1, 2, 1, 1, 1, 3], [(1, None, 1, 0, 1)],
+        ),
         "f2a-row-membership": (
             "SELECT (?, ?) IN ((?, ?), (?, ?)), (1,NULL) IN ((1,2)), (1,2) NOT IN ()",
             [1, 2, 1, 2, 3, 4], [(1, None, 1)],

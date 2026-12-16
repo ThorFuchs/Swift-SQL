@@ -144,6 +144,13 @@ do {
     _ = try Select { leftRow.inRows([rightRow]) }.emit()
     fatalError("Expected F1 row-membership rejection")
 } catch SQLError.unsupportedFeature(.rowMembership) {}
+let rowBetween = try Select { leftRow.between(leftRow, and: rightRow) }.emit(profile: .f2a)
+precondition(rowBetween.sql == "SELECT ((?1, ?2) BETWEEN (?3, ?4) AND (?5, ?6))")
+precondition(rowBetween.bindings == [.integer(1), .integer(2), .integer(1), .integer(2), .integer(1), .integer(3)])
+do {
+    _ = try Select { leftRow.between(leftRow, and: rightRow) }.emit()
+    fatalError("Expected F1 row-BETWEEN rejection")
+} catch SQLError.unsupportedFeature(.rowBetween) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

@@ -203,6 +203,12 @@ struct SQLiteEmitter {
                 try row(value, depth: depth + 1)
             }
             try write("))")
+        case .rowBetween(let value, let lower, let upper, let negated):
+            guard profile.admits(.rowBetween) else { throw .unsupportedFeature(.rowBetween) }
+            try write("("); try row(value, depth: depth + 1)
+            try write(negated ? " NOT BETWEEN " : " BETWEEN ")
+            try row(lower, depth: depth + 1); try write(" AND ")
+            try row(upper, depth: depth + 1); try write(")")
         case .collate(let child, let collation):
             try write("("); try expression(child, depth: depth + 1)
             try write(" COLLATE "); try identifier(collation); try write(")")

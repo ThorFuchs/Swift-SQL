@@ -2,6 +2,28 @@ import SQL
 import Testing
 
 @Test
+func rowBetweenValidatesWidthsAndTotalRetention() {
+    let one = Expression.literal(.integer(1))
+    let value = RowValue([one, one])
+    let mismatch = value.between(value, and: RowValue([one, one, one]))
+    if case .invalid(.mismatchedRowArity) = mismatch.syntax {} else { Issue.record("Expected row arity mismatch") }
+    #expect(mismatch.nodeCount == 1)
+    var shared = one
+    for _ in 0..<15 { shared = .binary(shared, .add, shared) }
+    let large = RowValue([shared, one])
+    #expect(large.diagnostic == nil)
+    let tooMany = value.between(large, and: large)
+    if case .invalid(.limitExceeded(.nodes)) = tooMany.syntax {} else { Issue.record("Expected row BETWEEN occurrence limit") }
+    #expect(tooMany.nodeCount == 1)
+    #expect(tooMany.depth == 1)
+    var deep = one
+    for _ in 1..<(SyntaxLimits.maximumDepth - 1) { deep = .grouped(deep) }
+    let tooDeep = value.between(RowValue([deep, one]), and: value)
+    if case .invalid(.limitExceeded(.depth)) = tooDeep.syntax {} else { Issue.record("Expected row BETWEEN depth limit") }
+    #expect(tooDeep.nodeCount == 1)
+}
+
+@Test
 func rowMembershipValidatesWidthsAndTotalRetention() {
     let one = Expression.literal(.integer(1))
     let lhs = RowValue([one, one])

@@ -173,7 +173,8 @@
       "note": "F1 admits IS/IS NOT; explicit F2A admits the distinct-comparison spellings without rewriting. Full family edge coverage remains partial.",
       "admittedSubforms": [
         "IS and IS NOT expression operators under F1",
-        "IS DISTINCT FROM and IS NOT DISTINCT FROM under explicit SQLiteProfile.f2a for SQLite 3.54.1"
+        "IS DISTINCT FROM and IS NOT DISTINCT FROM under explicit SQLiteProfile.f2a for SQLite 3.54.1",
+        "F2A row IS DISTINCT FROM and IS NOT DISTINCT FROM comparisons"
       ],
       "remainingSubforms": [
         "Broader native affinity, collation, storage-class and earlier SQLite version behavior require further qualification"
@@ -188,6 +189,12 @@
         "Specification/F2A-FEATURES.json",
         "Tools/sqlite_oracle.py:f2a-distinct-comparisons",
         "Tests/SQLTests/EmitterTests.swift:f2aDistinctComparisonsRequireProfileAndPreserveOccurrences",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E20",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-row-between",
+        "Tests/SQLTests/EmitterTests.swift:f2aRowBetweenPreservesBoundsAndOccurrences",
+        "Tests/SQLTests/ConstructionTests.swift:rowBetweenValidatesWidthsAndTotalRetention",
         "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
       ]
     },
@@ -324,7 +331,8 @@
       "status": "PARTIAL",
       "note": "",
       "admittedSubforms": [
-        "BETWEEN and NOT BETWEEN expression nodes"
+        "BETWEEN and NOT BETWEEN expression nodes",
+        "F2A row BETWEEN and NOT BETWEEN with structured equal-width bounds"
       ],
       "remainingSubforms": [
         "Affinity, collation, bound order and additional NULL cases require independent coverage"
@@ -333,7 +341,13 @@
         "Specification/Swift-SQL-F1.html#F1-E01",
         "Sources/SQL/Syntax/Expression.swift",
         "Tools/sqlite_oracle.py:between",
-        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E20",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-row-between",
+        "Tests/SQLTests/EmitterTests.swift:f2aRowBetweenPreservesBoundsAndOccurrences",
+        "Tests/SQLTests/ConstructionTests.swift:rowBetweenValidatesWidthsAndTotalRetention",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
       ]
     },
     {
@@ -592,7 +606,9 @@
       "note": "Explicit F2A admits structured, equally sized row comparisons; rows are not scalar projections. Other row contexts remain open.",
       "admittedSubforms": [
         "Comparisons of two equally sized rows with at least two elements using =, <>, <, <=, >, >=, IS or IS NOT",
-        "Row IN and NOT IN explicit lists, including empty lists, with equal-width validation"
+        "Row IN and NOT IN explicit lists, including empty lists, with equal-width validation",
+        "Row BETWEEN and NOT BETWEEN with equal-width bounds",
+        "Row IS DISTINCT FROM and IS NOT DISTINCT FROM comparisons"
       ],
       "remainingSubforms": [
         "Row subquery membership and row assignment contexts are not admitted",
@@ -616,6 +632,12 @@
         "Tools/sqlite_oracle.py:f2a-row-membership",
         "Tests/SQLTests/EmitterTests.swift:f2aRowMembershipPreservesOrderAndEmptyLists",
         "Tests/SQLTests/ConstructionTests.swift:rowMembershipValidatesWidthsAndTotalRetention",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E20",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-row-between",
+        "Tests/SQLTests/EmitterTests.swift:f2aRowBetweenPreservesBoundsAndOccurrences",
+        "Tests/SQLTests/ConstructionTests.swift:rowBetweenValidatesWidthsAndTotalRetention",
         "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
       ]
     },

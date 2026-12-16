@@ -50,6 +50,8 @@ public enum SQLiteFeature: String, Sendable {
     case rowComparisons
     /// Structured row IN and NOT IN lists in the F2A profile.
     case rowMembership
+    /// Structured row BETWEEN and NOT BETWEEN in the F2A profile.
+    case rowBetween
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -90,6 +92,7 @@ public struct SQLiteProfile: Sendable {
         case .matchOperators: f2aEnabled
         case .rowComparisons: f2aEnabled
         case .rowMembership: f2aEnabled
+        case .rowBetween: f2aEnabled
         }
     }
 }

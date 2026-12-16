@@ -341,6 +341,10 @@ public enum RowComparison: String, Sendable {
     case `is` = "IS"
     /// SQL IS NOT comparison.
     case isNot = "IS NOT"
+    /// SQL IS DISTINCT FROM comparison.
+    case isDistinctFrom = "IS DISTINCT FROM"
+    /// SQL IS NOT DISTINCT FROM comparison.
+    case isNotDistinctFrom = "IS NOT DISTINCT FROM"
 }
 
 /// A bounded row value for row-specific operations. It is not a scalar projection.
@@ -406,6 +410,16 @@ public struct RowValue: Sendable {
     public func notInRows(_ values: [RowValue]) -> Expression {
         .rowMembership(self, values, negated: true)
     }
+
+    /// Forms row BETWEEN with two equally sized row bounds.
+    public func between(_ lower: RowValue, and upper: RowValue) -> Expression {
+        .rowBetween(self, lower: lower, upper: upper, negated: false)
+    }
+
+    /// Forms row NOT BETWEEN with two equally sized row bounds.
+    public func notBetween(_ lower: RowValue, and upper: RowValue) -> Expression {
+        .rowBetween(self, lower: lower, upper: upper, negated: true)
+    }
 }
 
 /// A concrete, inspectable expression value. Factories bound recursive structure
@@ -443,6 +457,8 @@ public struct Expression: Sendable {
         case rowComparison(RowValue, RowComparison, RowValue)
         /// A row IN or NOT IN an ordered explicit list of equally sized rows.
         case rowMembership(RowValue, [RowValue], negated: Bool)
+        /// Row BETWEEN or NOT BETWEEN with equally sized row bounds.
+        case rowBetween(RowValue, lower: RowValue, upper: RowValue, negated: Bool)
         /// An operand with an explicit named collation.
         case collate(Expression, Identifier)
         /// A named built-in F1 function, its ordered arguments and DISTINCT flag.
@@ -595,6 +611,26 @@ public struct Expression: Sendable {
             depth = max(depth, row.depth + 1)
         }
         return Self(.rowMembership(lhs, values, negated: negated), depth: depth, nodes: nodes)
+    }
+    /// Forms row BETWEEN or NOT BETWEEN, validating all rows before retention.
+    public static func rowBetween(
+        _ value: RowValue, lower: RowValue, upper: RowValue, negated: Bool = false
+    ) -> Self {
+        if let error = value.diagnostic { return Self(.invalid(error)) }
+        if let error = lower.diagnostic { return Self(.invalid(error)) }
+        if let error = upper.diagnostic { return Self(.invalid(error)) }
+        guard value.elements.count == lower.elements.count, value.elements.count == upper.elements.count else {
+            return Self(.invalid(.mismatchedRowArity))
+        }
+        var nodes = 1
+        var depth = 1
+        for row in [value, lower, upper] {
+            guard row.depth < SyntaxLimits.maximumDepth else { return Self(.invalid(.limitExceeded(.depth))) }
+            guard row.nodeCount <= SyntaxLimits.maximumNodes - nodes else { return Self(.invalid(.limitExceeded(.nodes))) }
+            nodes += row.nodeCount
+            depth = max(depth, row.depth + 1)
+        }
+        return Self(.rowBetween(value, lower: lower, upper: upper, negated: negated), depth: depth, nodes: nodes)
     }
     /// Applies one explicitly named collation.
     public static func collate(_ value: Self, _ collation: Identifier) -> Self {
