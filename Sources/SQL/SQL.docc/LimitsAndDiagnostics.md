@@ -21,7 +21,8 @@ text and blob contribute their byte lengths. Shared syntax and repeated data
 are counted per occurrence. Negative limits or zero depth are invalid.
 An embedded query adds one level between its enclosing expression and its
 inner expressions; nested query nodes and expressions count toward the same
-statement budgets.
+statement budgets. A derived FROM query also adds one nesting level and shares
+the outer statement budgets.
 Budget failures contain the limit kind, not identifier or value content.
 
 ```swift

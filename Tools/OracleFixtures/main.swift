@@ -106,6 +106,9 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-derived-source", Select([item(.bind(.integer(3))), item(column("q", "n"))])
+            .from(Select([item(.bind(.integer(7)), as: "n")]), as: Identifier("q"))
+            .where(.binary(column("q", "n"), .greaterThan, .bind(.integer(5)))), profile: .f2b),
         Fixture("f2b-row-in-subquery", Select([
             item(RowValue([.bind(.integer(1)), .bind(.integer(2))]).inSubquery(
                 Select([item(.bind(.integer(1))), item(.bind(.integer(2)))]))),

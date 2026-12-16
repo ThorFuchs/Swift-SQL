@@ -34,6 +34,9 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2b-derived-source": (
+            "SELECT ?, q.n FROM (SELECT ? AS n) AS q WHERE q.n > ?", [3, 7, 5], [(3, 7)],
+        ),
         "f2b-row-in-subquery": (
             "SELECT (?,?) IN (SELECT ?,?), (1,NULL) IN (SELECT 1,2), "
             "(1,2) NOT IN (SELECT 1,3), (NULL,2) NOT IN (SELECT 1,2 WHERE 0)",

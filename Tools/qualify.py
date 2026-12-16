@@ -49,7 +49,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A expressions and F2B index, join and expression-subquery forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A expressions and F2B index, join, expression-subquery and derived-source forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -126,8 +126,12 @@ def main():
         subqueries = f2b["expressionSubqueries"]
         if subqueries["feature"] != "expressionSubqueries" or subqueries["forms"] != ["scalar", "EXISTS", "NOT EXISTS", "IN (SELECT)", "NOT IN (SELECT)", "row IN (SELECT)", "row NOT IN (SELECT)"]:
             raise RuntimeError("F2B expression-subquery ledger differs from the admitted forms")
+        derived = f2b["derivedSources"]
+        if derived["feature"] != "derivedSources" or derived["forms"] != ["FROM (SELECT) AS alias"]:
+            raise RuntimeError("F2B derived-source ledger differs from the admitted forms")
         report["f2bFeatures"] = {"tableIndexForms": f2b["tableIndex"]["forms"], "extendedJoinForms": expected_joins,
                                  "expressionSubqueries": subqueries["forms"],
+                                 "derivedSources": derived["forms"],
                                  "scope": f2b["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         operators = features["operators"]

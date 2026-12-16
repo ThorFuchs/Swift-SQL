@@ -31,6 +31,12 @@ public struct TableReference: Sendable {
     }
 }
 
+/// An explicitly aliased derived SELECT source.
+public indirect enum DerivedSource: Sendable {
+    /// A structured SELECT and its required source alias.
+    case subquery(Select, alias: Identifier)
+}
+
 /// Join keywords; extended forms require the F2B profile.
 public enum JoinKind: String, Sendable {
     /// INNER JOIN; requires an ON or USING constraint.
@@ -148,6 +154,8 @@ public struct Select: Sendable {
     public private(set) var projection: [Selection]
     /// The optional FROM table.
     public private(set) var source: TableReference?
+    /// The optional structured FROM subquery, exclusive with a named source.
+    public private(set) var derivedSource: DerivedSource?
     /// JOIN contributions in their original order.
     public private(set) var joins: [Join] = []
     /// The optional WHERE expression.
@@ -167,7 +175,7 @@ public struct Select: Sendable {
     // ordering terms and expression occurrences. Cached expression counts
     // avoid traversing retained subtrees when another clause is appended.
     private var retainedNodeCount = 1
-    // Maximum expression depth anywhere in this query, including nested queries.
+    // Maximum expression or embedded-query depth anywhere in this query.
     private var retainedExpressionDepth = 0
 
     // A query contributes one depth level when embedded inside an expression.
@@ -196,8 +204,26 @@ public struct Select: Sendable {
     public func from(_ table: TableReference) -> Self {
         guard constructionError == nil else { return self }
         var copy = self
-        if copy.source != nil { copy.record(.duplicateClause(.from)) }
+        if copy.source != nil || copy.derivedSource != nil { copy.record(.duplicateClause(.from)) }
         else if copy.admit(table) { copy.source = table }
+        return copy
+    }
+
+    /// Adds an explicitly aliased structured FROM subquery.
+    public func from(_ query: Select, as alias: Identifier) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.source == nil && copy.derivedSource == nil else {
+            copy.record(.duplicateClause(.from))
+            return copy
+        }
+        if let error = query.diagnostic { copy.record(error); return copy }
+        guard query.embeddedDepth <= SyntaxLimits.maximumDepth else {
+            copy.record(.limitExceeded(.depth)); return copy
+        }
+        guard copy.admit(1), copy.admit(query.nodeCount) else { return copy }
+        copy.retainedExpressionDepth = max(copy.retainedExpressionDepth, query.embeddedDepth)
+        copy.derivedSource = .subquery(query, alias: alias)
         return copy
     }
 

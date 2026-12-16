@@ -4,6 +4,20 @@ import SQLSQLiteAdapter
 import Testing
 
 @Test
+func f2bDerivedSourceExecutesThroughAdapter() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        let value = Expression.column(QualifiedName([Identifier("q"), Identifier("n")]))
+        let inner = Select { Bind(.integer(7)).as("n") }
+        let query = SQLiteQuery(try Select { Bind(.integer(3)); value }.from(inner, as: Identifier("q"))
+            .where(value.greaterThan(Bind(.integer(5)))).emit(profile: .f2b))
+        let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+        #expect(rows.map(\.values) == [[.integer(3), .integer(7)]])
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
 func f2bCorrelatedExistsExecutesThroughAdapter() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {

@@ -52,7 +52,17 @@ struct SQLiteEmitter {
             }
         }
         if let source = statement.source { try write(" FROM "); try table(source) }
-        if !statement.joins.isEmpty && statement.source == nil { throw .joinWithoutFrom }
+        if let source = statement.derivedSource {
+            guard profile.admits(.derivedSources) else { throw .unsupportedFeature(.derivedSources) }
+            guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
+            try visit()
+            switch source {
+            case .subquery(let query, let alias):
+                try write(" FROM ("); try select(query, expressionDepth: expressionDepth + 1)
+                try write(") AS "); try identifier(alias)
+            }
+        }
+        if !statement.joins.isEmpty && statement.source == nil && statement.derivedSource == nil { throw .joinWithoutFrom }
         try listSize(statement.joins.count)
         for join in statement.joins {
             try visit()

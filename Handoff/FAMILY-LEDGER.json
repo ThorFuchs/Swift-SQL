@@ -863,19 +863,25 @@
       "form": "FROM subquery / VALUES / table-valued function",
       "originalStage": "F2",
       "workPackage": "F2B",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "Structured aliased FROM Select is admitted in F2B with shared graph limits; native SQLite resolves names and context.",
+      "admittedSubforms": [
+        "FROM (structured SELECT) AS quoted alias; subsequent admitted named-table JOINs"
+      ],
       "remainingSubforms": [
-        "FROM subquery with alias",
         "FROM VALUES relation",
-        "FROM table-valued function with checked signature"
+        "FROM table-valued function with checked signature",
+        "JOIN-derived sources, other aliases, correlations and relation variants remain unqualified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Select.swift",
         "Sources/SQL/Syntax/Expression.swift",
-        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q06",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bDerivedSourceSharesBudgetsAndClauseOrder",
+        "Tools/sqlite_oracle.py:f2b-derived-source"
       ]
     },
     {

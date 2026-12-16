@@ -185,6 +185,14 @@ let rowSubquery = try Select {
 }.emit(profile: .f2b)
 precondition(rowSubquery.sql == "SELECT ((?1, ?2) IN (SELECT ?3, ?4))")
 precondition(rowSubquery.bindings == [.integer(1), .integer(2), .integer(1), .integer(2)])
+let derived = Select { Bind(.integer(3)) }.from(Select { Bind(.integer(7)).as("n") }, as: Identifier("q"))
+let derivedSQL = try derived.emit(profile: .f2b)
+precondition(derivedSQL.sql == "SELECT ?1 FROM (SELECT ?2 AS \"n\") AS \"q\"")
+precondition(derivedSQL.bindings == [.integer(3), .integer(7)])
+do {
+    _ = try derived.emit(profile: .f2a)
+    fatalError("Expected F2A derived-source rejection")
+} catch SQLError.unsupportedFeature(.derivedSources) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

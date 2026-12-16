@@ -2,6 +2,42 @@ import SQL
 import Testing
 
 @Test
+func f2bDerivedSourceSharesBudgetsAndClauseOrder() throws {
+    let inner = Select { Bind(.integer(7)).as("n") }
+    let value = Expression.column(QualifiedName([Identifier("q"), Identifier("n")]))
+    let query = Select { Bind(.integer(3)); value }.from(inner, as: Identifier("q"))
+    #expect(throws: SQLError.unsupportedFeature(.derivedSources)) { try query.emit(profile: .f2a) }
+    let output = try query.emit(profile: .f2b, limits: SQLLimits(nodes: 9, depth: 2))
+    #expect(output.sql == "SELECT ?1, \"q\".\"n\" FROM (SELECT ?2 AS \"n\") AS \"q\"")
+    #expect(output.bindings == [.integer(3), .integer(7)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2b, limits: SQLLimits(nodes: 8)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2b, limits: SQLLimits(depth: 1)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2b, limits: SQLLimits(bindings: 1)) }
+    let joined = query.join(Join(.cross, TableReference(QualifiedName("other")), constraint: .none))
+    #expect(try joined.emit(profile: .f2b).sql.hasSuffix(" AS \"q\" CROSS JOIN \"other\""))
+    let repeated = query.from(TableReference(QualifiedName("other")))
+    #expect(throws: SQLError.duplicateClause(.from)) { try repeated.emit(profile: .f2b) }
+    let reversed = Select { Literal(.integer(1)) }.from(TableReference(QualifiedName("other"))).from(inner, as: Identifier("q"))
+    #expect(throws: SQLError.duplicateClause(.from)) { try reversed.emit(profile: .f2b) }
+    let invalid = Select { Literal(.integer(1)) }.where(Literal(.integer(1))).where(Literal(.integer(1)))
+    #expect(throws: SQLError.duplicateClause(.where)) {
+        try Select { AllColumns() }.from(invalid, as: Identifier("q")).emit(profile: .f2b)
+    }
+    var nested = Select { Literal(.integer(1)) }
+    for _ in 0..<10_000 { nested = Select { AllColumns() }.from(nested, as: Identifier("q")) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try nested.emit(profile: .f2b) }
+    var shared = Select { Literal(.integer(1)) }
+    for _ in 0..<20 {
+        let previous = shared
+        let expression = Expression.scalarSubquery(previous)
+        shared = Select { expression; expression }.from(previous, as: Identifier("q"))
+    }
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try shared.emit(profile: .f2b) }
+    let badAlias = Select { AllColumns() }.from(inner, as: Identifier("bad\0alias"))
+    #expect(throws: SQLError.nulInIdentifier) { try badAlias.emit(profile: .f2b) }
+}
+
+@Test
 func f2bRowInSubqueryPreservesRoleOrderAndBudgets() throws {
     let row = RowValue([.bind(.integer(1)), .bind(.integer(2))])
     let subquery = Select { Bind(.integer(1)); Bind(.integer(2)) }
