@@ -2,6 +2,31 @@ import SQL
 import Testing
 
 @Test
+func f2bDerivedJoinsPreserveMixedOrderAndBudgets() throws {
+    let a = Expression.column(QualifiedName([Identifier("a"), Identifier("n")]))
+    let q = Expression.column(QualifiedName([Identifier("q"), Identifier("n")]))
+    let inner = Select { Bind(.integer(2)).as("n") }
+    let base = Select { Bind(.integer(9)); a; q }.from(TableReference(QualifiedName("numbers"), alias: Identifier("a")))
+        .join(.left, inner, as: Identifier("q"), constraint: .on(a.eq(q)))
+    #expect(throws: SQLError.unsupportedFeature(.derivedSources)) { try base.emit(profile: .f2a) }
+    let result = try base.emit(profile: .f2b, limits: SQLLimits(nodes: 16, depth: 2))
+    #expect(result.sql == "SELECT ?1, \"a\".\"n\", \"q\".\"n\" FROM \"numbers\" AS \"a\" LEFT JOIN (SELECT ?2 AS \"n\") AS \"q\" ON (\"a\".\"n\" = \"q\".\"n\")")
+    #expect(result.bindings == [.integer(9), .integer(2)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try base.emit(profile: .f2b, limits: SQLLimits(nodes: 15)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try base.emit(profile: .f2b, limits: SQLLimits(depth: 1)) }
+    let mixed = base.join(Join(.cross, TableReference(QualifiedName("other")), constraint: .none))
+        .join(.cross, inner, as: Identifier("r"), constraint: .none)
+    #expect(mixed.joins.count == 1)
+    #expect(mixed.joinContributions.count == 3)
+    #expect(try mixed.emit(profile: .f2b).sql.hasSuffix(" CROSS JOIN \"other\" CROSS JOIN (SELECT ?3 AS \"n\") AS \"r\""))
+    let withoutFrom = Select { Literal(.integer(1)) }.join(.cross, inner, as: Identifier("q"), constraint: .none)
+    #expect(throws: SQLError.joinWithoutFrom) { try withoutFrom.emit(profile: .f2b) }
+    let invalid = Select { Literal(.integer(1)) }.from(TableReference(QualifiedName("a")))
+        .join(.natural, inner, as: Identifier("q"), constraint: .on(a.eq(q)))
+    #expect(throws: SQLError.invalidJoinConstraint) { try invalid.emit(profile: .f2b) }
+}
+
+@Test
 func f2aRegisteredScalarFunctionIsQuotedAndSignatureChecked() throws {
     let function = RegisteredScalarFunction(Identifier("user\"fn"), minimumArguments: 2, maximumArguments: 2)
     let query = Select { Expression.call(function, [.bind(.integer(1)), .bind(.text("x"))]) }

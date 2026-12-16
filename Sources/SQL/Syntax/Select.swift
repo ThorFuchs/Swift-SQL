@@ -92,6 +92,14 @@ public struct Join: Sendable {
     }
 }
 
+/// A named or explicitly aliased derived JOIN contribution.
+public indirect enum JoinContribution: Sendable {
+    /// A JOIN to a named table.
+    case table(Join)
+    /// A JOIN to an aliased structured SELECT.
+    case subquery(JoinKind, Select, alias: Identifier, constraint: JoinConstraint)
+}
+
 /// An explicit direction for an ORDER BY term.
 public enum SortDirection: String, Sendable {
     /// Emit ASC.
@@ -156,8 +164,15 @@ public struct Select: Sendable {
     public private(set) var source: TableReference?
     /// The optional structured FROM subquery, exclusive with a named source.
     public private(set) var derivedSource: DerivedSource?
-    /// JOIN contributions in their original order.
-    public private(set) var joins: [Join] = []
+    /// All named and derived JOIN contributions in their original order.
+    public private(set) var joinContributions: [JoinContribution] = []
+    /// Named-table JOIN contributions in their original relative order.
+    public var joins: [Join] {
+        joinContributions.compactMap { contribution in
+            if case .table(let join) = contribution { return join }
+            return nil
+        }
+    }
     /// The optional WHERE expression.
     public private(set) var predicate: Expression?
     /// The optional ordered GROUP BY expression list.
@@ -231,7 +246,7 @@ public struct Select: Sendable {
     public func join(_ join: Join) -> Self {
         guard constructionError == nil else { return self }
         var copy = self
-        guard copy.joins.count < SyntaxLimits.maximumClauseItems else {
+        guard copy.joinContributions.count < SyntaxLimits.maximumClauseItems else {
             copy.record(.limitExceeded(.clauseItems))
             return copy
         }
@@ -243,7 +258,30 @@ public struct Select: Sendable {
         guard copy.admit(1), copy.admit(join.table) else { return copy }
         if case .on(let expression) = join.constraint,
            !copy.admit(expression) { return copy }
-        copy.joins.append(join)
+        copy.joinContributions.append(.table(join))
+        return copy
+    }
+
+    /// Appends a JOIN to an explicitly aliased structured SELECT.
+    public func join(
+        _ kind: JoinKind, _ query: Select, as alias: Identifier, constraint: JoinConstraint
+    ) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.joinContributions.count < SyntaxLimits.maximumClauseItems else {
+            copy.record(.limitExceeded(.clauseItems)); return copy
+        }
+        if case .using(let columns) = constraint, columns.count > SyntaxLimits.maximumClauseItems {
+            copy.record(.limitExceeded(.clauseItems)); return copy
+        }
+        if let error = query.diagnostic { copy.record(error); return copy }
+        guard query.embeddedDepth <= SyntaxLimits.maximumDepth else {
+            copy.record(.limitExceeded(.depth)); return copy
+        }
+        guard copy.admit(1), copy.admit(1), copy.admit(query.nodeCount) else { return copy }
+        if case .on(let expression) = constraint, !copy.admit(expression) { return copy }
+        copy.retainedExpressionDepth = max(copy.retainedExpressionDepth, query.embeddedDepth)
+        copy.joinContributions.append(.subquery(kind, query, alias: alias, constraint: constraint))
         return copy
     }
 

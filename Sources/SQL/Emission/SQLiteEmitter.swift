@@ -62,16 +62,22 @@ struct SQLiteEmitter {
                 try write(") AS "); try identifier(alias)
             }
         }
-        if !statement.joins.isEmpty && statement.source == nil && statement.derivedSource == nil { throw .joinWithoutFrom }
-        try listSize(statement.joins.count)
-        for join in statement.joins {
+        if !statement.joinContributions.isEmpty && statement.source == nil && statement.derivedSource == nil { throw .joinWithoutFrom }
+        try listSize(statement.joinContributions.count)
+        for contribution in statement.joinContributions {
             try visit()
-            switch join.kind {
+            let kind: JoinKind
+            let constraint: JoinConstraint
+            switch contribution {
+            case .table(let join): kind = join.kind; constraint = join.constraint
+            case .subquery(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            }
+            switch kind {
             case .inner, .left, .cross: break
             default:
                 guard profile.admits(.extendedJoins) else { throw .unsupportedFeature(.extendedJoins) }
             }
-            switch (join.kind, join.constraint) {
+            switch (kind, constraint) {
             case (.cross, .none), (.inner, .on), (.inner, .using), (.left, .on), (.left, .using): break
             case (.leftOuter, .on), (.leftOuter, .using), (.right, .on), (.right, .using),
                  (.rightOuter, .on), (.rightOuter, .using), (.full, .on), (.full, .using),
@@ -80,10 +86,17 @@ struct SQLiteEmitter {
             default: throw .invalidJoinConstraint
             }
             try write(" ")
-            try write(join.kind.rawValue)
+            try write(kind.rawValue)
             try write(" ")
-            try table(join.table)
-            switch join.constraint {
+            switch contribution {
+            case .table(let join): try table(join.table)
+            case .subquery(_, let query, let alias, _):
+                guard profile.admits(.derivedSources) else { throw .unsupportedFeature(.derivedSources) }
+                guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
+                try visit(); try write("("); try select(query, expressionDepth: expressionDepth + 1)
+                try write(") AS "); try identifier(alias)
+            }
+            switch constraint {
             case .none: break
             case .on(let condition): try write(" ON "); try expression(condition, depth: expressionDepth)
             case .using(let columns):

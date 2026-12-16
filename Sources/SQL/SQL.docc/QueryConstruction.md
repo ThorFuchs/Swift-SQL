@@ -86,6 +86,9 @@ empty-result behavior.
 An explicitly aliased derived SELECT can also be used as a FROM source. The
 source shares construction and emission budgets and bindings with its outer
 query. Further JOINs may follow it; native SQLite resolves its columns.
+JOIN can itself take an explicitly aliased Select. ``Select/joinContributions``
+exposes the complete mixed order; the existing ``Select/joins`` view contains
+the named-table contributions in relative order.
 
 ```swift
 import SQL
@@ -95,6 +98,16 @@ let n = Expression.column(QualifiedName([Identifier("q"), Identifier("n")]))
 let result = try Select { Bind(.integer(3)); n }.from(inner, as: Identifier("q")).emit(profile: .f2b)
 precondition(result.sql == "SELECT ?1, \"q\".\"n\" FROM (SELECT ?2 AS \"n\") AS \"q\"")
 precondition(result.bindings == [.integer(3), .integer(7)])
+```
+
+```swift
+import SQL
+
+let inner = Select { Bind(.integer(7)).as("n") }
+let result = try Select { AllColumns() }.from(TableReference(QualifiedName("items")))
+    .join(.cross, inner, as: Identifier("q"), constraint: .none).emit(profile: .f2b)
+precondition(result.sql == "SELECT * FROM \"items\" CROSS JOIN (SELECT ?1 AS \"n\") AS \"q\"")
+precondition(result.bindings == [.integer(7)])
 ```
 
 ```swift

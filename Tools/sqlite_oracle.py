@@ -34,6 +34,10 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2b-derived-join": (
+            "SELECT ?, a.n, q.n FROM sort_numbers AS a LEFT JOIN (SELECT ? AS n) AS q ON a.n=q.n ORDER BY a.n",
+            [9, 2], [(9, 1, None), (9, 2, 2)],
+        ),
         "f2a-registered-scalar": ('SELECT "fixture""sum"(?,?), "fixture""sum"(NULL,3)', [2, 3], [(5, None)]),
         "f2a-registered-missing": ('SELECT "fixture_missing"()', [], {"error": "no such function: fixture_missing"}),
         "f2b-derived-source": (

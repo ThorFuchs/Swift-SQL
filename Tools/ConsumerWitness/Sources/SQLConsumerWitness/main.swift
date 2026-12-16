@@ -201,6 +201,11 @@ do {
     _ = try derived.emit(profile: .f2a)
     fatalError("Expected F2A derived-source rejection")
 } catch SQLError.unsupportedFeature(.derivedSources) {}
+let derivedJoin = try Select { AllColumns() }.from(TableReference(QualifiedName("items")))
+    .join(.cross, Select { Bind(.integer(7)).as("n") }, as: Identifier("q"), constraint: .none)
+    .emit(profile: .f2b)
+precondition(derivedJoin.sql == "SELECT * FROM \"items\" CROSS JOIN (SELECT ?1 AS \"n\") AS \"q\"")
+precondition(derivedJoin.bindings == [.integer(7)])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

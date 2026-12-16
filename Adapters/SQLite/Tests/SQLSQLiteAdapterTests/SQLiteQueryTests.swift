@@ -27,6 +27,10 @@ func f2bDerivedSourceExecutesThroughAdapter() async throws {
             .where(value.greaterThan(Bind(.integer(5)))).emit(profile: .f2b))
         let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
         #expect(rows.map(\.values) == [[.integer(3), .integer(7)]])
+        let joined = SQLiteQuery(try Select { value }.from(Select { Literal(.integer(1)) }, as: Identifier("base"))
+            .join(.cross, inner, as: Identifier("q"), constraint: .none).emit(profile: .f2b))
+        let joinedRows = try await db.read { tx throws(SQLiteError) in try joined.query(in: tx) }
+        #expect(joinedRows.map(\.values) == [[.integer(7)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

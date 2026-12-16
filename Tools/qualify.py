@@ -127,7 +127,8 @@ def main():
         if subqueries["feature"] != "expressionSubqueries" or subqueries["forms"] != ["scalar", "EXISTS", "NOT EXISTS", "IN (SELECT)", "NOT IN (SELECT)", "row IN (SELECT)", "row NOT IN (SELECT)"]:
             raise RuntimeError("F2B expression-subquery ledger differs from the admitted forms")
         derived = f2b["derivedSources"]
-        if derived["feature"] != "derivedSources" or derived["forms"] != ["FROM (SELECT) AS alias"]:
+        if (derived["feature"] != "derivedSources" or derived["forms"] != ["FROM (SELECT) AS alias", "JOIN (SELECT) AS alias"]
+                or derived["joinRule"] != "F2B-Q07"):
             raise RuntimeError("F2B derived-source ledger differs from the admitted forms")
         report["f2bFeatures"] = {"tableIndexForms": f2b["tableIndex"]["forms"], "extendedJoinForms": expected_joins,
                                  "expressionSubqueries": subqueries["forms"],

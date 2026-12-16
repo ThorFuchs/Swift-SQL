@@ -873,12 +873,13 @@
       "status": "PARTIAL",
       "note": "Structured aliased FROM Select is admitted in F2B with shared graph limits; native SQLite resolves names and context.",
       "admittedSubforms": [
-        "FROM (structured SELECT) AS quoted alias; subsequent admitted named-table JOINs"
+        "FROM (structured SELECT) AS quoted alias; subsequent admitted named-table JOINs",
+        "JOIN structured SELECT AS quoted alias with admitted join kinds and constraints"
       ],
       "remainingSubforms": [
         "FROM VALUES relation",
         "FROM table-valued function with checked signature",
-        "JOIN-derived sources, other aliases, correlations and relation variants remain unqualified"
+        "Other aliases, correlations and relation variants remain unqualified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -888,7 +889,10 @@
         "Specification/Swift-SQL-F2B.html#F2B-Q06",
         "Specification/F2B-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:f2bDerivedSourceSharesBudgetsAndClauseOrder",
-        "Tools/sqlite_oracle.py:f2b-derived-source"
+        "Tools/sqlite_oracle.py:f2b-derived-source",
+        "Specification/Swift-SQL-F2B.html#F2B-Q07",
+        "Tests/SQLTests/EmitterTests.swift:f2bDerivedJoinsPreserveMixedOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f2b-derived-join"
       ]
     },
     {

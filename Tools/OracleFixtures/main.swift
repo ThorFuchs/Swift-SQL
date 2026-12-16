@@ -106,6 +106,11 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-derived-join", Select([item(.bind(.integer(9))), item(column("a", "n")), item(column("q", "n"))])
+            .from(table("sort_numbers", as: "a"))
+            .join(.left, Select([item(.bind(.integer(2)), as: "n")]), as: Identifier("q"),
+                  constraint: .on(.binary(column("a", "n"), .equal, column("q", "n"))))
+            .orderBy([OrderingTerm(.expression(column("a", "n")))]), profile: .f2b),
         Fixture("f2a-registered-scalar", Select([
             item(.call(RegisteredScalarFunction(Identifier("fixture\"sum"), minimumArguments: 2, maximumArguments: 2),
                        [.bind(.integer(2)), .bind(.integer(3))])),

@@ -2,7 +2,7 @@
   "format": "swift-sql-f2b-feature-v1",
   "profile": "SQLiteProfile.f2b",
   "sqliteProfileVersion": "3.54.1",
-  "scope": "Explicit index requirements, selected joins, expression subqueries and aliased FROM subqueries; no complete F2B or runtime capability claim",
+  "scope": "Explicit index requirements, selected joins, expression subqueries and aliased FROM/JOIN subqueries; no complete F2B or runtime capability claim",
   "tableIndex": {
     "feature": "tableIndex",
     "forms": ["INDEXED BY", "NOT INDEXED"],
@@ -30,8 +30,9 @@
   },
   "derivedSources": {
     "feature": "derivedSources",
-    "forms": ["FROM (SELECT) AS alias"],
+    "forms": ["FROM (SELECT) AS alias", "JOIN (SELECT) AS alias"],
     "rule": "F2B-Q06",
+    "joinRule": "F2B-Q07",
     "source": "https://www.sqlite.org/lang_select.html",
     "sourceSHA256": "770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0",
     "sourceAccessDate": "2026-12-16"
