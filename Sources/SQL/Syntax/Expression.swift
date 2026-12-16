@@ -459,6 +459,10 @@ public struct Expression: Sendable {
         case rowMembership(RowValue, [RowValue], negated: Bool)
         /// Row BETWEEN or NOT BETWEEN with equally sized row bounds.
         case rowBetween(RowValue, lower: RowValue, upper: RowValue, negated: Bool)
+        /// A structured scalar subquery, evaluated by the native engine.
+        case scalarSubquery(Select)
+        /// An EXISTS or NOT EXISTS structured subquery.
+        case exists(Select, negated: Bool)
         /// An operand with an explicit named collation.
         case collate(Expression, Identifier)
         /// A named built-in F1 function, its ordered arguments and DISTINCT flag.
@@ -526,6 +530,26 @@ public struct Expression: Sendable {
     public static func literal(_ value: SQLValue) -> Self { Self(.literal(value)) }
     /// Creates an F2A keyword expression without converting it to a Swift value.
     public static func keyword(_ keyword: SQLKeyword) -> Self { Self(.keyword(keyword)) }
+    /// Forms a scalar subquery while sharing construction depth and node ceilings.
+    public static func scalarSubquery(_ query: Select) -> Self {
+        subquery(query) { .scalarSubquery(query) }
+    }
+
+    /// Forms EXISTS or NOT EXISTS while sharing construction depth and node ceilings.
+    public static func exists(_ query: Select, negated: Bool = false) -> Self {
+        subquery(query) { .exists(query, negated: negated) }
+    }
+
+    private static func subquery(_ query: Select, _ syntax: () -> Syntax) -> Self {
+        if let error = query.diagnostic { return Self(.invalid(error)) }
+        guard query.embeddedDepth < SyntaxLimits.maximumDepth else {
+            return Self(.invalid(.limitExceeded(.depth)))
+        }
+        guard query.nodeCount < SyntaxLimits.maximumNodes else {
+            return Self(.invalid(.limitExceeded(.nodes)))
+        }
+        return Self(syntax(), depth: query.embeddedDepth + 1, nodes: query.nodeCount + 1)
+    }
     /// Forms a unary expression, checking retained structure limits.
     public static func unary(_ op: UnaryOperator, _ value: Self) -> Self {
         make([value]) { .unary(op, value) }

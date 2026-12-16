@@ -169,6 +169,14 @@ do {
     _ = try joined.emit(profile: .f2a)
     fatalError("Expected F2A extended-join rejection")
 } catch SQLError.unsupportedFeature(.extendedJoins) {}
+let nested = Select { Bind(.integer(1)); Expression.scalarSubquery(Select { Bind(.integer(2)) }) }
+let nestedSQL = try nested.emit(profile: .f2b)
+precondition(nestedSQL.sql == "SELECT ?1, (SELECT ?2)")
+precondition(nestedSQL.bindings == [.integer(1), .integer(2)])
+do {
+    _ = try nested.emit(profile: .f2a)
+    fatalError("Expected F2A subquery rejection")
+} catch SQLError.unsupportedFeature(.expressionSubqueries) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

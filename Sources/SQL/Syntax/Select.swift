@@ -167,6 +167,12 @@ public struct Select: Sendable {
     // ordering terms and expression occurrences. Cached expression counts
     // avoid traversing retained subtrees when another clause is appended.
     private var retainedNodeCount = 1
+    // Maximum expression depth anywhere in this query, including nested queries.
+    private var retainedExpressionDepth = 0
+
+    // A query contributes one depth level when embedded inside an expression.
+    var embeddedDepth: Int { 1 + retainedExpressionDepth }
+    var nodeCount: Int { retainedNodeCount }
 
     /// The first recorded construction failure, if any.
     public var diagnostic: SQLError? { constructionError }
@@ -314,7 +320,9 @@ public struct Select: Sendable {
             record(error)
             return false
         }
-        return admit(expression.nodeCount)
+        guard admit(expression.nodeCount) else { return false }
+        retainedExpressionDepth = max(retainedExpressionDepth, expression.depth)
+        return true
     }
 
     private mutating func admit(_ table: TableReference) -> Bool {

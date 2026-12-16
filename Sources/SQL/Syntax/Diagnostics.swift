@@ -4,7 +4,7 @@ public enum SQLLimitKind: String, Sendable {
     case sqlBytes
     /// The budget for logical syntax node visits.
     case nodes
-    /// The budget for expression depth with root one.
+    /// The budget for expression depth, including nested query levels, with root one.
     case depth
     /// The budget for parameter occurrences.
     case bindings
@@ -110,7 +110,7 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
 /// Construction ceilings protect retained recursive syntax and its teardown.
 /// Emission limits may be lower. Host code executed by a builder is not sandboxed.
 public enum SyntaxLimits {
-    /// The hard construction ceiling of 128 expression levels.
+    /// The hard construction ceiling of 128 expression and nested-query levels.
     public static let maximumDepth = 128
     /// The hard construction ceiling of 100,000 retained logical syntax nodes.
     public static let maximumNodes = 100_000
@@ -124,7 +124,7 @@ public struct SQLLimits: Sendable {
     public var sqlBytes: Int
     /// The maximum logical syntax node visits admitted by emission.
     public var nodes: Int
-    /// The maximum expression depth with root one admitted by emission.
+    /// The maximum expression and nested-query depth with root one admitted by emission.
     public var depth: Int
     /// The maximum parameter occurrences admitted by emission.
     public var bindings: Int

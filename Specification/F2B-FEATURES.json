@@ -2,7 +2,7 @@
   "format": "swift-sql-f2b-feature-v1",
   "profile": "SQLiteProfile.f2b",
   "sqliteProfileVersion": "3.54.1",
-  "scope": "Explicit index requirements and selected outer/natural joins on named tables; no complete F2B or runtime capability claim",
+  "scope": "Explicit index requirements, selected joins and scalar/EXISTS subqueries; no complete F2B or runtime capability claim",
   "tableIndex": {
     "feature": "tableIndex",
     "forms": ["INDEXED BY", "NOT INDEXED"],
@@ -18,6 +18,14 @@
     "rule": "F2B-Q02",
     "source": "https://www.sqlite.org/lang_select.html",
     "sourceSHA256": "770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "expressionSubqueries": {
+    "feature": "expressionSubqueries",
+    "forms": ["scalar", "EXISTS", "NOT EXISTS"],
+    "rule": "F2B-Q03",
+    "source": "https://www.sqlite.org/lang_expr.html",
+    "sourceSHA256": "a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4",
     "sourceAccessDate": "2026-12-16"
   }
 }

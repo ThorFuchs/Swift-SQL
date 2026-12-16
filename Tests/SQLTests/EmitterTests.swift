@@ -2,6 +2,43 @@ import SQL
 import Testing
 
 @Test
+func f2bSubqueriesShareBindingsAndLimits() throws {
+    let inner = Select { Bind(.integer(7)) }.where(Bind(.integer(1)).eq(Bind(.integer(1))))
+    let statement = Select { Bind(.integer(3)); Expression.scalarSubquery(inner); Bind(.integer(9)) }
+    #expect(throws: SQLError.unsupportedFeature(.expressionSubqueries)) { try statement.emit(profile: .f2a) }
+    let output = try statement.emit(profile: .f2b)
+    #expect(output.sql == "SELECT ?1, (SELECT ?2 WHERE (?3 = ?4)), ?5")
+    #expect(output.bindings == [.integer(3), .integer(7), .integer(1), .integer(1), .integer(9)])
+    #expect(throws: SQLError.limitExceeded(.depth)) { try statement.emit(profile: .f2b, limits: SQLLimits(depth: 3)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try statement.emit(profile: .f2b, limits: SQLLimits(bindings: 4)) }
+    let exists = try Select { Expression.exists(Select { Literal(.integer(1)) }, negated: true) }.emit(profile: .f2b)
+    #expect(exists.sql == "SELECT NOT EXISTS (SELECT 1)")
+    let simple = Select { Expression.scalarSubquery(Select { Bind(.integer(7)) }) }
+    #expect(try simple.emit(profile: .f2b, limits: SQLLimits(nodes: 6, depth: 3)).bindings == [.integer(7)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try simple.emit(profile: .f2b, limits: SQLLimits(nodes: 5)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try simple.emit(profile: .f2b, limits: SQLLimits(depth: 2)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) {
+        try Select { Expression.exists(Select { AllColumns() }) }.emit(profile: .f2b, limits: SQLLimits(depth: 1))
+    }
+}
+
+@Test
+func f2bSubqueriesBoundConstructionAndKeepFirstDiagnostic() throws {
+    let duplicate = Select { Literal(.integer(1)) }.where(Literal(.integer(1))).where(Literal(.integer(1)))
+    let invalid = Expression.scalarSubquery(duplicate)
+    #expect(throws: SQLError.duplicateClause(.where)) { try Select { invalid }.emit(profile: .f2b) }
+    var expression = Expression.literal(.integer(1))
+    for _ in 0..<10_000 { expression = .scalarSubquery(Select { expression }) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try Select { expression }.emit(profile: .f2b) }
+    var shared = Expression.literal(.integer(1))
+    for _ in 0..<20 {
+        let previous = shared
+        shared = .scalarSubquery(Select { previous; previous })
+    }
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try Select { shared }.emit(profile: .f2b) }
+}
+
+@Test
 func f2bExtendedJoinsEnforceKindsAndConstraints() throws {
     let left = TableReference(QualifiedName("a"))
     let right = TableReference(QualifiedName("b"))

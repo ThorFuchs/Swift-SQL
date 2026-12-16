@@ -566,17 +566,23 @@
       "form": "EXISTS, NOT EXISTS",
       "originalStage": "F2",
       "workPackage": "F2B",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "EXISTS syntax admits structured Select subqueries in F2B; native name resolution and execution remain separate.",
+      "admittedSubforms": [
+        "EXISTS and NOT EXISTS with bounded Select including correlated column references"
+      ],
       "remainingSubforms": [
-        "EXISTS and NOT EXISTS with structured subquery"
+        "Other query forms and additional correlation, collation and native version cases remain unqualified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Select.swift",
         "Sources/SQL/Syntax/Expression.swift",
-        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q03",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bSubqueriesShareBindingsAndLimits,f2bSubqueriesBoundConstructionAndKeepFirstDiagnostic",
+        "Tools/sqlite_oracle.py:f2b-scalar-subquery,f2b-scalar-wrong-width,f2b-correlated-exists,f2b-correlated-scalar"
       ]
     },
     {
@@ -584,17 +590,23 @@
       "form": "Scalar / correlated subquery",
       "originalStage": "F2",
       "workPackage": "F2B",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "Structured scalar Select subqueries are admitted in F2B; native SQLite validates scalar width and scope.",
+      "admittedSubforms": [
+        "Scalar Select subquery; correlated references in admitted Select syntax; shared parameter traversal and graph budgets"
+      ],
       "remainingSubforms": [
-        "Scalar and correlated subqueries with explicit scope and binding traversal"
+        "Other query forms, wider correlation cases and all remaining F2B relation/compound/CTE forms remain unqualified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Select.swift",
         "Sources/SQL/Syntax/Expression.swift",
-        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q03",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bSubqueriesShareBindingsAndLimits,f2bSubqueriesBoundConstructionAndKeepFirstDiagnostic",
+        "Tools/sqlite_oracle.py:f2b-scalar-subquery,f2b-scalar-wrong-width,f2b-correlated-exists,f2b-correlated-scalar"
       ]
     },
     {

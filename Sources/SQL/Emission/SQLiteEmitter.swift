@@ -29,6 +29,11 @@ struct SQLiteEmitter {
               limits.bindings >= 0, limits.bindingBytes >= 0, limits.clauseItems >= 0 else {
             throw .invalidLimits
         }
+        try select(statement, expressionDepth: 1)
+        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    private mutating func select(_ statement: Select, expressionDepth: Int) throws(SQLError) {
         if let error = statement.diagnostic { throw error }
         try visit()
         guard !statement.projection.isEmpty else { throw .emptyClause(.projection) }
@@ -39,7 +44,7 @@ struct SQLiteEmitter {
             try visit()
             switch item {
             case .expression(let value, let alias):
-                try expression(value)
+                try expression(value, depth: expressionDepth)
                 if let alias { try write(" AS "); try identifier(alias) }
             case .wildcard(let table):
                 if let table { try identifier(table); try write(".") }
@@ -70,7 +75,7 @@ struct SQLiteEmitter {
             try table(join.table)
             switch join.constraint {
             case .none: break
-            case .on(let condition): try write(" ON "); try expression(condition)
+            case .on(let condition): try write(" ON "); try expression(condition, depth: expressionDepth)
             case .using(let columns):
                 guard !columns.isEmpty else { throw .invalidJoinConstraint }
                 try listSize(columns.count)
@@ -82,13 +87,13 @@ struct SQLiteEmitter {
                 try write(")")
             }
         }
-        if let predicate = statement.predicate { try write(" WHERE "); try expression(predicate) }
+        if let predicate = statement.predicate { try write(" WHERE "); try expression(predicate, depth: expressionDepth) }
         if let grouping = statement.grouping {
             guard !grouping.isEmpty else { throw .emptyClause(.groupBy) }
             try write(" GROUP BY ")
-            try expressionList(grouping)
+            try expressionList(grouping, depth: expressionDepth)
         }
-        if let having = statement.havingPredicate { try write(" HAVING "); try expression(having) }
+        if let having = statement.havingPredicate { try write(" HAVING "); try expression(having, depth: expressionDepth) }
         if let ordering = statement.ordering {
             guard !ordering.isEmpty else { throw .emptyClause(.orderBy) }
             try listSize(ordering.count)
@@ -101,7 +106,7 @@ struct SQLiteEmitter {
                 if index != 0 { try write(", ") }
                 try visit()
                 switch term.target {
-                case .expression(let value): try expression(value)
+                case .expression(let value): try expression(value, depth: expressionDepth)
                 case .ordinal(let ordinal):
                     guard ordinal > 0, hasWildcard || ordinal <= statement.projection.count else {
                         throw .invalidOrderOrdinal
@@ -116,10 +121,9 @@ struct SQLiteEmitter {
             }
         }
         if let limit = statement.rowLimit {
-            try write(" LIMIT "); try expression(limit.count)
-            if let offset = limit.offset { try write(" OFFSET "); try expression(offset) }
+            try write(" LIMIT "); try expression(limit.count, depth: expressionDepth)
+            if let offset = limit.offset { try write(" OFFSET "); try expression(offset, depth: expressionDepth) }
         }
-        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
     private mutating func expression(_ value: Expression, depth: Int = 1) throws(SQLError) {
@@ -218,6 +222,15 @@ struct SQLiteEmitter {
             try write(negated ? " NOT BETWEEN " : " BETWEEN ")
             try row(lower, depth: depth + 1); try write(" AND ")
             try row(upper, depth: depth + 1); try write(")")
+        case .scalarSubquery(let query):
+            guard profile.admits(.expressionSubqueries) else { throw .unsupportedFeature(.expressionSubqueries) }
+            guard depth < limits.depth else { throw .limitExceeded(.depth) }
+            try write("("); try select(query, expressionDepth: depth + 2); try write(")")
+        case .exists(let query, let negated):
+            guard profile.admits(.expressionSubqueries) else { throw .unsupportedFeature(.expressionSubqueries) }
+            guard depth < limits.depth else { throw .limitExceeded(.depth) }
+            try write(negated ? "NOT EXISTS (" : "EXISTS (")
+            try select(query, expressionDepth: depth + 2); try write(")")
         case .collate(let child, let collation):
             try write("("); try expression(child, depth: depth + 1)
             try write(" COLLATE "); try identifier(collation); try write(")")

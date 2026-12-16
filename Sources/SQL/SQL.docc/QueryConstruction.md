@@ -73,6 +73,23 @@ precondition(result.sql == "SELECT * FROM \"items\" AS \"i\" INDEXED BY \"items_
 precondition(result.bindings.isEmpty)
 ```
 
+## Scalar and EXISTS subqueries
+
+The F2B profile admits structured scalar subqueries and EXISTS, including
+correlated column references. Swift-SQL preserves names and binding order;
+SQLite resolves correlation and validates the scalar result shape. Query and
+expression nesting share construction and emission budgets.
+
+```swift
+import SQL
+
+let inner = Select { Bind(.integer(7)) }
+let query = Select { Bind(.integer(2)); Expression.scalarSubquery(inner) }
+let result = try query.emit(profile: .f2b)
+precondition(result.sql == "SELECT ?1, (SELECT ?2)")
+precondition(result.bindings == [.integer(2), .integer(7)])
+```
+
 ## Projection and order
 
 Use ``AllColumns`` only for projection. `distinct()` adds SELECT DISTINCT.

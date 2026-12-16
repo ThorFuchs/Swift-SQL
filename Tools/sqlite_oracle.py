@@ -34,6 +34,19 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2b-scalar-subquery": (
+            "SELECT ?, (SELECT ? WHERE ?=?), ?, (SELECT 42 WHERE 0), NOT EXISTS (SELECT 1 WHERE 0)",
+            [3, 7, 1, 1, 9], [(3, 7, 9, None, 1)],
+        ),
+        "f2b-scalar-wrong-width": ("SELECT (SELECT 1,2)", [], {"error": "sub-select returns 2 columns"}),
+        "f2b-correlated-exists": (
+            "SELECT o.name, EXISTS (SELECT 1 FROM documents AS d WHERE d.owner_id=o.id AND d.size>?) "
+            "FROM owners AS o ORDER BY o.id", [100], [("Ada", 0), ("Lin", 0), ("OneDoc", 1)],
+        ),
+        "f2b-correlated-scalar": (
+            "SELECT o.name, (SELECT max(d.size) FROM documents AS d WHERE d.owner_id=o.id) "
+            "FROM owners AS o ORDER BY o.id", [], [("Ada", 50), ("Lin", 100), ("OneDoc", 200)],
+        ),
         "f2b-left-outer": (
             "SELECT l.n, r.n FROM sort_numbers AS l LEFT OUTER JOIN join_numbers AS r ON l.n=r.n ORDER BY l.n",
             [], [(1, None), (2, 2)],

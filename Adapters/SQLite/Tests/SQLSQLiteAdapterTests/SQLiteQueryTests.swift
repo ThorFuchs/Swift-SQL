@@ -4,6 +4,30 @@ import SQLSQLiteAdapter
 import Testing
 
 @Test
+func f2bCorrelatedExistsExecutesThroughAdapter() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        try await db.write { transaction throws(SQLiteError) in
+            _ = try transaction.execute("CREATE TABLE outer_items (n INTEGER)")
+            _ = try transaction.execute("CREATE TABLE inner_items (n INTEGER)")
+            _ = try transaction.execute("INSERT INTO outer_items VALUES (1),(2)")
+            _ = try transaction.execute("INSERT INTO inner_items VALUES (2)")
+        }
+        let outer = Expression.column(QualifiedName([Identifier("o"), Identifier("n")]))
+        let inner = Expression.column(QualifiedName([Identifier("i"), Identifier("n")]))
+        let subquery = Select { Literal(.integer(1)) }
+            .from(TableReference(QualifiedName("inner_items"), alias: Identifier("i")))
+            .where(inner.eq(outer).and(inner.eq(Bind(.integer(2)))))
+        let query = SQLiteQuery(try Select { outer; Expression.exists(subquery) }
+            .from(TableReference(QualifiedName("outer_items"), alias: Identifier("o")))
+            .orderBy([OrderingTerm(.expression(outer))]).emit(profile: .f2b))
+        let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+        #expect(rows.map(\.values) == [[.integer(1), .integer(0)], [.integer(2), .integer(1)]])
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
 func f2bFullJoinUsesNativeNullExtension() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {

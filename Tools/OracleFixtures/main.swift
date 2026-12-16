@@ -106,6 +106,31 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-scalar-subquery", Select([
+            item(.bind(.integer(3))),
+            item(.scalarSubquery(Select([item(.bind(.integer(7)))])
+                .where(.binary(.bind(.integer(1)), .equal, .bind(.integer(1)))))),
+            item(.bind(.integer(9))),
+            item(.scalarSubquery(Select([item(integer(42))]).where(integer(0)))),
+            item(.exists(Select([item(integer(1))]).where(integer(0)), negated: true)),
+        ]), profile: .f2b),
+        Fixture("f2b-scalar-wrong-width", Select([
+            item(.scalarSubquery(Select([item(integer(1)), item(integer(2))]))),
+        ]), profile: .f2b),
+        Fixture("f2b-correlated-exists", Select([
+            item(column("o", "name")),
+            item(.exists(Select([item(integer(1))]).from(table("documents", as: "d"))
+                .where(.binary(.binary(column("d", "owner_id"), .equal, column("o", "id")),
+                               .and, .binary(column("d", "size"), .greaterThan, .bind(.integer(100))))))),
+        ]).from(table("owners", as: "o"))
+          .orderBy([OrderingTerm(.expression(column("o", "id")))]), profile: .f2b),
+        Fixture("f2b-correlated-scalar", Select([
+            item(column("o", "name")),
+            item(.scalarSubquery(Select([item(.call(.maximum, [column("d", "size")]))])
+                .from(table("documents", as: "d"))
+                .where(.binary(column("d", "owner_id"), .equal, column("o", "id"))))),
+        ]).from(table("owners", as: "o"))
+          .orderBy([OrderingTerm(.expression(column("o", "id")))]), profile: .f2b),
         Fixture("f2b-left-outer", Select([item(column("l", "n")), item(column("r", "n"))])
             .from(table("sort_numbers", as: "l"))
             .join(Join(.leftOuter, table("join_numbers", as: "r"),

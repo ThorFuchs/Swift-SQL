@@ -2,7 +2,7 @@
 
 Bound retained syntax and emitted output, and distinguish emitter errors from database errors.
 
-Construction has hard ceilings of 128 expression levels, 100,000 logical
+Construction has hard ceilings of 128 expression and nested-query levels, 100,000 logical
 nodes per statement and 4,096 items per normalized list. An expression rejected
 during construction does not retain its rejected children.
 Clause construction preserves the first diagnostic, and emission throws ``SQLError``.
@@ -11,7 +11,7 @@ Clause construction preserves the first diagnostic, and emission throws ``SQLErr
 | --- | ---: |
 | SQL UTF-8 bytes | 1,048,576 |
 | Logical syntax node visits | 100,000 |
-| Expression depth | 128 |
+| Expression and nested-query depth | 128 |
 | Parameter occurrences | 999 |
 | Binding payload bytes | 16,777,216 |
 | Items per bounded list | 4,096 |
@@ -19,6 +19,9 @@ Clause construction preserves the first diagnostic, and emission throws ``SQLErr
 NULL contributes zero binding bytes; integer and real each contribute eight;
 text and blob contribute their byte lengths. Shared syntax and repeated data
 are counted per occurrence. Negative limits or zero depth are invalid.
+An embedded query adds one level between its enclosing expression and its
+inner expressions; nested query nodes and expressions count toward the same
+statement budgets.
 Budget failures contain the limit kind, not identifier or value content.
 
 ```swift

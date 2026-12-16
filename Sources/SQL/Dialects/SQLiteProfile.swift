@@ -56,6 +56,8 @@ public enum SQLiteFeature: String, Sendable {
     case tableIndex
     /// Additional explicit outer and natural join keywords in the F2B profile.
     case extendedJoins
+    /// Structured scalar and EXISTS subqueries in the F2B profile.
+    case expressionSubqueries
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -104,6 +106,7 @@ public struct SQLiteProfile: Sendable {
         case .rowBetween: f2aEnabled
         case .tableIndex: f2bEnabled
         case .extendedJoins: f2bEnabled
+        case .expressionSubqueries: f2bEnabled
         }
     }
 }
