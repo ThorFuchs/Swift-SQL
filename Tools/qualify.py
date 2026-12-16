@@ -135,6 +135,8 @@ def main():
         if (len(keywords) != len(keyword_expected) or keyword_expected != keyword_cases
                 or features["keywordFeature"] != "keywordExpressions"):
             raise RuntimeError("F2A keyword ledger differs from its declared vocabulary")
+        if features["caseFeature"] != "caseExpression" or features["caseForms"] != ["searched", "simple", "else-optional"]:
+            raise RuntimeError("F2A CASE feature ledger differs from its declared vocabulary")
         report["f2aFeatures"] = {"registeredOperators": len(operators) + len(comparison), "scope": features["scope"]}
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])

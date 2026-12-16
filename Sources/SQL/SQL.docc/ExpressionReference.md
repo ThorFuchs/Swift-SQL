@@ -94,6 +94,20 @@ precondition(result.sql == "SELECT TRUE, CURRENT_DATE")
 precondition(result.bindings.isEmpty)
 ```
 
+Use structured `CASE` for SQL branching. Swift `if` selects syntax instead;
+SQLite evaluates CASE arms and decides which result is selected. Each arm
+counts as one logical node in addition to its expressions, and the number of
+arms is subject to the clause-item limit.
+
+```swift
+import SQL
+
+let expression = Expression.caseExpression(arms: [CaseArm(Bind(.integer(1)), then: Literal(.text("yes")))])
+let result = try Select { expression }.emit(profile: .f2a)
+precondition(result.sql == "SELECT (CASE WHEN ?1 THEN 'yes' END)")
+precondition(result.bindings == [.integer(1)])
+```
+
 ## Functions
 
 Construct a call through `Expression.call`. F1 admits this closed vocabulary:

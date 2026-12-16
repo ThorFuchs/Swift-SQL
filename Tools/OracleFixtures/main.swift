@@ -106,6 +106,18 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-case", Select([
+            item(.caseExpression(base: .bind(.integer(2)), arms: [
+                CaseArm(.bind(.integer(1)), then: .bind(.text("first"))),
+                CaseArm(.bind(.integer(2)), then: .bind(.text("second"))),
+            ], otherwise: .bind(.text("fallback")))),
+            item(.caseExpression(arms: [
+                CaseArm(null, then: integer(10)), CaseArm(integer(1), then: integer(20)),
+            ], otherwise: integer(30))),
+            item(.caseExpression(arms: [CaseArm(integer(1), then: integer(7))],
+                                 otherwise: .call(.absolute, [.literal(.integer(Int64.min))]))),
+            item(.caseExpression(arms: [CaseArm(integer(0), then: integer(4))])),
+        ]), profile: .f2a),
         Fixture("f2a-keywords", Select([
             item(.keyword(.trueLiteral)), item(.keyword(.falseLiteral)),
             item(.call(.typeOf, [.keyword(.currentDate)])),

@@ -220,6 +220,13 @@ extension Expression: SQLExpressible {
     public var sqlExpression: Expression { self }
 }
 
+extension CaseArm {
+    /// Creates a CASE arm from authoring values without evaluating SQL.
+    public init(_ condition: some SQLExpressible, then result: some SQLExpressible) {
+        self.init(condition.sqlExpression, then: result.sqlExpression)
+    }
+}
+
 /// A separate prepared-statement binding, never interpolated into SQL source.
 public struct Bind: SQLExpressible {
     /// The value to transport separately from SQL text.

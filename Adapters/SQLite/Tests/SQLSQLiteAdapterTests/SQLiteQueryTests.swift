@@ -13,11 +13,12 @@ func f2aExpressionsExecuteThroughThePinnedAdapter() async throws {
             Bind(.text("a_b")).like(Bind(.text("a!_b")), escape: Bind(.text("!")))
             Bind(.text("abc")).glob(Bind(.text("a*")))
             Expression.keyword(.trueLiteral)
+            Expression.caseExpression(arms: [CaseArm(Bind(.integer(1)), then: Bind(.integer(7)))])
         }.emit(profile: .f2a))
         let rows = try await db.read { transaction throws(SQLiteError) in
             try query.query(in: transaction)
         }
-        #expect(rows.map(\.values) == [[.integer(2), .integer(1), .integer(1), .integer(1), .integer(1)]])
+        #expect(rows.map(\.values) == [[.integer(2), .integer(1), .integer(1), .integer(1), .integer(1), .integer(7)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

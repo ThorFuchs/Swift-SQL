@@ -163,6 +163,19 @@ struct SQLiteEmitter {
             try write("("); try expression(child, depth: depth + 1)
             try write(negated ? " NOT GLOB " : " GLOB ")
             try expression(pattern, depth: depth + 1); try write(")")
+        case .caseExpression(let base, let arms, let otherwise):
+            guard profile.admits(.caseExpression) else { throw .unsupportedFeature(.caseExpression) }
+            guard !arms.isEmpty else { throw .emptyCase }
+            try listSize(arms.count)
+            try write("(CASE")
+            if let base { try write(" "); try expression(base, depth: depth + 1) }
+            for arm in arms {
+                try visit()
+                try write(" WHEN "); try expression(arm.condition, depth: depth + 1)
+                try write(" THEN "); try expression(arm.result, depth: depth + 1)
+            }
+            if let otherwise { try write(" ELSE "); try expression(otherwise, depth: depth + 1) }
+            try write(" END)")
         case .collate(let child, let collation):
             try write("("); try expression(child, depth: depth + 1)
             try write(" COLLATE "); try identifier(collation); try write(")")

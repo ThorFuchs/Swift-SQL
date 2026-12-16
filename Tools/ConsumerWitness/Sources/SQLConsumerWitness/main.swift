@@ -67,6 +67,14 @@ do {
     _ = try Select { Expression.keyword(.falseLiteral) }.emit()
     fatalError("Expected F1 keyword rejection")
 } catch SQLError.unsupportedFeature(.keywordExpressions) {}
+let branch = Expression.caseExpression(arms: [CaseArm(Bind(.integer(1)), then: Bind(.text("yes")))])
+let caseResult = try Select { branch }.emit(profile: .f2a)
+precondition(caseResult.sql == "SELECT (CASE WHEN ?1 THEN ?2 END)")
+precondition(caseResult.bindings == [.integer(1), .text("yes")])
+do {
+    _ = try Select { branch }.emit()
+    fatalError("Expected F1 CASE rejection")
+} catch SQLError.unsupportedFeature(.caseExpression) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

@@ -142,6 +142,20 @@ public enum SQLKeyword: String, Sendable {
     case currentTimestamp = "CURRENT_TIMESTAMP"
 }
 
+/// One ordered WHEN/THEN pair in a structured SQL CASE expression.
+public struct CaseArm: Sendable {
+    /// The WHEN condition, or comparison value in a simple CASE.
+    public let condition: Expression
+    /// The result selected when this arm matches.
+    public let result: Expression
+
+    /// Creates a pair without evaluating either SQL expression.
+    public init(_ condition: Expression, then result: Expression) {
+        self.condition = condition
+        self.result = result
+    }
+}
+
 /// A concrete, inspectable expression value. Factories bound recursive structure
 /// before retaining it. No algebra, affinity, collation or NULL rewrite occurs.
 public struct Expression: Sendable {
@@ -169,6 +183,8 @@ public struct Expression: Sendable {
         case like(Expression, pattern: Expression, escape: Expression?, negated: Bool)
         /// GLOB or NOT GLOB with a structured pattern expression.
         case glob(Expression, pattern: Expression, negated: Bool)
+        /// A searched or simple CASE with ordered arms and optional ELSE.
+        case caseExpression(base: Expression?, arms: [CaseArm], otherwise: Expression?)
         /// An operand with an explicit named collation.
         case collate(Expression, Identifier)
         /// A named built-in F1 function, its ordered arguments and DISTINCT flag.
@@ -198,10 +214,15 @@ public struct Expression: Sendable {
     // construction ceilings. An invalid expression does not retain its inputs.
     private static func make(
         _ children: [Expression],
+        additionalNodes: Int = 0,
         _ syntax: () -> Syntax
     ) -> Self {
         var depth = 1
         var nodes = 1
+        guard additionalNodes >= 0, additionalNodes <= SyntaxLimits.maximumNodes - nodes else {
+            return Self(.invalid(.limitExceeded(.nodes)))
+        }
+        nodes += additionalNodes
         for child in children {
             if case .invalid(let error) = child.syntax { return Self(.invalid(error)) }
             guard child.depth < SyntaxLimits.maximumDepth else {
@@ -265,6 +286,22 @@ public struct Expression: Sendable {
     /// Forms GLOB or NOT GLOB with a structured pattern expression.
     public static func glob(_ value: Self, pattern: Self, negated: Bool = false) -> Self {
         make([value, pattern]) { .glob(value, pattern: pattern, negated: negated) }
+    }
+    /// Forms a searched or simple CASE, bounding all arms and children before retention.
+    public static func caseExpression(
+        base: Self? = nil, arms: [CaseArm], otherwise: Self? = nil
+    ) -> Self {
+        guard !arms.isEmpty else { return Self(.invalid(.emptyCase)) }
+        guard arms.count <= SyntaxLimits.maximumClauseItems else {
+            return Self(.invalid(.limitExceeded(.clauseItems)))
+        }
+        var children: [Self] = []
+        if let base { children.append(base) }
+        for arm in arms { children.append(arm.condition); children.append(arm.result) }
+        if let otherwise { children.append(otherwise) }
+        return make(children, additionalNodes: arms.count) {
+            .caseExpression(base: base, arms: arms, otherwise: otherwise)
+        }
     }
     /// Applies one explicitly named collation.
     public static func collate(_ value: Self, _ collation: Identifier) -> Self {

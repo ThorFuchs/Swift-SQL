@@ -2,6 +2,32 @@ import SQL
 import Testing
 
 @Test
+func f2aCasePreservesArmsAndBindingOrder() throws {
+    let value = Expression.caseExpression(
+        base: .bind(.integer(2)),
+        arms: [CaseArm(.bind(.integer(1)), then: .bind(.text("one")))],
+        otherwise: .bind(.text("other"))
+    )
+    let query = Select { value }
+    #expect(throws: SQLError.unsupportedFeature(.caseExpression)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.caseExpression)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let output = try query.emit(profile: .f2a, limits: SQLLimits(nodes: 8))
+    #expect(output.sql == "SELECT (CASE ?1 WHEN ?2 THEN ?3 ELSE ?4 END)")
+    #expect(output.bindings == [.integer(2), .integer(1), .text("one"), .text("other")])
+    #expect(throws: SQLError.limitExceeded(.nodes)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(nodes: 7))
+    }
+    #expect(throws: SQLError.limitExceeded(.depth)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(depth: 1))
+    }
+    #expect(throws: SQLError.limitExceeded(.bindings)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(bindings: 3))
+    }
+}
+
+@Test
 func f2aKeywordsRequireExplicitProfileAndPreserveSpelling() throws {
     let query = Select {
         Expression.keyword(.trueLiteral)

@@ -50,6 +50,7 @@ preparation still checks actual schema, affinity, extensions and permissions.
 - ``BinaryOperator``
 - ``SQLFunction``
 - ``SQLKeyword``
+- ``CaseArm``
 - ``SQLValue``
 - ``Bind``
 - ``Literal``

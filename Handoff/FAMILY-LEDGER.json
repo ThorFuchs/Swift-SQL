@@ -469,17 +469,26 @@
       "form": "CASE WHEN … THEN … ELSE … END (searched/simple)",
       "originalStage": "F2",
       "workPackage": "F2A",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed expression vocabulary. Implement and qualify the listed F2A forms; no native or profile admission is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "Explicit F2A admits searched and simple CASE; F1 and version-only profiles reject them. Branch evaluation and matching remain native SQLite behavior.",
+      "admittedSubforms": [
+        "Searched CASE with nonempty ordered WHEN/THEN arms and optional ELSE",
+        "Simple CASE with structured base expression, nonempty ordered WHEN/THEN arms and optional ELSE"
+      ],
       "remainingSubforms": [
-        "Searched CASE with ordered WHEN/THEN and optional ELSE",
-        "Simple CASE with base expression, ordered WHEN/THEN and optional ELSE"
+        "Additional affinity, collation, nested CASE, overflow, evaluation order and earlier SQLite version behavior require independent qualification"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E01",
         "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
-        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E06",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-case",
+        "Tests/SQLTests/EmitterTests.swift:f2aCasePreservesArmsAndBindingOrder",
+        "Tests/SQLTests/ConstructionTests.swift:caseConstructionBoundsArmsAndRejectsInvalidChildren",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
       ]
     },
     {

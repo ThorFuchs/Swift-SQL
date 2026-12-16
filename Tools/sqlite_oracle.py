@@ -33,6 +33,12 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-case": (
+            "SELECT CASE ? WHEN ? THEN ? WHEN ? THEN ? ELSE ? END, "
+            "CASE WHEN NULL THEN 10 WHEN 1 THEN 20 ELSE 30 END, "
+            "CASE WHEN 1 THEN 7 ELSE abs(-9223372036854775808) END, CASE WHEN 0 THEN 4 END",
+            [2, 1, "first", 2, "second", "fallback"], [("second", 20, 7, None)],
+        ),
         "f2a-keywords": (
             "SELECT TRUE, FALSE, typeof(CURRENT_DATE), typeof(CURRENT_TIME), typeof(CURRENT_TIMESTAMP)",
             [], [(1, 0, "text", "text", "text")],

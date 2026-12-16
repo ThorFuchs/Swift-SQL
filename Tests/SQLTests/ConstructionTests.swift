@@ -2,6 +2,44 @@ import SQL
 import Testing
 
 @Test
+func caseConstructionBoundsArmsAndRejectsInvalidChildren() {
+    let one = Expression.literal(.integer(1))
+    let invalid = Expression.column(QualifiedName([]))
+    let empty = Expression.caseExpression(arms: [])
+    if case .invalid(.emptyCase) = empty.syntax {} else { Issue.record("Expected empty CASE diagnostic") }
+    let rejected = Expression.caseExpression(arms: [CaseArm(one, then: invalid)])
+    if case .invalid(.invalidQualification(.column, components: 0)) = rejected.syntax {} else {
+        Issue.record("Expected the invalid result diagnostic")
+    }
+    #expect(rejected.nodeCount == 1)
+    #expect(rejected.depth == 1)
+    let arm = CaseArm(one, then: one)
+    let maximum = Array(repeating: arm, count: SyntaxLimits.maximumClauseItems)
+    let valid = Expression.caseExpression(arms: maximum)
+    #expect(valid.nodeCount == 1 + 3 * SyntaxLimits.maximumClauseItems)
+    let oversized = Expression.caseExpression(arms: maximum + [arm])
+    if case .invalid(.limitExceeded(.clauseItems)) = oversized.syntax {} else {
+        Issue.record("Expected CASE arm limit diagnostic")
+    }
+    #expect(oversized.nodeCount == 1)
+    var deep = one
+    for _ in 1..<SyntaxLimits.maximumDepth { deep = .grouped(deep) }
+    let tooDeep = Expression.caseExpression(arms: [CaseArm(deep, then: one)])
+    if case .invalid(.limitExceeded(.depth)) = tooDeep.syntax {} else {
+        Issue.record("Expected CASE depth diagnostic")
+    }
+    #expect(tooDeep.nodeCount == 1)
+    var shared = one
+    for _ in 0..<15 { shared = .binary(shared, .add, shared) }
+    let tooMany = Expression.caseExpression(arms: [CaseArm(shared, then: shared)])
+    if case .invalid(.limitExceeded(.nodes)) = tooMany.syntax {} else {
+        Issue.record("Expected CASE logical occurrence limit diagnostic")
+    }
+    #expect(tooMany.nodeCount == 1)
+    #expect(tooMany.depth == 1)
+}
+
+@Test
 func globConstructionBoundsAndRejectsInvalidChildren() {
     let value = Expression.literal(.text("a"))
     let invalid = Expression.column(QualifiedName([]))
