@@ -2,6 +2,34 @@ import SQL
 import Testing
 
 @Test
+func f2bValuesFromSourceSharesBudgetsAndBindings() throws {
+    let values = ValuesQuery([[.bind(.integer(1)), .bind(.text("x"))], [.bind(.integer(2)), .bind(.text("y"))]])
+    let column = Expression.column(QualifiedName([Identifier("v"), Identifier("column1")]))
+    let query = Select { Bind(.integer(9)); column }.from(values, as: Identifier("v"))
+    #expect(throws: SQLError.unsupportedFeature(.derivedSources)) { try query.emit(profile: .f2a) }
+    let output = try query.emit(profile: .f2b, limits: SQLLimits(nodes: 13, depth: 2, clauseItems: 2))
+    #expect(output.sql == "SELECT ?1, \"v\".\"column1\" FROM (VALUES (?2, ?3), (?4, ?5)) AS \"v\"")
+    #expect(output.bindings == [.integer(9), .integer(1), .text("x"), .integer(2), .text("y")])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2b, limits: SQLLimits(nodes: 12)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2b, limits: SQLLimits(depth: 1)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2b, limits: SQLLimits(bindings: 4)) }
+    #expect(throws: SQLError.emptyValues) { try Select { AllColumns() }.from(ValuesQuery([]), as: Identifier("v")).emit(profile: .f2b) }
+    #expect(throws: SQLError.duplicateClause(.from)) { try query.from(values, as: Identifier("w")).emit(profile: .f2b) }
+    var nested = Select { Literal(.integer(1)) }
+    for _ in 0..<10_000 {
+        let value = Expression.scalarSubquery(nested)
+        nested = Select { AllColumns() }.from(ValuesQuery([[value]]), as: Identifier("v"))
+    }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try nested.emit(profile: .f2b) }
+    var shared = Select { Literal(.integer(1)) }
+    for _ in 0..<20 {
+        let value = Expression.scalarSubquery(shared)
+        shared = Select { value; value }.from(ValuesQuery([[value, value]]), as: Identifier("v"))
+    }
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try shared.emit(profile: .f2b) }
+}
+
+@Test
 func f2bValuesRowsPreserveOrderWidthAndBudgets() throws {
     let query = ValuesQuery([[.bind(.integer(1)), .bind(.text("x"))], [.bind(.integer(2)), .bind(.text("y"))]])
     #expect(throws: SQLError.unsupportedFeature(.valuesQuery)) { try query.emit(profile: .f2a) }

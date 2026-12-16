@@ -11,6 +11,12 @@ func f2bValuesExecuteThroughAdapter() async throws {
                                                 [.bind(.integer(2)), .bind(.text("y"))]]).emit(profile: .f2b))
         let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
         #expect(rows.map(\.values) == [[.integer(1), .text([120])], [.integer(2), .text([121])]])
+        let column = Expression.column(QualifiedName([Identifier("v"), Identifier("column1")]))
+        let source = ValuesQuery([[.bind(.integer(3))], [.bind(.integer(4))]])
+        let derived = SQLiteQuery(try Select { column }.from(source, as: Identifier("v"))
+            .orderBy([OrderingTerm(.expression(column))]).emit(profile: .f2b))
+        let derivedRows = try await db.read { tx throws(SQLiteError) in try derived.query(in: tx) }
+        #expect(derivedRows.map(\.values) == [[.integer(3)], [.integer(4)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

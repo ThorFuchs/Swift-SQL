@@ -60,11 +60,11 @@ public enum SQLiteFeature: String, Sendable {
     case extendedJoins
     /// Structured scalar and EXISTS subqueries in the F2B profile.
     case expressionSubqueries
-    /// Explicitly aliased SELECT subqueries in FROM.
+    /// Explicitly aliased SELECT and VALUES sources.
     case derivedSources
     /// Top-level compound SELECT terms with explicit set operators.
     case compoundSelect
-    /// Top-level VALUES statements with structured rows.
+    /// VALUES queries with structured rows.
     case valuesQuery
 }
 

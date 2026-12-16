@@ -219,6 +219,10 @@ precondition(compoundLimit.bindings == [.integer(1), .integer(2), .integer(1)])
 let valuesQueryResult = try ValuesQuery([[.bind(.integer(1))], [.bind(.integer(2))]]).emit(profile: .f2b)
 precondition(valuesQueryResult.sql == "VALUES (?1), (?2)")
 precondition(valuesQueryResult.bindings == [.integer(1), .integer(2)])
+let valuesSource = try Select { AllColumns() }
+    .from(ValuesQuery([[.bind(.integer(1))]]), as: Identifier("v")).emit(profile: .f2b)
+precondition(valuesSource.sql == "SELECT * FROM (VALUES (?1)) AS \"v\"")
+precondition(valuesSource.bindings == [.integer(1)])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

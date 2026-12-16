@@ -49,9 +49,10 @@
   },
   "valuesQuery": {
     "feature": "valuesQuery",
-    "shape": "top-level nonempty equally sized expression rows",
+    "shape": "top-level or aliased FROM nonempty equally sized expression rows",
     "rule": "F2B-Q10",
-    "nativeCases": ["f2b-values", "f2b-values-null"],
+    "fromRule": "F2B-Q11",
+    "nativeCases": ["f2b-values", "f2b-values-null", "f2b-values-from"],
     "source": "https://www.sqlite.org/lang_select.html",
     "sourceSHA256": "770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0",
     "sourceAccessDate": "2026-12-16"

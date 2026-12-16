@@ -79,6 +79,11 @@ struct SQLiteEmitter {
 
     mutating func emit(_ values: ValuesQuery) throws(SQLError) -> RenderedSQL {
         try validateLimits()
+        try valuesQuery(values, expressionDepth: 1)
+        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    private mutating func valuesQuery(_ values: ValuesQuery, expressionDepth: Int) throws(SQLError) {
         if let error = values.diagnostic { throw error }
         guard profile.admits(.valuesQuery) else { throw .unsupportedFeature(.valuesQuery) }
         try visit()
@@ -86,9 +91,8 @@ struct SQLiteEmitter {
         try write("VALUES ")
         for (index, row) in values.rows.enumerated() {
             if index != 0 { try write(", ") }
-            try visit(); try write("("); try expressionList(row); try write(")")
+            try visit(); try write("("); try expressionList(row, depth: expressionDepth); try write(")")
         }
-        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
     private func validateLimits() throws(SQLError) {
@@ -124,6 +128,9 @@ struct SQLiteEmitter {
             switch source {
             case .subquery(let query, let alias):
                 try write(" FROM ("); try select(query, expressionDepth: expressionDepth + 1)
+                try write(") AS "); try identifier(alias)
+            case .values(let values, let alias):
+                try write(" FROM ("); try valuesQuery(values, expressionDepth: expressionDepth + 1)
                 try write(") AS "); try identifier(alias)
             }
         }

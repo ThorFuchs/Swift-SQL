@@ -142,8 +142,8 @@ precondition(result.bindings == [.integer(1), .integer(2), .integer(1), .integer
 
 ## VALUES statements
 
-``ValuesQuery`` represents a top-level VALUES statement with one or more
-equally sized nonempty rows. It preserves expression order and bindings;
+``ValuesQuery`` represents VALUES with one or more equally sized nonempty rows,
+either as a top-level statement or as an explicitly aliased FROM source. It preserves expression order and bindings;
 SQLite determines result storage classes and configured native limits.
 
 ```swift
@@ -153,6 +153,16 @@ let result = try ValuesQuery([[.bind(.integer(1)), .bind(.text("x"))],
                               [.bind(.integer(2)), .bind(.text("y"))]]).emit(profile: .f2b)
 precondition(result.sql == "VALUES (?1, ?2), (?3, ?4)")
 precondition(result.bindings == [.integer(1), .text("x"), .integer(2), .text("y")])
+```
+
+```swift
+import SQL
+
+let values = ValuesQuery([[.bind(.integer(1))], [.bind(.integer(2))]])
+let column = Expression.column(QualifiedName([Identifier("v"), Identifier("column1")]))
+let result = try Select { column }.from(values, as: Identifier("v")).emit(profile: .f2b)
+precondition(result.sql == "SELECT \"v\".\"column1\" FROM (VALUES (?1), (?2)) AS \"v\"")
+precondition(result.bindings == [.integer(1), .integer(2)])
 ```
 
 ## Compound SELECT

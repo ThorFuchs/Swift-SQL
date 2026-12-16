@@ -31,10 +31,12 @@ public struct TableReference: Sendable {
     }
 }
 
-/// An explicitly aliased derived SELECT source.
+/// An explicitly aliased derived query source.
 public indirect enum DerivedSource: Sendable {
     /// A structured SELECT and its required source alias.
     case subquery(Select, alias: Identifier)
+    /// Structured VALUES rows and their required source alias.
+    case values(ValuesQuery, alias: Identifier)
 }
 
 /// Join keywords; extended forms require the F2B profile.
@@ -162,7 +164,7 @@ public struct Select: Sendable {
     public private(set) var projection: [Selection]
     /// The optional FROM table.
     public private(set) var source: TableReference?
-    /// The optional structured FROM subquery, exclusive with a named source.
+    /// The optional structured FROM query, exclusive with a named source.
     public private(set) var derivedSource: DerivedSource?
     /// All named and derived JOIN contributions in their original order.
     public private(set) var joinContributions: [JoinContribution] = []
@@ -239,6 +241,23 @@ public struct Select: Sendable {
         guard copy.admit(1), copy.admit(query.nodeCount) else { return copy }
         copy.retainedExpressionDepth = max(copy.retainedExpressionDepth, query.embeddedDepth)
         copy.derivedSource = .subquery(query, alias: alias)
+        return copy
+    }
+
+    /// Adds explicitly aliased structured VALUES rows as a FROM source.
+    public func from(_ values: ValuesQuery, as alias: Identifier) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.source == nil && copy.derivedSource == nil else {
+            copy.record(.duplicateClause(.from)); return copy
+        }
+        if let error = values.diagnostic { copy.record(error); return copy }
+        guard values.embeddedDepth <= SyntaxLimits.maximumDepth else {
+            copy.record(.limitExceeded(.depth)); return copy
+        }
+        guard copy.admit(1), copy.admit(values.nodeCount) else { return copy }
+        copy.retainedExpressionDepth = max(copy.retainedExpressionDepth, values.embeddedDepth)
+        copy.derivedSource = .values(values, alias: alias)
         return copy
     }
 

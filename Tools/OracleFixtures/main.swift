@@ -118,6 +118,9 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-values-from", Select([item(.bind(.integer(9))), item(column("v", "column1")), item(column("v", "column2"))])
+            .from(ValuesQuery([[.bind(.integer(1)), .bind(.text("x"))], [.bind(.integer(2)), .bind(.text("y"))]]), as: Identifier("v"))
+            .orderBy([OrderingTerm(.expression(column("v", "column1")))]), profile: .f2b),
         Fixture("f2b-values", ValuesQuery([
             [.bind(.integer(1)), .bind(.text("x"))],
             [.bind(.integer(2)), .bind(.text("y"))],

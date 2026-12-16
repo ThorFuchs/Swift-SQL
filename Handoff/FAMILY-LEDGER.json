@@ -874,10 +874,10 @@
       "note": "Structured aliased FROM Select is admitted in F2B with shared graph limits; native SQLite resolves names and context.",
       "admittedSubforms": [
         "FROM (structured SELECT) AS quoted alias; subsequent admitted named-table JOINs",
-        "JOIN structured SELECT AS quoted alias with admitted join kinds and constraints"
+        "JOIN structured SELECT AS quoted alias with admitted join kinds and constraints",
+        "FROM structured VALUES AS quoted alias with shared budgets"
       ],
       "remainingSubforms": [
-        "FROM VALUES relation",
         "FROM table-valued function with checked signature",
         "Other aliases, correlations and relation variants remain unqualified"
       ],
@@ -892,7 +892,10 @@
         "Tools/sqlite_oracle.py:f2b-derived-source",
         "Specification/Swift-SQL-F2B.html#F2B-Q07",
         "Tests/SQLTests/EmitterTests.swift:f2bDerivedJoinsPreserveMixedOrderAndBudgets",
-        "Tools/sqlite_oracle.py:f2b-derived-join"
+        "Tools/sqlite_oracle.py:f2b-derived-join",
+        "Specification/Swift-SQL-F2B.html#F2B-Q11",
+        "Tests/SQLTests/EmitterTests.swift:f2bValuesFromSourceSharesBudgetsAndBindings",
+        "Tools/sqlite_oracle.py:f2b-values-from"
       ]
     },
     {
@@ -1181,10 +1184,11 @@
       "status": "PARTIAL",
       "note": "F2B admits bounded top-level VALUES with nonempty equal-width rows; SQLite determines native evaluation and configured limits.",
       "admittedSubforms": [
-        "Top-level single and multi-row VALUES of structured expressions with equal-width validation"
+        "Top-level single and multi-row VALUES of structured expressions with equal-width validation",
+        "FROM structured VALUES AS quoted alias"
       ],
       "remainingSubforms": [
-        "VALUES as FROM/JOIN or compound term and additional native limits/affinity cases"
+        "VALUES as JOIN source or compound term and additional native limits/affinity cases"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1194,7 +1198,10 @@
         "Specification/Swift-SQL-F2B.html#F2B-Q10",
         "Specification/F2B-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:f2bValuesRowsPreserveOrderWidthAndBudgets",
-        "Tools/sqlite_oracle.py:f2b-values,f2b-values-null"
+        "Tools/sqlite_oracle.py:f2b-values,f2b-values-null",
+        "Specification/Swift-SQL-F2B.html#F2B-Q11",
+        "Tests/SQLTests/EmitterTests.swift:f2bValuesFromSourceSharesBudgetsAndBindings",
+        "Tools/sqlite_oracle.py:f2b-values-from"
       ]
     },
     {

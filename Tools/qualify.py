@@ -139,8 +139,8 @@ def main():
                 or compound["orderingRule"] != "F2B-Q09"):
             raise RuntimeError("F2B compound ledger differs from its declared vocabulary")
         values = f2b["valuesQuery"]
-        if (values["feature"] != "valuesQuery" or values["rule"] != "F2B-Q10"
-                or values["nativeCases"] != ["f2b-values", "f2b-values-null"]):
+        if (values["feature"] != "valuesQuery" or values["rule"] != "F2B-Q10" or values["fromRule"] != "F2B-Q11"
+                or values["nativeCases"] != ["f2b-values", "f2b-values-null", "f2b-values-from"]):
             raise RuntimeError("F2B VALUES ledger differs from its admitted scope")
         report["f2bFeatures"] = {"tableIndexForms": f2b["tableIndex"]["forms"], "extendedJoinForms": expected_joins,
                                  "expressionSubqueries": subqueries["forms"],
