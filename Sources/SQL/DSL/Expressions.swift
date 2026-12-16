@@ -275,6 +275,14 @@ extension AggregateCall {
     public func filter(_ predicate: some SQLExpressible) -> Expression {
         .aggregateFilter(self, predicate: predicate.sqlExpression)
     }
+
+    /// Adds an inline OVER specification to this aggregate.
+    public func over(_ spec: WindowSpec) -> Expression { .aggregateWindow(self, over: spec) }
+
+    /// Adds FILTER and an inline OVER specification to this aggregate.
+    public func over(_ spec: WindowSpec, filter predicate: some SQLExpressible) -> Expression {
+        .aggregateWindow(self, predicate: predicate.sqlExpression, over: spec)
+    }
 }
 
 extension CaseArm {

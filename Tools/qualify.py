@@ -177,7 +177,17 @@ def main():
                 or registered_aggregates != expected_aggregates
                 or aggregate_cases != [entry["case"] for entry in expected_aggregates]):
             raise RuntimeError("F2C aggregate FILTER ledger differs from its declared vocabulary")
-        report["f2cFeatures"] = {"aggregateFilterFunctions": expected_aggregates, "scope": f2c["scope"]}
+        windows = f2c["inlineWindows"]
+        expected_windows = [{"case": "rowNumber", "sql": "row_number"},
+                            {"case": "rank", "sql": "rank"}, {"case": "denseRank", "sql": "dense_rank"}]
+        window_source = (ROOT / "Sources/SQL/Syntax/Window.swift").read_text().split("/// One expression ordering", 1)[0]
+        window_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', window_source, re.M)]
+        if (windows["feature"] != "inlineWindows" or windows["rule"] != "F2C-W01"
+                or windows["functions"] != expected_windows or window_cases != expected_windows
+                or windows["nativeCases"] != ["f2c-inline-windows"]):
+            raise RuntimeError("F2C inline window ledger differs from its declared vocabulary")
+        report["f2cFeatures"] = {"aggregateFilterFunctions": expected_aggregates,
+                                 "inlineWindowFunctions": expected_windows, "scope": f2c["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

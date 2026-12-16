@@ -2,6 +2,31 @@ import SQL
 import Testing
 
 @Test
+func inlineWindowsEnforceProfilesRolesAndBudgets() throws {
+    let spec = WindowSpec(partitionBy: [.column(QualifiedName("grp"))],
+                          orderBy: [WindowOrdering(.column(QualifiedName("value")))])
+    let query = Select { Expression.window(.rowNumber, over: spec) }
+    #expect(throws: SQLError.unsupportedFeature(.inlineWindows)) { try query.emit(profile: .f2b) }
+    #expect(try query.emit(profile: .f2c, limits: SQLLimits(nodes: 7, depth: 3)).sql ==
+        "SELECT (row_number() OVER (PARTITION BY \"grp\" ORDER BY \"value\"))")
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2c, limits: SQLLimits(nodes: 6)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2c, limits: SQLLimits(depth: 2)) }
+    for (function, name) in [(WindowFunction.rank, "rank"), (.denseRank, "dense_rank")] {
+        #expect(try Select { Expression.window(function, over: WindowSpec()) }.emit(profile: .f2c).sql == "SELECT (\(name)() OVER ())")
+    }
+    let bindings = WindowSpec(partitionBy: [.bind(.integer(3))], orderBy: [WindowOrdering(.bind(.integer(4)))])
+    let aggregate = AggregateCall(.sum, .bind(.integer(1))).over(bindings, filter: Bind(.integer(2)))
+    let result = try Select { aggregate }.emit(profile: .f2c)
+    #expect(result.sql == "SELECT (sum(?1) FILTER (WHERE ?2) OVER (PARTITION BY ?3 ORDER BY ?4))")
+    #expect(result.bindings == [.integer(1), .integer(2), .integer(3), .integer(4)])
+    #expect(throws: SQLError.distinctWindowAggregate) {
+        try Select { AggregateCall(.count, .literal(.integer(1)), distinct: true).over(WindowSpec()) }.emit(profile: .f2c)
+    }
+    let invalid = WindowSpec(partitionBy: Array(repeating: .literal(.integer(1)), count: 4097))
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try Select { Expression.window(.rank, over: invalid) }.emit(profile: .f2c) }
+}
+
+@Test
 func f2cAggregateFilterIsRoleSafeAndPreservesBudgets() throws {
     let condition = Expression.binary(.column(QualifiedName("kind")), .equal, .bind(.text("work")))
     let query = Select { AggregateCall.countAll().filter(condition) }

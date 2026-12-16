@@ -124,6 +124,14 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2c-inline-windows", Select([
+            item(column("id")),
+            item(.window(.rowNumber, over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
+            item(.window(.rank, over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))]))),
+            item(.window(.denseRank, over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))]))),
+            item(AggregateCall(.sum, column("val")).over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
+            item(AggregateCall(.sum, column("val")).over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]), filter: SQL.Expression.binary(column("val"), .greaterThan, .bind(.integer(10))))),
+        ]).from(table("window_data")).orderBy([OrderingTerm(.expression(column("id")))]), profile: .f2c),
         Fixture("f2c-aggregate-filter", Select([
             item(AggregateCall.countAll().filter(SQL.Expression.binary(column("category"), .equal, .bind(.text("work"))))),
             item(AggregateCall(.sum, column("size")).filter(SQL.Expression.binary(column("category"), .equal, .bind(.text("work"))))),

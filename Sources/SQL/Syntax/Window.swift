@@ -1,0 +1,70 @@
+/// Zero-argument window functions admitted by the current analytic profile.
+public enum WindowFunction: String, Sendable {
+    /// row_number().
+    case rowNumber = "row_number"
+    /// rank().
+    case rank = "rank"
+    /// dense_rank().
+    case denseRank = "dense_rank"
+}
+
+/// One expression ordering within an inline window specification.
+public struct WindowOrdering: Sendable {
+    /// The structured ordering expression.
+    public let expression: Expression
+    /// The optional sort direction.
+    public let direction: SortDirection?
+    /// The optional explicit NULL placement.
+    public let nulls: NullOrder?
+
+    /// Creates a window ordering expression with optional direction and NULL placement.
+    public init(_ expression: Expression, direction: SortDirection? = nil, nulls: NullOrder? = nil) {
+        self.expression = expression; self.direction = direction; self.nulls = nulls
+    }
+}
+
+/// An inline window's bounded PARTITION BY and ORDER BY expression lists.
+public struct WindowSpec: Sendable {
+    /// Partition expressions in source order.
+    public let partitionBy: [Expression]
+    /// Window ordering expressions in source order.
+    public let orderBy: [WindowOrdering]
+    /// The first construction diagnostic, if any.
+    public let diagnostic: SQLError?
+    let nodeCount: Int
+    let depth: Int
+
+    private init(error: SQLError) {
+        self.partitionBy = []; self.orderBy = []; self.diagnostic = error
+        self.nodeCount = 1; self.depth = 1
+    }
+
+    private init(partitionBy: [Expression], orderBy: [WindowOrdering], nodes: Int, depth: Int) {
+        self.partitionBy = partitionBy; self.orderBy = orderBy; self.diagnostic = nil
+        self.nodeCount = nodes; self.depth = depth
+    }
+
+    /// Creates an inline window without retaining invalid or over-budget lists.
+    public init(partitionBy: [Expression] = [], orderBy: [WindowOrdering] = []) {
+        guard partitionBy.count <= SyntaxLimits.maximumClauseItems, orderBy.count <= SyntaxLimits.maximumClauseItems else {
+            self.init(error: .limitExceeded(.clauseItems)); return
+        }
+        var nodes = 1
+        var depth = 1
+        for expression in partitionBy {
+            if case .invalid(let error) = expression.syntax { self.init(error: error); return }
+            guard expression.depth < SyntaxLimits.maximumDepth else { self.init(error: .limitExceeded(.depth)); return }
+            guard expression.nodeCount <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
+            nodes += expression.nodeCount; depth = max(depth, expression.depth + 1)
+        }
+        for term in orderBy {
+            if case .invalid(let error) = term.expression.syntax { self.init(error: error); return }
+            guard term.expression.depth < SyntaxLimits.maximumDepth else { self.init(error: .limitExceeded(.depth)); return }
+            guard nodes < SyntaxLimits.maximumNodes else { self.init(error: .limitExceeded(.nodes)); return }
+            nodes += 1
+            guard term.expression.nodeCount <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
+            nodes += term.expression.nodeCount; depth = max(depth, term.expression.depth + 1)
+        }
+        self.init(partitionBy: partitionBy, orderBy: orderBy, nodes: nodes, depth: depth)
+    }
+}

@@ -478,6 +478,18 @@ struct SQLiteEmitter {
             guard profile.admits(.aggregateFilter) else { throw .unsupportedFeature(.aggregateFilter) }
             try write("("); try expression(aggregate, depth: depth + 1)
             try write(" FILTER (WHERE "); try expression(predicate, depth: depth + 1); try write("))")
+        case .windowFunction(let function, let spec):
+            guard profile.admits(.inlineWindows) else { throw .unsupportedFeature(.inlineWindows) }
+            try write("("); try write(function.rawValue); try write("() OVER ")
+            try windowSpec(spec, depth: depth + 1); try write(")")
+        case .aggregateWindow(let aggregate, let predicate, let spec):
+            guard profile.admits(.inlineWindows) else { throw .unsupportedFeature(.inlineWindows) }
+            try write("("); try expression(aggregate, depth: depth + 1)
+            if let predicate {
+                guard profile.admits(.aggregateFilter) else { throw .unsupportedFeature(.aggregateFilter) }
+                try write(" FILTER (WHERE "); try expression(predicate, depth: depth + 1); try write(")")
+            }
+            try write(" OVER "); try windowSpec(spec, depth: depth + 1); try write(")")
         case .countAll: try write("count(*)")
         case .grouped(let child):
             try write("("); try expression(child, depth: depth + 1); try write(")")
@@ -498,6 +510,28 @@ struct SQLiteEmitter {
         try listSize(value.elements.count)
         try write("(")
         try expressionList(value.elements, depth: depth + 1)
+        try write(")")
+    }
+
+    private mutating func windowSpec(_ spec: WindowSpec, depth: Int) throws(SQLError) {
+        guard depth <= limits.depth else { throw .limitExceeded(.depth) }
+        try visit(); try write("(")
+        if !spec.partitionBy.isEmpty {
+            try write("PARTITION BY "); try expressionList(spec.partitionBy, depth: depth + 1)
+        }
+        if !spec.orderBy.isEmpty {
+            if !spec.partitionBy.isEmpty { try write(" ") }
+            try listSize(spec.orderBy.count); try write("ORDER BY ")
+            for (index, term) in spec.orderBy.enumerated() {
+                if index != 0 { try write(", ") }
+                try visit(); try expression(term.expression, depth: depth + 1)
+                if let direction = term.direction { try write(" "); try write(direction.rawValue) }
+                if let nulls = term.nulls {
+                    guard profile.admits(.nullsOrdering) else { throw .unsupportedFeature(.nullsOrdering) }
+                    try write(" NULLS "); try write(nulls.rawValue)
+                }
+            }
+        }
         try write(")")
     }
 

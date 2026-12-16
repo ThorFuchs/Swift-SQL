@@ -88,6 +88,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case invalidFunctionArity(SQLFunction)
     /// DISTINCT was requested for an unsupported function or arity.
     case invalidDistinctFunction(SQLFunction)
+    /// SQLite forbids DISTINCT in window-function calls.
+    case distinctWindowAggregate
     /// Caller-supplied scalar function argument bounds are invalid.
     case invalidRegisteredFunctionSignature
     /// A caller-described scalar function received an out-of-range argument count.
@@ -123,6 +125,7 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .nonFiniteReal: "Non-finite SQL real values require a qualified adapter policy"
         case .invalidFunctionArity(let function): "Invalid argument count for \(function.sqlName)"
         case .invalidDistinctFunction(let function): "DISTINCT is not admitted for \(function.sqlName) in this form"
+        case .distinctWindowAggregate: "DISTINCT is not admitted for a window aggregate"
         case .invalidRegisteredFunctionSignature: "Invalid registered scalar function argument bounds"
         case .invalidRegisteredFunctionArity: "Invalid argument count for registered scalar function"
         case .invalidLikelihoodProbability: "likelihood requires a REAL probability literal between 0.0 and 1.0"

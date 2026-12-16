@@ -1,5 +1,23 @@
 # Expression reference
 
+## Inline windows
+
+The F2C profile admits `row_number`, `rank`, `dense_rank` and the typed
+aggregate calls over inline partition and ordering expressions. SQLite determines
+placement, peer and default-frame semantics; no implicit tie breaker is added.
+DISTINCT window aggregates are rejected. Named windows and explicit frames are
+outside this subset.
+
+```swift
+import SQL
+
+let spec = WindowSpec(partitionBy: [.column(QualifiedName("grp"))],
+                      orderBy: [WindowOrdering(.column(QualifiedName("score")))])
+let result = try Select { Expression.window(.rank, over: spec) }.emit(profile: .f2c)
+precondition(result.sql == "SELECT (rank() OVER (PARTITION BY \"grp\" ORDER BY \"score\"))")
+precondition(result.bindings.isEmpty)
+```
+
 ## Aggregate FILTER
 
 ``AggregateCall`` restricts FILTER to the admitted aggregate role. The F2C

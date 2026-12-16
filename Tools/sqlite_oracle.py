@@ -34,6 +34,14 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2c-inline-windows": (
+            "SELECT id, row_number() OVER (PARTITION BY grp ORDER BY val,id), "
+            "rank() OVER (PARTITION BY grp ORDER BY val), dense_rank() OVER (PARTITION BY grp ORDER BY val), "
+            "sum(val) OVER (PARTITION BY grp ORDER BY val,id), "
+            "sum(val) FILTER (WHERE val>?) OVER (PARTITION BY grp ORDER BY val,id) FROM window_data ORDER BY id",
+            [10], [(1,1,1,1,10,None), (2,2,1,1,20,None), (3,3,3,2,40,20),
+                   (4,1,1,1,None,None), (5,2,2,2,5,None)],
+        ),
         "f2c-aggregate-filter": (
             "SELECT count(*) FILTER (WHERE category=?), sum(size) FILTER (WHERE category=?), "
             "count(DISTINCT owner_id) FILTER (WHERE category=?), sum(size) FILTER (WHERE 0), count(*) FILTER (WHERE NULL) FROM documents",
@@ -350,6 +358,8 @@ def reference_cases():
 def setup(connection):
     connection.executescript('''
         CREATE TABLE typed(a INTEGER);
+        CREATE TABLE window_data(grp TEXT, val INTEGER, id INTEGER);
+        INSERT INTO window_data VALUES('a',10,1),('a',10,2),('a',20,3),('b',NULL,4),('b',5,5);
         CREATE TABLE keyword_shadow("TRUE" INTEGER, "FALSE" INTEGER);
         INSERT INTO keyword_shadow VALUES(7,9);
         INSERT INTO typed VALUES(2),(1),(NULL);

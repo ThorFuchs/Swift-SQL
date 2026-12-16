@@ -562,6 +562,10 @@ public struct Expression: Sendable {
         case registeredFunction(RegisteredScalarFunction, [Expression])
         /// An aggregate-call role with an explicit FILTER predicate.
         case aggregateFilter(Expression, predicate: Expression)
+        /// A zero-argument window function over an inline specification.
+        case windowFunction(WindowFunction, WindowSpec)
+        /// An aggregate, optional FILTER and inline window specification.
+        case aggregateWindow(Expression, predicate: Expression?, WindowSpec)
         /// The special count(*) form.
         case countAll
         /// A retained explicit parenthesis group.
@@ -849,6 +853,35 @@ public struct Expression: Sendable {
     /// Forms an aggregate FILTER with a structured predicate and shared limits.
     public static func aggregateFilter(_ aggregate: AggregateCall, predicate: Self) -> Self {
         make([aggregate.expression, predicate]) { .aggregateFilter(aggregate.expression, predicate: predicate) }
+    }
+    /// Forms a zero-argument analytic function over a bounded inline window.
+    public static func window(_ function: WindowFunction, over spec: WindowSpec) -> Self {
+        windowExpression([], spec: spec) { .windowFunction(function, spec) }
+    }
+
+    /// Forms an aggregate over an inline window with an optional FILTER predicate.
+    public static func aggregateWindow(_ aggregate: AggregateCall, predicate: Self? = nil, over spec: WindowSpec) -> Self {
+        if case .function(_, _, let distinct) = aggregate.expression.syntax, distinct {
+            return Self(.invalid(.distinctWindowAggregate))
+        }
+        var children = [aggregate.expression]
+        if let predicate { children.append(predicate) }
+        return windowExpression(children, spec: spec) { .aggregateWindow(aggregate.expression, predicate: predicate, spec) }
+    }
+
+    private static func windowExpression(_ children: [Expression], spec: WindowSpec, _ syntax: () -> Syntax) -> Self {
+        var nodes = 1
+        var depth = 1
+        for child in children {
+            if case .invalid(let error) = child.syntax { return Self(.invalid(error)) }
+            guard child.depth < SyntaxLimits.maximumDepth else { return Self(.invalid(.limitExceeded(.depth))) }
+            guard child.nodeCount <= SyntaxLimits.maximumNodes - nodes else { return Self(.invalid(.limitExceeded(.nodes))) }
+            nodes += child.nodeCount; depth = max(depth, child.depth + 1)
+        }
+        if let error = spec.diagnostic { return Self(.invalid(error)) }
+        guard spec.depth < SyntaxLimits.maximumDepth else { return Self(.invalid(.limitExceeded(.depth))) }
+        guard spec.nodeCount <= SyntaxLimits.maximumNodes - nodes else { return Self(.invalid(.limitExceeded(.nodes))) }
+        return Self(syntax(), depth: max(depth, spec.depth + 1), nodes: nodes + spec.nodeCount)
     }
     /// Creates the special count(*) expression.
     public static func countAll() -> Self { Self(.countAll) }

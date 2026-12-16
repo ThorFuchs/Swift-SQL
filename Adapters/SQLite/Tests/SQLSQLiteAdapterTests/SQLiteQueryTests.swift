@@ -4,6 +4,24 @@ import SQLSQLiteAdapter
 import Testing
 
 @Test
+func inlineWindowExecutesThroughAdapter() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        try await db.write { tx throws(SQLiteError) in
+            _ = try tx.execute("CREATE TABLE window_items (n INTEGER)")
+            _ = try tx.execute("INSERT INTO window_items VALUES (1),(1),(2)")
+        }
+        let n = Expression.column(QualifiedName("n"))
+        let window = WindowSpec(orderBy: [WindowOrdering(n)])
+        let query = SQLiteQuery(try Select { n; Expression.window(.rank, over: window) }
+            .from(TableReference(QualifiedName("window_items"))).orderBy([OrderingTerm(.expression(n))]).emit(profile: .f2c))
+        let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+        #expect(rows.map(\.values) == [[.integer(1), .integer(1)], [.integer(1), .integer(1)], [.integer(2), .integer(3)]])
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
 func f2cAggregateFilterExecutesThroughAdapter() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {
