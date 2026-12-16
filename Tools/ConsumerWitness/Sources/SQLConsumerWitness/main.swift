@@ -3,6 +3,8 @@ import SQL
 let windowWitness = try Select { Expression.window(.rank, over: WindowSpec(orderBy: [WindowOrdering(.bind(.integer(4)))])) }.emit(profile: .f2c)
 precondition(windowWitness.sql == "SELECT (rank() OVER (ORDER BY ?1))")
 precondition(windowWitness.bindings == [.integer(4)])
+let distributionWitness = try Select { Expression.window(.cumulativeDistribution, over: WindowSpec()) }.emit(profile: .f2c)
+precondition(distributionWitness.sql == "SELECT (cume_dist() OVER ())")
 
 struct Documents: Sendable {
     let id = Field<Int64>("id")

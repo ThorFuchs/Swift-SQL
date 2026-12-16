@@ -2,7 +2,8 @@
 
 ## Inline windows
 
-The F2C profile admits `row_number`, `rank`, `dense_rank` and the typed
+The F2C profile admits `row_number`, `rank`, `dense_rank`, `percent_rank`,
+`cume_dist` and the typed
 aggregate calls over inline partition and ordering expressions. SQLite determines
 placement, peer and default-frame semantics; no implicit tie breaker is added.
 DISTINCT window aggregates are rejected. Named windows and explicit frames are

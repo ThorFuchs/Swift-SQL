@@ -13,10 +13,10 @@ func inlineWindowExecutesThroughAdapter() async throws {
         }
         let n = Expression.column(QualifiedName("n"))
         let window = WindowSpec(orderBy: [WindowOrdering(n)])
-        let query = SQLiteQuery(try Select { n; Expression.window(.rank, over: window) }
+        let query = SQLiteQuery(try Select { n; Expression.window(.rank, over: window); Expression.window(.percentRank, over: window) }
             .from(TableReference(QualifiedName("window_items"))).orderBy([OrderingTerm(.expression(n))]).emit(profile: .f2c))
         let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
-        #expect(rows.map(\.values) == [[.integer(1), .integer(1)], [.integer(1), .integer(1)], [.integer(2), .integer(3)]])
+        #expect(rows.map(\.values) == [[.integer(1), .integer(1), .real(0)], [.integer(1), .integer(1), .real(0)], [.integer(2), .integer(3), .real(1)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

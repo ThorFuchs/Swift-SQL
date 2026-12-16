@@ -11,7 +11,8 @@ func inlineWindowsEnforceProfilesRolesAndBudgets() throws {
         "SELECT (row_number() OVER (PARTITION BY \"grp\" ORDER BY \"value\"))")
     #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2c, limits: SQLLimits(nodes: 6)) }
     #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2c, limits: SQLLimits(depth: 2)) }
-    for (function, name) in [(WindowFunction.rank, "rank"), (.denseRank, "dense_rank")] {
+    for (function, name) in [(WindowFunction.rank, "rank"), (.denseRank, "dense_rank"),
+                             (.percentRank, "percent_rank"), (.cumulativeDistribution, "cume_dist")] {
         #expect(try Select { Expression.window(function, over: WindowSpec()) }.emit(profile: .f2c).sql == "SELECT (\(name)() OVER ())")
     }
     let bindings = WindowSpec(partitionBy: [.bind(.integer(3))], orderBy: [WindowOrdering(.bind(.integer(4)))])

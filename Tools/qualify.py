@@ -179,12 +179,14 @@ def main():
             raise RuntimeError("F2C aggregate FILTER ledger differs from its declared vocabulary")
         windows = f2c["inlineWindows"]
         expected_windows = [{"case": "rowNumber", "sql": "row_number"},
-                            {"case": "rank", "sql": "rank"}, {"case": "denseRank", "sql": "dense_rank"}]
+                            {"case": "rank", "sql": "rank"}, {"case": "denseRank", "sql": "dense_rank"},
+                            {"case": "percentRank", "sql": "percent_rank"},
+                            {"case": "cumulativeDistribution", "sql": "cume_dist"}]
         window_source = (ROOT / "Sources/SQL/Syntax/Window.swift").read_text().split("/// One expression ordering", 1)[0]
         window_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', window_source, re.M)]
         if (windows["feature"] != "inlineWindows" or windows["rule"] != "F2C-W01"
                 or windows["functions"] != expected_windows or window_cases != expected_windows
-                or windows["nativeCases"] != ["f2c-inline-windows"]):
+                or windows["nativeCases"] != ["f2c-inline-windows"] or windows["additionalRule"] != "F2C-W02"):
             raise RuntimeError("F2C inline window ledger differs from its declared vocabulary")
         report["f2cFeatures"] = {"aggregateFilterFunctions": expected_aggregates,
                                  "inlineWindowFunctions": expected_windows, "scope": f2c["scope"]}

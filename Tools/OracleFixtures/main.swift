@@ -129,6 +129,8 @@ private func fixtures() throws -> [Fixture] {
             item(.window(.rowNumber, over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
             item(.window(.rank, over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))]))),
             item(.window(.denseRank, over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))]))),
+            item(.window(.percentRank, over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))]))),
+            item(.window(.cumulativeDistribution, over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))]))),
             item(AggregateCall(.sum, column("val")).over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
             item(AggregateCall(.sum, column("val")).over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]), filter: SQL.Expression.binary(column("val"), .greaterThan, .bind(.integer(10))))),
         ]).from(table("window_data")).orderBy([OrderingTerm(.expression(column("id")))]), profile: .f2c),

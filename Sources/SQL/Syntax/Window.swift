@@ -6,6 +6,10 @@ public enum WindowFunction: String, Sendable {
     case rank = "rank"
     /// dense_rank().
     case denseRank = "dense_rank"
+    /// percent_rank().
+    case percentRank = "percent_rank"
+    /// cume_dist().
+    case cumulativeDistribution = "cume_dist"
 }
 
 /// One expression ordering within an inline window specification.

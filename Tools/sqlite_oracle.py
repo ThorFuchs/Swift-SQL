@@ -37,10 +37,11 @@ def reference_cases():
         "f2c-inline-windows": (
             "SELECT id, row_number() OVER (PARTITION BY grp ORDER BY val,id), "
             "rank() OVER (PARTITION BY grp ORDER BY val), dense_rank() OVER (PARTITION BY grp ORDER BY val), "
+            "percent_rank() OVER (PARTITION BY grp ORDER BY val), cume_dist() OVER (PARTITION BY grp ORDER BY val), "
             "sum(val) OVER (PARTITION BY grp ORDER BY val,id), "
             "sum(val) FILTER (WHERE val>?) OVER (PARTITION BY grp ORDER BY val,id) FROM window_data ORDER BY id",
-            [10], [(1,1,1,1,10,None), (2,2,1,1,20,None), (3,3,3,2,40,20),
-                   (4,1,1,1,None,None), (5,2,2,2,5,None)],
+            [10], [(1,1,1,1,0.0,2/3,10,None), (2,2,1,1,0.0,2/3,20,None), (3,3,3,2,1.0,1.0,40,20),
+                   (4,1,1,1,0.0,0.5,None,None), (5,2,2,2,1.0,1.0,5,None)],
         ),
         "f2c-aggregate-filter": (
             "SELECT count(*) FILTER (WHERE category=?), sum(size) FILTER (WHERE category=?), "

@@ -56,6 +56,14 @@
       {
         "case": "denseRank",
         "sql": "dense_rank"
+      },
+      {
+        "case": "percentRank",
+        "sql": "percent_rank"
+      },
+      {
+        "case": "cumulativeDistribution",
+        "sql": "cume_dist"
       }
     ],
     "shape": "zero-argument functions or typed aggregates, optional aggregate FILTER, bounded inline PARTITION BY and ORDER BY; DISTINCT windows rejected",
@@ -65,6 +73,7 @@
     ],
     "source": "https://www.sqlite.org/windowfunctions.html",
     "sourceSHA256": "a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e",
-    "sourceAccessDate": "2026-12-16"
+    "sourceAccessDate": "2026-12-16",
+    "additionalRule": "F2C-W02"
   }
 }
