@@ -51,6 +51,8 @@ class SpecParser(HTMLParser):
 
 
 def main():
+    if not __debug__:
+        raise RuntimeError("Documentation qualification requires Python assertions; disable optimization")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--swift", default=shutil.which("swift"))
@@ -134,7 +136,8 @@ def main():
                                                      article.read_text(), re.M | re.S), start=1):
                 examples.append((f"{article.stem}-{index}", code))
         assertions = json.loads(SPEC_ASSERTIONS.read_text())
-        spec_examples = [(name, code) for name, code in spec.pre if code.lstrip().startswith("import SQL")]
+        spec_examples = [(name, code) for name, code in spec.pre
+                         if re.search(r"(?m)^\s*import\s+SQL\s*$", code)]
         assert spec_examples and all(name for name, _ in spec_examples), "Every Swift spec example needs an ID"
         assert len({name for name, _ in spec_examples}) == len(spec_examples), "Duplicate spec example ID"
         assert set(assertions) == {name for name, _ in spec_examples}, "Register assertions for every spec example"
