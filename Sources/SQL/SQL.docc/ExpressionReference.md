@@ -79,6 +79,23 @@ REGEXP function. A connection must register a provider, whose pattern language
 and behavior are separate from the syntax profile. Binding a pattern does not
 make that provider's pattern language literal.
 
+`MATCH` and `NOT MATCH` also require a suitable native provider and context.
+An FTS5 query string has its own search language even when bound as data. In
+the tested FTS5 context, table and column `MATCH` work, while `NOT MATCH`
+raises a native contextual error.
+
+```swift
+import SQL
+
+let table = Expression.column(QualifiedName("docs_fts"))
+let result = try Select { Expression.column(QualifiedName("body")) }
+    .from(TableReference(QualifiedName("docs_fts")))
+    .where(table.matches(Bind(.text("apple"))))
+    .emit(profile: .f2a)
+precondition(result.sql == "SELECT \"body\" FROM \"docs_fts\" WHERE (\"docs_fts\" MATCH ?1)")
+precondition(result.bindings == [.text("apple")])
+```
+
 ```swift
 import SQL
 

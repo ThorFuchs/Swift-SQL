@@ -40,6 +40,10 @@ public enum BinaryOperator: String, Sendable {
     case regexp = "REGEXP"
     /// SQLite NOT REGEXP syntax; a connection-provided function is required.
     case notRegexp = "NOT REGEXP"
+    /// SQLite MATCH syntax; a suitable native provider and context are required.
+    case match = "MATCH"
+    /// SQLite NOT MATCH syntax; native providers may reject the context.
+    case notMatch = "NOT MATCH"
     /// SQL equality.
     case equal = "="
     /// SQL inequality.

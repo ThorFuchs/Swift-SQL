@@ -106,6 +106,18 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-match-table", Select([item(column("body"))])
+            .from(table("docs_fts"))
+            .where(.binary(column("docs_fts"), .match, .bind(.text("apple")))), profile: .f2a),
+        Fixture("f2a-match-column", Select([item(column("body"))])
+            .from(table("docs_fts"))
+            .where(.binary(column("body"), .match, .bind(.text("apple")))), profile: .f2a),
+        Fixture("f2a-not-match-fts", Select([item(column("body"))])
+            .from(table("docs_fts"))
+            .where(.binary(column("docs_fts"), .notMatch, .bind(.text("apple")))), profile: .f2a),
+        Fixture("f2a-match-invalid-context", Select([
+            item(.binary(.bind(.text("abc")), .match, .bind(.text("abc")))),
+        ]), profile: .f2a),
         Fixture("f2a-regexp", Select([
             item(.binary(.bind(.text("abc")), .regexp, .bind(.text("^a")))),
             item(.binary(.bind(.text("xyz")), .notRegexp, .bind(.text("^a")))),

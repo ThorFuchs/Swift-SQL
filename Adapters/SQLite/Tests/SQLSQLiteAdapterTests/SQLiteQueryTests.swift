@@ -4,6 +4,29 @@ import SQLSQLiteAdapter
 import Testing
 
 @Test
+func f2aMatchUsesNativeFTS5AndPreservesNativeErrors() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        try await db.write { transaction throws(SQLiteError) in
+            _ = try transaction.execute("CREATE VIRTUAL TABLE docs_fts USING fts5(body)")
+            _ = try transaction.execute("INSERT INTO docs_fts(body) VALUES ('red apple'), ('blue pear')")
+        }
+        let table = Expression.column(QualifiedName("docs_fts"))
+        let body = Expression.column(QualifiedName("body"))
+        let base = Select { body }.from(TableReference(QualifiedName("docs_fts")))
+        let query = SQLiteQuery(try base.where(table.matches(Bind(.text("apple")))).emit(profile: .f2a))
+        let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+        #expect(rows.map(\.values) == [[.text(Array("red apple".utf8))]])
+        let invalid = SQLiteQuery(try base.where(table.notMatches(Bind(.text("apple")))).emit(profile: .f2a))
+        do {
+            _ = try await db.read { tx throws(SQLiteError) in try invalid.query(in: tx) }
+            Issue.record("FTS5 NOT MATCH must retain its native contextual error")
+        } catch { #expect(error.code == .sqlite) }
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
 func f2aExpressionsExecuteThroughThePinnedAdapter() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {

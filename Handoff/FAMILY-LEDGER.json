@@ -435,13 +435,13 @@
       "originalStage": "F2/G",
       "workPackage": "F2A",
       "status": "PARTIAL",
-      "note": "F2A admits REGEXP syntax only; SQLite has no default implementation and a connection provider determines behavior. MATCH remains open.",
+      "note": "F2A admits REGEXP and MATCH syntax; provider availability and native context remain separate. FTS5 rejects NOT MATCH in the tested context.",
       "admittedSubforms": [
-        "Structured REGEXP and NOT REGEXP expressions under the explicit F2A profile"
+        "Structured REGEXP and NOT REGEXP expressions under the explicit F2A profile",
+        "Structured MATCH and NOT MATCH expressions under explicit F2A profile"
       ],
       "remainingSubforms": [
-        "MATCH and NOT MATCH with FTS/provider/context admission",
-        "Provider-specific regular expression syntax, error and runtime availability qualification"
+        "Provider-specific REGEXP and MATCH syntax, errors, FTS query semantics and runtime availability require further qualification"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E01",
@@ -451,7 +451,14 @@
         "Specification/Swift-SQL-F2A.html#F2A-P01",
         "Specification/F2A-FEATURES.json",
         "Tools/sqlite_oracle.py:f2a-regexp (fixture-only Python re provider; default absence checked)",
-        "Tests/SQLTests/EmitterTests.swift:f2aRegexpRequiresProfileAndPreservesBindings"
+        "Tests/SQLTests/EmitterTests.swift:f2aRegexpRequiresProfileAndPreservesBindings",
+        "Specification/Swift-SQL-F2A.html#F2A-E17",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-match-table,f2a-match-column,f2a-not-match-fts,f2a-match-invalid-context",
+        "Tests/SQLTests/EmitterTests.swift:f2aMatchRequiresProfileAndPreservesBindings",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aMatchUsesNativeFTS5AndPreservesNativeErrors",
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
       ]
     },
     {
@@ -2261,15 +2268,24 @@
       "form": "table MATCH query / column MATCH query",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F2D; runtime capability and execution/operational ownership are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "Table and column MATCH tested using disposable FTS5; NOT MATCH raises a native contextual error in the tested FTS5 context. Syntax admission does not imply FTS5 availability.",
+      "admittedSubforms": [
+        "FTS5 table MATCH query and column MATCH query under explicit F2A profile"
+      ],
       "remainingSubforms": [
-        "Table MATCH and column MATCH with explicit query-language semantics"
+        "FTS query-language coverage, more columns/contexts, build configurations and provider-specific behavior remain open"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)",
+        "Specification/Swift-SQL-F2A.html#F2A-E17",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-match-table,f2a-match-column,f2a-not-match-fts,f2a-match-invalid-context",
+        "Tests/SQLTests/EmitterTests.swift:f2aMatchRequiresProfileAndPreservesBindings",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aMatchUsesNativeFTS5AndPreservesNativeErrors",
         "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
       ]
     },

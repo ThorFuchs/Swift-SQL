@@ -121,6 +121,13 @@ do {
     _ = try Select { Bind(.text("abc")).notRegexp(Bind(.text("^a"))) }.emit()
     fatalError("Expected F1 REGEXP rejection")
 } catch SQLError.unsupportedFeature(.regexpOperators) {}
+let match = try Select { Expression.column(QualifiedName("docs_fts")).matches(Bind(.text("apple"))) }.emit(profile: .f2a)
+precondition(match.sql == "SELECT (\"docs_fts\" MATCH ?1)")
+precondition(match.bindings == [.text("apple")])
+do {
+    _ = try Select { Bind(.text("a")).matches(Bind(.text("a"))) }.emit()
+    fatalError("Expected F1 MATCH rejection")
+} catch SQLError.unsupportedFeature(.matchOperators) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

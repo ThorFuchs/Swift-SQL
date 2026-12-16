@@ -167,6 +167,13 @@ def main():
                 or any(declarations.get(name) != spelling for name, spelling in regexp_actual.items())
                 or features["regexpFeature"] != "regexpOperators"):
             raise RuntimeError("F2A REGEXP operator ledger differs from its declared vocabulary")
+        match_operators = features["matchOperators"]
+        match_expected = {"match": "MATCH", "notMatch": "NOT MATCH"}
+        match_actual = {item["case"]: item["sql"] for item in match_operators}
+        if (len(match_operators) != len(match_actual) or match_actual != match_expected
+                or any(declarations.get(name) != spelling for name, spelling in match_actual.items())
+                or features["matchFeature"] != "matchOperators"):
+            raise RuntimeError("F2A MATCH operator ledger differs from its declared vocabulary")
         report["f2aFeatures"] = {"registeredOperators": len(operators) + len(comparison), "scope": features["scope"]}
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])
@@ -207,10 +214,15 @@ def main():
         oracle_environment = os.environ.copy()
         if args.sqlite_library_dir:
             oracle_environment["LD_LIBRARY_PATH"] = str(args.sqlite_library_dir.resolve()) + os.pathsep + oracle_environment.get("LD_LIBRARY_PATH", "")
-        oracle = json.loads(run("sqlite-oracle", oracle_command, env=oracle_environment).stdout)
+        oracle_result = run("sqlite-oracle", oracle_command, env=oracle_environment, expect=None)
+        oracle = json.loads(oracle_result.stdout)
         report["nativeOracle"] = {key: oracle[key] for key in (
-            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "fixtureSHA256"
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "fts5CompileOption", "fts5Capability", "fixtureSHA256"
         ) if key in oracle}
+        if oracle_result.returncode != 0 or oracle.get("status") != "PASS":
+            if oracle.get("status") == "HOLD":
+                report["status"] = "HOLD"
+            raise RuntimeError("native SQLite oracle did not pass; see sqlite-oracle.log")
         if source_hashes() != report["sourceSHA256"]:
             raise RuntimeError("source changed during qualification; rerun against a stable tree")
         report["status"] = "PASS"

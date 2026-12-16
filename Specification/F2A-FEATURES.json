@@ -1,6 +1,6 @@
 {
   "format": "swift-sql-f2a-feature-ledger-v1",
-  "scope": "Only explicitly admitted F2A bitwise, distinct-comparison, LIKE, GLOB, REGEXP, keyword, CASE, CAST and JSON operator forms; no complete F2A claim",
+  "scope": "Only explicitly admitted F2A bitwise, distinct-comparison, LIKE, GLOB, REGEXP, MATCH, keyword, CASE, CAST and JSON operator forms; no complete F2A claim",
   "profile": "SQLiteProfile.f2a",
   "sqliteProfileVersion": "3.54.1",
   "feature": "binaryBitwise",
@@ -47,7 +47,12 @@
     {"case":"regexp", "sql":"REGEXP"},
     {"case":"notRegexp", "sql":"NOT REGEXP"}
   ],
-  "nativeCases": ["f2a-bitwise", "f2a-distinct-comparisons", "f2a-like", "f2a-like-invalid-escape", "f2a-glob", "f2a-keywords", "f2a-keyword-shadowing", "f2a-case", "f2a-cast", "f2a-json-operators", "f2a-json-malformed", "f2a-regexp"],
+  "matchFeature": "matchOperators",
+  "matchOperators": [
+    {"case":"match", "sql":"MATCH"},
+    {"case":"notMatch", "sql":"NOT MATCH"}
+  ],
+  "nativeCases": ["f2a-bitwise", "f2a-distinct-comparisons", "f2a-like", "f2a-like-invalid-escape", "f2a-glob", "f2a-keywords", "f2a-keyword-shadowing", "f2a-case", "f2a-cast", "f2a-json-operators", "f2a-json-malformed", "f2a-regexp", "f2a-match-table", "f2a-match-column", "f2a-not-match-fts", "f2a-match-invalid-context"],
   "negativeControl": "Tests/SQLTests/EmitterTests.swift:f2aBitwiseOperatorsRequireExplicitProfileAndPreserveBindings",
   "distinctNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aDistinctComparisonsRequireProfileAndPreserveOccurrences",
   "likeNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aLikePreservesPatternEscapeAndBindingOrder",
@@ -57,6 +62,7 @@
   "castNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aCastUsesClosedTypesAndPreservesBindings",
   "jsonNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aJSONOperatorsRequireProfileAndPreserveBindings",
   "regexpNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aRegexpRequiresProfileAndPreservesBindings",
+  "matchNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aMatchRequiresProfileAndPreservesBindings",
   "specification": "Specification/Swift-SQL-F2A.html",
   "source": "https://www.sqlite.org/lang_expr.html",
   "sourceAccessDate": "2026-12-16",

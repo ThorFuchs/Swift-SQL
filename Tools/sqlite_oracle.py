@@ -34,6 +34,16 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-match-table": ("SELECT body FROM docs_fts WHERE docs_fts MATCH ?", ["apple"], [("red apple",)]),
+        "f2a-match-column": ("SELECT body FROM docs_fts WHERE body MATCH ?", ["apple"], [("red apple",)]),
+        "f2a-not-match-fts": (
+            "SELECT body FROM docs_fts WHERE docs_fts NOT MATCH ?", ["apple"],
+            {"error": "unable to use function MATCH in the requested context"},
+        ),
+        "f2a-match-invalid-context": (
+            "SELECT ? MATCH ?", ["abc", "abc"],
+            {"error": "unable to use function MATCH in the requested context"},
+        ),
         "f2a-regexp": (
             "SELECT ? REGEXP ?, ? NOT REGEXP ?, NULL REGEXP ?",
             ["abc", "^a", "xyz", "^a", "^a"], [(1, 1, None)],
@@ -359,6 +369,16 @@ def main():
         else:
             raise RuntimeError("unknown quoted identifier was accepted; oracle is invalid")
         setup(connection)
+        report["fts5CompileOption"] = connection.execute("SELECT sqlite_compileoption_used('ENABLE_FTS5')").fetchone()[0]
+        try:
+            connection.execute("CREATE VIRTUAL TABLE docs_fts USING fts5(body)")
+            connection.executemany("INSERT INTO docs_fts(body) VALUES (?)", [("red apple",), ("blue pear",)])
+        except sqlite3.Error as error:
+            if "no such module: fts5" in str(error).lower():
+                report["fts5Capability"] = "HOLD: native FTS5 module unavailable"
+                raise RuntimeError("native FTS5 module unavailable") from error
+            raise
+        report["fts5Capability"] = "PASS: disposable FTS5 table created; MATCH cases require native execution"
 
         try:
             connection.execute("SELECT 'x' REGEXP 'x'").fetchall()
@@ -437,7 +457,7 @@ def main():
         exit_code = 0 if report["status"] == "PASS" else 1
         connection.close()
     except Exception as error:
-        report["status"] = "FAIL"
+        report["status"] = "HOLD" if str(report.get("fts5Capability", "")).startswith("HOLD:") else "FAIL"
         report["error"] = f"{type(error).__name__}: {error}"
         if isinstance(error, subprocess.CalledProcessError) and error.stderr:
             report["producerError"] = error.stderr.decode() if isinstance(error.stderr, bytes) else error.stderr

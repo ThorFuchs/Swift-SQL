@@ -44,6 +44,8 @@ public enum SQLiteFeature: String, Sendable {
     case scalarFunctions
     /// REGEXP and NOT REGEXP syntax; the runtime must provide a matching function.
     case regexpOperators
+    /// MATCH and NOT MATCH syntax; native provider and contextual legality are separate.
+    case matchOperators
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -81,6 +83,7 @@ public struct SQLiteProfile: Sendable {
         case .jsonOperators: f2aEnabled
         case .scalarFunctions: f2aEnabled
         case .regexpOperators: f2aEnabled
+        case .matchOperators: f2aEnabled
         }
     }
 }

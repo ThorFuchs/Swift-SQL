@@ -143,6 +143,16 @@ extension SQLExpressible {
         .binary(sqlExpression, .notRegexp, pattern.sqlExpression)
     }
 
+    /// Forms SQLite MATCH syntax; the native provider defines query semantics.
+    public func matches(_ query: some SQLExpressible) -> Expression {
+        .binary(sqlExpression, .match, query.sqlExpression)
+    }
+
+    /// Forms SQLite NOT MATCH syntax; native providers may reject the context.
+    public func notMatches(_ query: some SQLExpressible) -> Expression {
+        .binary(sqlExpression, .notMatch, query.sqlExpression)
+    }
+
     /// Forms unary SQL NOT.
     public func not() -> Expression { .unary(.not, sqlExpression) }
     /// Forms unary SQL minus.

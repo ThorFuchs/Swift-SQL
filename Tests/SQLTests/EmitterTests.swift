@@ -2,6 +2,24 @@ import SQL
 import Testing
 
 @Test
+func f2aMatchRequiresProfileAndPreservesBindings() throws {
+    let table = Expression.column(QualifiedName("docs_fts"))
+    let query = Select {
+        table.matches(Bind(.text("apple")))
+        table.notMatches(Bind(.text("pear")))
+    }
+    #expect(throws: SQLError.unsupportedFeature(.matchOperators)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.matchOperators)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let output = try query.emit(profile: .f2a)
+    #expect(output.sql == "SELECT (\"docs_fts\" MATCH ?1), (\"docs_fts\" NOT MATCH ?2)")
+    #expect(output.bindings == [.text("apple"), .text("pear")])
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2a, limits: SQLLimits(depth: 1)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2a, limits: SQLLimits(bindings: 1)) }
+}
+
+@Test
 func f2aRegexpRequiresProfileAndPreservesBindings() throws {
     let query = Select {
         Bind(.text("abc")).regexp(Bind(.text("^a")))
