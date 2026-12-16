@@ -47,6 +47,12 @@ private struct Fixture: Encodable {
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
+    init(_ id: String, _ query: ValuesQuery, profile: SQLiteProfile = .f2b) throws {
+        self.id = id
+        let output = try query.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
 }
 
 private struct Document: Encodable {
@@ -112,6 +118,11 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-values", ValuesQuery([
+            [.bind(.integer(1)), .bind(.text("x"))],
+            [.bind(.integer(2)), .bind(.text("y"))],
+        ])),
+        Fixture("f2b-values-null", ValuesQuery([[null], [integer(1)]])),
         Fixture("f2b-compound-order-limit", CompoundSelect(Select([item(.bind(.integer(1)))]))
             .appending(.unionAll, Select([item(.bind(.integer(2)))]))
             .orderBy([OrderingTerm(.ordinal(1), direction: .descending)])

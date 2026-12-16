@@ -49,7 +49,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A expressions and F2B index, join, subquery, derived-source and top-level compound forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A expressions and F2B index, join, subquery, derived-source, top-level compound and VALUES forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -138,10 +138,15 @@ def main():
                 or declared_compounds != expected_compounds or compound["rule"] != "F2B-Q08"
                 or compound["orderingRule"] != "F2B-Q09"):
             raise RuntimeError("F2B compound ledger differs from its declared vocabulary")
+        values = f2b["valuesQuery"]
+        if (values["feature"] != "valuesQuery" or values["rule"] != "F2B-Q10"
+                or values["nativeCases"] != ["f2b-values", "f2b-values-null"]):
+            raise RuntimeError("F2B VALUES ledger differs from its admitted scope")
         report["f2bFeatures"] = {"tableIndexForms": f2b["tableIndex"]["forms"], "extendedJoinForms": expected_joins,
                                  "expressionSubqueries": subqueries["forms"],
                                  "derivedSources": derived["forms"],
                                  "compoundOperators": expected_compounds,
+                                 "valuesShape": values["shape"],
                                  "scope": f2b["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]

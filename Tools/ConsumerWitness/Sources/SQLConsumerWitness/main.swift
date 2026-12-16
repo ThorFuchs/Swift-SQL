@@ -216,6 +216,9 @@ let compoundLimit = try CompoundSelect(Select { Bind(.integer(1)) })
     .limit(.bind(.integer(1))).emit(profile: .f2b)
 precondition(compoundLimit.sql == "SELECT ?1 UNION ALL SELECT ?2 ORDER BY 1 DESC LIMIT ?3")
 precondition(compoundLimit.bindings == [.integer(1), .integer(2), .integer(1)])
+let valuesQueryResult = try ValuesQuery([[.bind(.integer(1))], [.bind(.integer(2))]]).emit(profile: .f2b)
+precondition(valuesQueryResult.sql == "VALUES (?1), (?2)")
+precondition(valuesQueryResult.bindings == [.integer(1), .integer(2)])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

@@ -4,6 +4,18 @@ import SQLSQLiteAdapter
 import Testing
 
 @Test
+func f2bValuesExecuteThroughAdapter() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        let query = SQLiteQuery(try ValuesQuery([[.bind(.integer(1)), .bind(.text("x"))],
+                                                [.bind(.integer(2)), .bind(.text("y"))]]).emit(profile: .f2b))
+        let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+        #expect(rows.map(\.values) == [[.integer(1), .text([120])], [.integer(2), .text([121])]])
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
 func f2bCompoundSelectExecutesThroughAdapter() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {

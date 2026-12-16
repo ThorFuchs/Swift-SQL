@@ -140,6 +140,21 @@ precondition(result.sql == "SELECT ((?1, ?2) IN (SELECT ?3, ?4))")
 precondition(result.bindings == [.integer(1), .integer(2), .integer(1), .integer(2)])
 ```
 
+## VALUES statements
+
+``ValuesQuery`` represents a top-level VALUES statement with one or more
+equally sized nonempty rows. It preserves expression order and bindings;
+SQLite determines result storage classes and configured native limits.
+
+```swift
+import SQL
+
+let result = try ValuesQuery([[.bind(.integer(1)), .bind(.text("x"))],
+                              [.bind(.integer(2)), .bind(.text("y"))]]).emit(profile: .f2b)
+precondition(result.sql == "VALUES (?1, ?2), (?3, ?4)")
+precondition(result.bindings == [.integer(1), .text("x"), .integer(2), .text("y")])
+```
+
 ## Compound SELECT
 
 ``CompoundSelect`` constructs a top-level sequence with explicit UNION,

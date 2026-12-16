@@ -1178,17 +1178,23 @@
       "form": "VALUES (…), (…)",
       "originalStage": "F2",
       "workPackage": "F2B",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2B admits bounded top-level VALUES with nonempty equal-width rows; SQLite determines native evaluation and configured limits.",
+      "admittedSubforms": [
+        "Top-level single and multi-row VALUES of structured expressions with equal-width validation"
+      ],
       "remainingSubforms": [
-        "Single and multi-row VALUES with explicit row shape and arity"
+        "VALUES as FROM/JOIN or compound term and additional native limits/affinity cases"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Select.swift",
         "Sources/SQL/Syntax/Expression.swift",
-        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q10",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bValuesRowsPreserveOrderWidthAndBudgets",
+        "Tools/sqlite_oracle.py:f2b-values,f2b-values-null"
       ]
     },
     {

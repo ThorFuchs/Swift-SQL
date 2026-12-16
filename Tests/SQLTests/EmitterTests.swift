@@ -2,6 +2,32 @@ import SQL
 import Testing
 
 @Test
+func f2bValuesRowsPreserveOrderWidthAndBudgets() throws {
+    let query = ValuesQuery([[.bind(.integer(1)), .bind(.text("x"))], [.bind(.integer(2)), .bind(.text("y"))]])
+    #expect(throws: SQLError.unsupportedFeature(.valuesQuery)) { try query.emit(profile: .f2a) }
+    let output = try query.emit(profile: .f2b, limits: SQLLimits(nodes: 7, clauseItems: 2))
+    #expect(output.sql == "VALUES (?1, ?2), (?3, ?4)")
+    #expect(output.bindings == [.integer(1), .text("x"), .integer(2), .text("y")])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2b, limits: SQLLimits(nodes: 6)) }
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try query.emit(profile: .f2b, limits: SQLLimits(clauseItems: 1)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2b, limits: SQLLimits(bindings: 3)) }
+    #expect(throws: SQLError.emptyValues) { try ValuesQuery([]).emit(profile: .f2b) }
+    #expect(throws: SQLError.emptyValues) { try ValuesQuery([[]]).emit(profile: .f2b) }
+    #expect(throws: SQLError.mismatchedValuesWidth) {
+        try ValuesQuery([[.literal(.integer(1))], [.literal(.integer(1)), .literal(.integer(2))]]).emit(profile: .f2b)
+    }
+    let invalid = Expression.column(QualifiedName([]))
+    #expect(throws: SQLError.invalidQualification(.column, components: 0)) {
+        try ValuesQuery([[invalid], [.literal(.integer(1))]]).emit(profile: .f2b)
+    }
+    let heavy = Expression.literal(.integer(1))
+    let wide = Array(repeating: heavy, count: 4_096)
+    #expect(throws: SQLError.limitExceeded(.nodes)) {
+        try ValuesQuery(Array(repeating: wide, count: 25)).emit(profile: .f2b)
+    }
+}
+
+@Test
 func f2bCompoundOrderingAndLimitApplyToWholeStatement() throws {
     let query = CompoundSelect(Select { Bind(.integer(1)) }).appending(.unionAll, Select { Bind(.integer(2)) })
         .orderBy([OrderingTerm(.ordinal(1), direction: .descending)])
