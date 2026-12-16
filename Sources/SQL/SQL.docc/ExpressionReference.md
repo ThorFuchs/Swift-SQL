@@ -162,6 +162,19 @@ The variadic `char`, `format`, `concat`, and `concat_ws` forms have separate
 minimum argument counts. SQLite determines formatting, NULL handling and its
 own runtime argument limits.
 
+F2A also admits `round`, `sign`, `iif`, and `if` with checked argument counts.
+`iif` and `if` are SQL function calls evaluated by SQLite; they do not execute
+Swift branching during query construction.
+
+```swift
+import SQL
+
+let expression = Expression.call(.iif, [.bind(.integer(1)), .bind(.text("yes")), .bind(.text("no"))])
+let result = try Select { expression }.emit(profile: .f2a)
+precondition(result.sql == "SELECT iif(?1, ?2, ?3)")
+precondition(result.bindings == [.integer(1), .text("yes"), .text("no")])
+```
+
 ```swift
 import SQL
 

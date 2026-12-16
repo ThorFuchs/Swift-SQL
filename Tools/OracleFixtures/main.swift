@@ -106,6 +106,14 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-numeric-conditional", Select([
+            item(.call(.round, [.bind(.real(2.345)), integer(2)])),
+            item(.call(.sign, [integer(-5)])),
+            item(.call(.sign, [.literal(.text("not-a-number"))])),
+            item(.call(.iif, [integer(0), .literal(.text("first")), integer(1), .bind(.text("second")), .literal(.text("fallback"))])),
+            item(.call(.ifFunction, [integer(0), .literal(.text("unused"))])),
+            item(.call(.iif, [integer(1), integer(7), .call(.absolute, [.literal(.integer(Int64.min))])])),
+        ]), profile: .f2a),
         Fixture("f2a-variadic-text", Select([
             item(.call(.character, [integer(65), integer(128_512)])),
             item(.call(.character, [])),

@@ -590,7 +590,8 @@
         "Closed F1 built-in calls with checked arity, one-argument DISTINCT where admitted and count(*)",
         "F2A ifnull, substr and octet_length with explicit checked arities and profile admission",
         "F2A instr, replace, trim variants, unicode, unhex and quote with explicit checked arities and profile admission",
-        "F2A char, format, concat and concat_ws with checked variadic minimum arities and profile admission"
+        "F2A char, format, concat and concat_ws with checked variadic minimum arities and profile admission",
+        "F2A round, sign and iif/if with explicit checked arities and profile admission"
       ],
       "remainingSubforms": [
         "Arbitrary and registered functions, other star/DISTINCT/ORDER/FILTER forms and complete signature metadata are not admitted"
@@ -615,7 +616,12 @@
         "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
         "Specification/Swift-SQL-F2A.html#F2A-E11",
         "Specification/F2A-FUNCTIONS.json",
-        "Tools/sqlite_oracle.py:f2a-variadic-text"
+        "Tools/sqlite_oracle.py:f2a-variadic-text",
+        "Specification/Swift-SQL-F2A.html#F2A-E12",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-numeric-conditional",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
       ]
     },
     {
@@ -1843,10 +1849,11 @@
       "note": "F1 partial: abs, min/max, coalesce, nullif, typeof.",
       "admittedSubforms": [
         "abs, coalesce, nullif, typeof and one-or-more argument min/max",
-        "F2A ifnull with two arguments"
+        "F2A ifnull with two arguments",
+        "F2A round with one or two arguments, sign with one, and iif/if with at least two"
       ],
       "remainingSubforms": [
-        "round, iif/if, sign, likelihood and other signatures are absent; errors, NULL and numeric edge cases need additional evidence"
+        "likelihood, likely and unlikely require checked constant-role design; further numeric, NULL, evaluation and earlier-version cases require qualification"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
@@ -1859,6 +1866,11 @@
         "Specification/Swift-SQL-F2A.html#F2A-E09",
         "Specification/F2A-FUNCTIONS.json",
         "Tools/sqlite_oracle.py:f2a-scalar-functions",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E12",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-numeric-conditional",
         "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
         "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
       ]

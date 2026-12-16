@@ -33,6 +33,11 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-numeric-conditional": (
+            "SELECT round(?,2), sign(-5), sign('not-a-number'), iif(0,'first',1,?,'fallback'), "
+            "if(0,'unused'), iif(1,7,abs(-9223372036854775808))",
+            [2.345, "second"], [(2.35, -1, None, "second", None, 7)],
+        ),
         "f2a-variadic-text": (
             "SELECT char(65,128512), char(), format('%s-%d',?,7), format(), "
             "concat('a',NULL,'b'), concat_ws('-', 'a',NULL,'b')",

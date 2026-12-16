@@ -123,6 +123,14 @@ public enum SQLFunction: Sendable, Equatable {
     case concat
     /// SQLite concat_ws with at least two arguments; admitted by the F2A profile.
     case concatWS
+    /// SQLite round with one or two arguments; admitted by the F2A profile.
+    case round
+    /// SQLite sign with one argument; admitted by the F2A profile.
+    case sign
+    /// SQLite iif with at least two arguments; admitted by the F2A profile.
+    case iif
+    /// SQLite if with at least two arguments; admitted by the F2A profile.
+    case ifFunction
 
     /// The exact lowercase SQL spelling admitted by F1.
     public var sqlName: String {
@@ -156,6 +164,10 @@ public enum SQLFunction: Sendable, Equatable {
         case .format: "format"
         case .concat: "concat"
         case .concatWS: "concat_ws"
+        case .round: "round"
+        case .sign: "sign"
+        case .iif: "iif"
+        case .ifFunction: "if"
         }
     }
 
@@ -170,6 +182,8 @@ public enum SQLFunction: Sendable, Equatable {
         case .character, .format: true
         case .concat: count >= 1
         case .concatWS: count >= 2
+        case .round: count == 1 || count == 2
+        case .iif, .ifFunction: count >= 2
         default: count == 1
         }
     }
@@ -185,7 +199,7 @@ public enum SQLFunction: Sendable, Equatable {
         switch self {
         case .ifNull, .substring, .octetLength, .instr, .replace, .trim,
              .leftTrim, .rightTrim, .unicode, .unhex, .quote,
-             .character, .format, .concat, .concatWS: true
+             .character, .format, .concat, .concatWS, .round, .sign, .iif, .ifFunction: true
         default: false
         }
     }

@@ -22,6 +22,10 @@
     {"case":"character", "sql":"char", "min":0, "max":null, "distinct":false},
     {"case":"format", "sql":"format", "min":0, "max":null, "distinct":false},
     {"case":"concat", "sql":"concat", "min":1, "max":null, "distinct":false},
-    {"case":"concatWS", "sql":"concat_ws", "min":2, "max":null, "distinct":false}
+    {"case":"concatWS", "sql":"concat_ws", "min":2, "max":null, "distinct":false},
+    {"case":"round", "sql":"round", "min":1, "max":2, "distinct":false},
+    {"case":"sign", "sql":"sign", "min":1, "max":1, "distinct":false},
+    {"case":"iif", "sql":"iif", "min":2, "max":null, "distinct":false},
+    {"case":"ifFunction", "sql":"if", "min":2, "max":null, "distinct":false}
   ]
 }

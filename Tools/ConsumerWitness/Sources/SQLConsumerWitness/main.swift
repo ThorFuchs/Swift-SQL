@@ -102,6 +102,9 @@ precondition(unhex.bindings == [.text("4142")])
 let concat = try Select { Expression.call(.concat, [.bind(.text("a")), .literal(.null), .bind(.text("b"))]) }.emit(profile: .f2a)
 precondition(concat.sql == "SELECT concat(?1, NULL, ?2)")
 precondition(concat.bindings == [.text("a"), .text("b")])
+let conditional = try Select { Expression.call(.iif, [.bind(.integer(1)), .bind(.text("yes")), .bind(.text("no"))]) }.emit(profile: .f2a)
+precondition(conditional.sql == "SELECT iif(?1, ?2, ?3)")
+precondition(conditional.bindings == [.integer(1), .text("yes"), .text("no")])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {
