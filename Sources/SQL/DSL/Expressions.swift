@@ -123,6 +123,16 @@ extension SQLExpressible {
         .binary(sqlExpression, .shiftRight, other.sqlExpression)
     }
 
+    /// Forms SQLite's JSON-text extraction operator; runtime JSON support is separate.
+    public func jsonText(at path: some SQLExpressible) -> Expression {
+        .binary(sqlExpression, .jsonText, path.sqlExpression)
+    }
+
+    /// Forms SQLite's SQL-value JSON extraction operator; runtime JSON support is separate.
+    public func jsonValue(at path: some SQLExpressible) -> Expression {
+        .binary(sqlExpression, .jsonValue, path.sqlExpression)
+    }
+
     /// Forms unary SQL NOT.
     public func not() -> Expression { .unary(.not, sqlExpression) }
     /// Forms unary SQL minus.

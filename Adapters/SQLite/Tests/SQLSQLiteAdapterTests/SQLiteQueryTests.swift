@@ -15,11 +15,12 @@ func f2aExpressionsExecuteThroughThePinnedAdapter() async throws {
             Expression.keyword(.trueLiteral)
             Expression.caseExpression(arms: [CaseArm(Bind(.integer(1)), then: Bind(.integer(7)))])
             Bind(.text("12.9")).cast(as: .integer)
+            Bind(.text("{\"a\":1}")).jsonValue(at: Bind(.text("a")))
         }.emit(profile: .f2a))
         let rows = try await db.read { transaction throws(SQLiteError) in
             try query.query(in: transaction)
         }
-        #expect(rows.map(\.values) == [[.integer(2), .integer(1), .integer(1), .integer(1), .integer(1), .integer(7), .integer(12)]])
+        #expect(rows.map(\.values) == [[.integer(2), .integer(1), .integer(1), .integer(1), .integer(1), .integer(7), .integer(12), .integer(1)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

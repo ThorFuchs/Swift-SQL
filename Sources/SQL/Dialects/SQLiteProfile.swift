@@ -38,6 +38,8 @@ public enum SQLiteFeature: String, Sendable {
     case caseExpression
     /// CAST with a closed F2A type-name vocabulary.
     case castExpression
+    /// SQLite JSON extraction operators; actual JSON capability is a runtime question.
+    case jsonOperators
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -72,6 +74,7 @@ public struct SQLiteProfile: Sendable {
         case .keywordExpressions: f2aEnabled
         case .caseExpression: f2aEnabled
         case .castExpression: f2aEnabled
+        case .jsonOperators: f2aEnabled
         }
     }
 }

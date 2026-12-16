@@ -106,6 +106,16 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-json-malformed", Select([
+            item(.binary(.bind(.text("{")), .jsonValue, .bind(.text("a")))),
+        ]), profile: .f2a),
+        Fixture("f2a-json-operators", Select([
+            item(.binary(.bind(.text("{\"a\":\"x\",\"n\":null}")), .jsonText, .bind(.text("a")))),
+            item(.binary(.bind(.text("{\"a\":\"x\",\"n\":null}")), .jsonValue, .bind(.text("a")))),
+            item(.binary(.bind(.text("{\"a\":\"x\",\"n\":null}")), .jsonValue, .bind(.text("n")))),
+            item(.binary(.bind(.text("{\"a\":\"x\",\"n\":null}")), .jsonText, .bind(.text("missing")))),
+            item(.binary(.bind(.text("{\"a\":\"x\",\"n\":null}")), .jsonText, .bind(.text("n")))),
+        ]), profile: .f2a),
         Fixture("f2a-cast", Select([
             item(.cast(.bind(.text("12.9")), as: .integer)),
             item(.cast(.bind(.text("7")), as: .real)),

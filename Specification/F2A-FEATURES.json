@@ -1,6 +1,6 @@
 {
   "format": "swift-sql-f2a-feature-ledger-v1",
-  "scope": "Only explicitly admitted F2A bitwise, distinct-comparison, LIKE, GLOB, keyword, CASE and CAST forms; no complete F2A claim",
+  "scope": "Only explicitly admitted F2A bitwise, distinct-comparison, LIKE, GLOB, keyword, CASE, CAST and JSON operator forms; no complete F2A claim",
   "profile": "SQLiteProfile.f2a",
   "sqliteProfileVersion": "3.54.1",
   "feature": "binaryBitwise",
@@ -37,7 +37,12 @@
     {"case":"blob", "sql":"BLOB"},
     {"case":"numeric", "sql":"NUMERIC"}
   ],
-  "nativeCases": ["f2a-bitwise", "f2a-distinct-comparisons", "f2a-like", "f2a-like-invalid-escape", "f2a-glob", "f2a-keywords", "f2a-keyword-shadowing", "f2a-case", "f2a-cast"],
+  "jsonFeature": "jsonOperators",
+  "jsonOperators": [
+    {"case":"jsonText", "sql":"->"},
+    {"case":"jsonValue", "sql":"->>"}
+  ],
+  "nativeCases": ["f2a-bitwise", "f2a-distinct-comparisons", "f2a-like", "f2a-like-invalid-escape", "f2a-glob", "f2a-keywords", "f2a-keyword-shadowing", "f2a-case", "f2a-cast", "f2a-json-operators", "f2a-json-malformed"],
   "negativeControl": "Tests/SQLTests/EmitterTests.swift:f2aBitwiseOperatorsRequireExplicitProfileAndPreserveBindings",
   "distinctNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aDistinctComparisonsRequireProfileAndPreserveOccurrences",
   "likeNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aLikePreservesPatternEscapeAndBindingOrder",
@@ -45,6 +50,7 @@
   "keywordNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aKeywordsRequireExplicitProfileAndPreserveSpelling",
   "caseNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aCasePreservesArmsAndBindingOrder",
   "castNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aCastUsesClosedTypesAndPreservesBindings",
+  "jsonNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aJSONOperatorsRequireProfileAndPreserveBindings",
   "specification": "Specification/Swift-SQL-F2A.html",
   "source": "https://www.sqlite.org/lang_expr.html",
   "sourceAccessDate": "2026-12-16",

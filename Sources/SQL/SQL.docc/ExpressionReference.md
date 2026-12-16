@@ -120,6 +120,19 @@ precondition(result.sql == "SELECT CAST(?1 AS INTEGER)")
 precondition(result.bindings == [.text("12.9")])
 ```
 
+SQLite's JSON extraction operators are distinct: `->` produces JSON text or
+NULL, while `->>` produces an SQL value or NULL. The syntax profile does not
+prove that a connection has JSON support, and the library does not implicitly
+wrap values or reinterpret BLOBs as JSONB.
+
+```swift
+import SQL
+
+let result = try Select { Bind(.text("{\"a\":1}")).jsonValue(at: Bind(.text("a"))) }.emit(profile: .f2a)
+precondition(result.sql == "SELECT (?1 ->> ?2)")
+precondition(result.bindings == [.text("{\"a\":1}"), .text("a")])
+```
+
 ## Functions
 
 Construct a call through `Expression.call`. F1 admits this closed vocabulary:

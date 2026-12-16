@@ -134,6 +134,8 @@ struct SQLiteEmitter {
                 guard profile.admits(.binaryBitwise) else { throw .unsupportedFeature(.binaryBitwise) }
             case .isDistinctFrom, .isNotDistinctFrom:
                 guard profile.admits(.distinctComparison) else { throw .unsupportedFeature(.distinctComparison) }
+            case .jsonText, .jsonValue:
+                guard profile.admits(.jsonOperators) else { throw .unsupportedFeature(.jsonOperators) }
             default: break
             }
             try write("("); try expression(lhs, depth: depth + 1)

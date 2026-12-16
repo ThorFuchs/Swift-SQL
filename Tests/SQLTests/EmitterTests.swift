@@ -2,6 +2,28 @@ import SQL
 import Testing
 
 @Test
+func f2aJSONOperatorsRequireProfileAndPreserveBindings() throws {
+    let document = Bind(.text("{\"a\":\"x\"}"))
+    let query = Select {
+        document.jsonText(at: Bind(.text("a")))
+        document.jsonValue(at: Bind(.text("a")))
+    }
+    #expect(throws: SQLError.unsupportedFeature(.jsonOperators)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.jsonOperators)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let output = try query.emit(profile: .f2a)
+    #expect(output.sql == "SELECT (?1 -> ?2), (?3 ->> ?4)")
+    #expect(output.bindings == [.text("{\"a\":\"x\"}"), .text("a"), .text("{\"a\":\"x\"}"), .text("a")])
+    #expect(throws: SQLError.limitExceeded(.depth)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(depth: 1))
+    }
+    #expect(throws: SQLError.limitExceeded(.bindings)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(bindings: 3))
+    }
+}
+
+@Test
 func f2aCastUsesClosedTypesAndPreservesBindings() throws {
     let query = Select {
         Bind(.text("12.9")).cast(as: .integer)

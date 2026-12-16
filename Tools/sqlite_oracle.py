@@ -33,6 +33,16 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-json-malformed": (
+            "SELECT ? ->> ?", ["{", "a"], {"error": "malformed JSON"},
+        ),
+        "f2a-json-operators": (
+            "SELECT ? -> ?, ? ->> ?, ? ->> ?, ? -> ?, ? -> ?",
+            ['{"a":"x","n":null}', "a", '{"a":"x","n":null}', "a",
+             '{"a":"x","n":null}', "n", '{"a":"x","n":null}', "missing",
+             '{"a":"x","n":null}', "n"],
+            [('"x"', "x", None, None, "null")],
+        ),
         "f2a-cast": (
             "SELECT CAST(? AS INTEGER), CAST(? AS REAL), typeof(CAST(1 AS TEXT)), "
             "hex(CAST('abc' AS BLOB)), CAST('123' AS NUMERIC), CAST(NULL AS INTEGER), CAST('abc' AS INTEGER)",

@@ -82,6 +82,13 @@ do {
     _ = try Select { Bind(.text("1")).cast(as: .integer) }.emit()
     fatalError("Expected F1 CAST rejection")
 } catch SQLError.unsupportedFeature(.castExpression) {}
+let json = try Select { Bind(.text("{\"a\":1}")).jsonValue(at: Bind(.text("a"))) }.emit(profile: .f2a)
+precondition(json.sql == "SELECT (?1 ->> ?2)")
+precondition(json.bindings == [.text("{\"a\":1}"), .text("a")])
+do {
+    _ = try Select { Bind(.text("{}")).jsonText(at: Bind(.text("a"))) }.emit()
+    fatalError("Expected F1 JSON-operator rejection")
+} catch SQLError.unsupportedFeature(.jsonOperators) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

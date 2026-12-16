@@ -32,6 +32,10 @@ public enum BinaryOperator: String, Sendable {
     case shiftLeft = "<<"
     /// SQL right shift; admitted by the F2A profile.
     case shiftRight = ">>"
+    /// SQLite JSON extraction producing JSON text or NULL; admitted by F2A.
+    case jsonText = "->"
+    /// SQLite JSON extraction producing an SQL scalar or NULL; admitted by F2A.
+    case jsonValue = "->>"
     /// SQL equality.
     case equal = "="
     /// SQL inequality.

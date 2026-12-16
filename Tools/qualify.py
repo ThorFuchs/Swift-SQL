@@ -148,6 +148,13 @@ def main():
         if (len(cast_types) != len(cast_expected) or cast_expected != cast_cases
                 or features["castFeature"] != "castExpression"):
             raise RuntimeError("F2A CAST type ledger differs from its declared vocabulary")
+        json_operators = features["jsonOperators"]
+        json_expected = {"jsonText": "->", "jsonValue": "->>"}
+        json_actual = {item["case"]: item["sql"] for item in json_operators}
+        if (len(json_operators) != len(json_actual) or json_actual != json_expected
+                or any(declarations.get(name) != spelling for name, spelling in json_actual.items())
+                or features["jsonFeature"] != "jsonOperators"):
+            raise RuntimeError("F2A JSON operator ledger differs from its declared vocabulary")
         report["f2aFeatures"] = {"registeredOperators": len(operators) + len(comparison), "scope": features["scope"]}
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])
