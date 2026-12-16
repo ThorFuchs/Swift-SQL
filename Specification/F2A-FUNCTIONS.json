@@ -1,0 +1,15 @@
+{
+  "format": "swift-sql-f2a-function-signatures-v1",
+  "scope": "Only explicitly admitted F2A scalar functions; runtime availability and complete function coverage remain separate",
+  "profile": "SQLiteProfile.f2a",
+  "feature": "scalarFunctions",
+  "sqliteProfileVersion": "3.54.1",
+  "source": "https://www.sqlite.org/lang_corefunc.html",
+  "sourceSHA256": "e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509",
+  "sourceAccessDate": "2026-12-16",
+  "functions": [
+    {"case":"ifNull", "sql":"ifnull", "min":2, "max":2, "distinct":false},
+    {"case":"substring", "sql":"substr", "min":2, "max":3, "distinct":false},
+    {"case":"octetLength", "sql":"octet_length", "min":1, "max":1, "distinct":false}
+  ]
+}

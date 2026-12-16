@@ -149,6 +149,19 @@ DISTINCT is admitted only for count, sum, total, avg, min and max with exactly
 one argument. COUNT(*) uses `Expression.countAll()`. The selected SQLite
 engine determines the return type and contextual legality.
 
+The explicit F2A profile additionally admits `ifnull` with two arguments,
+`substr` with two or three, and `octet_length` with one. Their availability
+and behavior depend on the actual SQLite runtime.
+
+```swift
+import SQL
+
+let expression = Expression.call(.substring, [.bind(.text("abcdef")), .literal(.integer(2)), .literal(.integer(3))])
+let result = try Select { expression }.emit(profile: .f2a)
+precondition(result.sql == "SELECT substr(?1, 2, 3)")
+precondition(result.bindings == [.text("abcdef")])
+```
+
 ```swift
 import SQL
 

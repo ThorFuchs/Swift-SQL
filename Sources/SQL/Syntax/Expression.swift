@@ -62,8 +62,8 @@ public enum BinaryOperator: String, Sendable {
     case or = "OR"
 }
 
-/// F1's explicitly admitted function vocabulary. Extensions will have their own
-/// checked signatures; arbitrary serializer callbacks are not an escape hatch.
+/// Closed built-in function vocabulary, with explicit admission for F2A additions.
+/// Arbitrary serializer callbacks are not an escape hatch.
 public enum SQLFunction: Sendable, Equatable {
     /// count with one expression argument.
     case count
@@ -93,6 +93,12 @@ public enum SQLFunction: Sendable, Equatable {
     case typeOf
     /// hex with one expression argument.
     case hex
+    /// SQLite ifnull with two arguments; admitted by the F2A profile.
+    case ifNull
+    /// SQLite substr with two or three arguments; admitted by the F2A profile.
+    case substring
+    /// SQLite octet_length with one argument; admitted by the F2A profile.
+    case octetLength
 
     /// The exact lowercase SQL spelling admitted by F1.
     public var sqlName: String {
@@ -111,6 +117,9 @@ public enum SQLFunction: Sendable, Equatable {
         case .nullIf: "nullif"
         case .typeOf: "typeof"
         case .hex: "hex"
+        case .ifNull: "ifnull"
+        case .substring: "substr"
+        case .octetLength: "octet_length"
         }
     }
 
@@ -118,7 +127,8 @@ public enum SQLFunction: Sendable, Equatable {
         switch self {
         case .minimum, .maximum: count >= 1
         case .coalesce: count >= 2
-        case .nullIf: count == 2
+        case .nullIf, .ifNull: count == 2
+        case .substring: count == 2 || count == 3
         default: count == 1
         }
     }
@@ -126,6 +136,13 @@ public enum SQLFunction: Sendable, Equatable {
     var admitsDistinct: Bool {
         switch self {
         case .count, .sum, .total, .average, .minimum, .maximum: true
+        default: false
+        }
+    }
+
+    var requiresF2A: Bool {
+        switch self {
+        case .ifNull, .substring, .octetLength: true
         default: false
         }
     }

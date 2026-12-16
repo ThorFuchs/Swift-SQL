@@ -89,6 +89,13 @@ do {
     _ = try Select { Bind(.text("{}")).jsonText(at: Bind(.text("a"))) }.emit()
     fatalError("Expected F1 JSON-operator rejection")
 } catch SQLError.unsupportedFeature(.jsonOperators) {}
+let substring = try Select { Expression.call(.substring, [.bind(.text("abcdef")), .literal(.integer(2)), .literal(.integer(3))]) }.emit(profile: .f2a)
+precondition(substring.sql == "SELECT substr(?1, 2, 3)")
+precondition(substring.bindings == [.text("abcdef")])
+do {
+    _ = try Select { Expression.call(.ifNull, [.literal(.null), .literal(.integer(1))]) }.emit()
+    fatalError("Expected F1 F2A-function rejection")
+} catch SQLError.unsupportedFeature(.scalarFunctions) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

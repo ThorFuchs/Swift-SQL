@@ -28,7 +28,7 @@ COMPILER_STRICT = ["-swift-version", "6", "-strict-concurrency=complete", "-stri
 
 def source_hashes():
     paths = [ROOT / "Package.swift", ROOT / "Tests/CompileFail/manifest.json",
-             ROOT / "Specification/F1-FUNCTIONS.json", ROOT / "Specification/F2A-FEATURES.json",
+             ROOT / "Specification/F1-FUNCTIONS.json", ROOT / "Specification/F2A-FUNCTIONS.json", ROOT / "Specification/F2A-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2A.html"]
     for folder in ("Sources", "Tests", "Tools"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
@@ -92,6 +92,8 @@ def main():
         report["externalDependencies"] = 0
         signatures = json.loads((ROOT / "Specification/F1-FUNCTIONS.json").read_text())
         entries = signatures["functions"]
+        f2a_signatures = json.loads((ROOT / "Specification/F2A-FUNCTIONS.json").read_text())
+        f2a_entries = f2a_signatures["functions"]
         source = (ROOT / "Sources/SQL/Syntax/Expression.swift").read_text()
         function_enum = source.split("public enum SQLFunction:", 1)[1].split("/// The exact lowercase SQL spelling", 1)[0]
         case_lines = [line.strip() for line in function_enum.splitlines() if line.strip().startswith("case ")]
@@ -99,15 +101,18 @@ def main():
         if not case_lines or any(case is None for case in parsed_cases):
             raise RuntimeError("SQLFunction declaration changed; update the signature ledger validator")
         actual_cases = [case.group(1) for case in parsed_cases]
-        registered_cases = [entry["case"] for entry in entries]
+        registered_cases = [entry["case"] for entry in entries + f2a_entries]
         if not actual_cases or len(registered_cases) != len(set(registered_cases)) or set(registered_cases) != set(actual_cases):
-            raise RuntimeError("F1 signature ledger must register each SQLFunction case exactly once")
+            raise RuntimeError("Function ledgers must register each SQLFunction case exactly once")
+        if f2a_signatures["profile"] != "SQLiteProfile.f2a" or f2a_signatures["feature"] != "scalarFunctions":
+            raise RuntimeError("F2A function ledger has an unexpected profile or feature")
         report["f1FunctionSignatures"] = {"registered": len(entries), "scope": signatures["scope"]}
+        report["f2aFunctionSignatures"] = {"registered": len(f2a_entries), "scope": f2a_signatures["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         operators = features["operators"]
         expected_operators = {"bitwiseAnd": "&", "bitwiseOr": "|", "shiftLeft": "<<", "shiftRight": ">>"}
         actual_operators = {item["case"]: item["sql"] for item in operators}
-        binary_enum = source.split("public enum BinaryOperator:", 1)[1].split("/// F1's explicitly admitted function vocabulary", 1)[0]
+        binary_enum = source.split("public enum BinaryOperator:", 1)[1].split("public enum SQLFunction:", 1)[0]
         declarations = dict(re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', binary_enum, re.M))
         if (len(operators) != len(actual_operators) or actual_operators != expected_operators
                 or any(declarations.get(name) != spelling for name, spelling in actual_operators.items())

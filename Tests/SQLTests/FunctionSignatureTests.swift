@@ -19,6 +19,47 @@ private struct FunctionLedger: Decodable {
     let specialForms: [SpecialForm]
 }
 
+private struct F2AFunctionLedger: Decodable {
+    let functions: [FunctionLedger.Entry]
+}
+
+@Test
+func f2aFunctionSignaturesMatchRegisteredArityAndProfile() throws {
+    let functions: [String: SQLFunction] = [
+        "ifNull": .ifNull, "substring": .substring, "octetLength": .octetLength,
+    ]
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+    let data = try Data(contentsOf: root.appendingPathComponent("Specification/F2A-FUNCTIONS.json"))
+    let entries = try JSONDecoder().decode(F2AFunctionLedger.self, from: data).functions
+    #expect(Set(entries.map(\.case)) == Set(functions.keys))
+    #expect(entries.count == functions.count)
+    let one = SQL.Expression.literal(.integer(1))
+    for entry in entries {
+        guard let function = functions[entry.case], let maximum = entry.max,
+              entry.min >= 1, maximum >= entry.min, maximum < SyntaxLimits.maximumClauseItems else {
+            Issue.record("Invalid F2A function registration: \(entry.case)")
+            continue
+        }
+        #expect(!entry.distinct)
+        #expect(function.sqlName == entry.sql)
+        for count in Set([0, 1, 2, 3, 4, entry.min - 1, entry.min, maximum, maximum + 1]).sorted() {
+            let args = Array(repeating: one, count: count)
+            let valid = count >= entry.min && count <= maximum
+            let query = Select([.expression(.call(function, args), alias: nil)])
+            #expect(throws: SQLError.unsupportedFeature(.scalarFunctions)) { try query.emit() }
+            if valid {
+                let expected = Array(repeating: "1", count: count).joined(separator: ", ")
+                #expect(try query.emit(profile: .f2a).sql == "SELECT \(entry.sql)(\(expected))")
+                let distinct = Select([.expression(.call(function, args, distinct: true), alias: nil)])
+                #expect(throws: SQLError.invalidDistinctFunction(function)) { try distinct.emit(profile: .f2a) }
+            } else {
+                #expect(throws: SQLError.invalidFunctionArity(function)) { try query.emit(profile: .f2a) }
+            }
+        }
+    }
+}
+
 @Test
 func f1FunctionSignaturesMatchRegisteredArityAndDistinctBehavior() throws {
     let functions: [String: SQLFunction] = [

@@ -106,6 +106,13 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-scalar-functions", Select([
+            item(.call(.ifNull, [null, .bind(.text("fallback"))])),
+            item(.call(.substring, [.literal(.text("abcdef")), integer(2), integer(3)])),
+            item(.call(.substring, [.literal(.text("abcdef")), integer(-2)])),
+            item(.call(.octetLength, [.bind(.text("\u{E9}"))])),
+            item(.call(.octetLength, [null])),
+        ]), profile: .f2a),
         Fixture("f2a-json-malformed", Select([
             item(.binary(.bind(.text("{")), .jsonValue, .bind(.text("a")))),
         ]), profile: .f2a),

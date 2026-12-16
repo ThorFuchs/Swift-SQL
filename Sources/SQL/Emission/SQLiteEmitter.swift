@@ -186,6 +186,9 @@ struct SQLiteEmitter {
             try write("("); try expression(child, depth: depth + 1)
             try write(" COLLATE "); try identifier(collation); try write(")")
         case .function(let function, let arguments, let distinct):
+            if function.requiresF2A && !profile.admits(.scalarFunctions) {
+                throw .unsupportedFeature(.scalarFunctions)
+            }
             guard function.accepts(arguments.count) else { throw .invalidFunctionArity(function) }
             if distinct && (!function.admitsDistinct || arguments.count != 1) {
                 throw .invalidDistinctFunction(function)
