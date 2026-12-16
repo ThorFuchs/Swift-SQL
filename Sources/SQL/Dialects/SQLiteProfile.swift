@@ -20,10 +20,12 @@ public struct SQLiteVersion: Sendable, Equatable, Comparable {
     }
 }
 
-/// An explicitly version-gated syntax feature.
+/// A syntax feature admitted by an explicit profile and, where applicable, its version.
 public enum SQLiteFeature: String, Sendable {
     /// Explicit NULLS FIRST or NULLS LAST, admitted at SQLite 3.30.0 or later.
     case nullsOrdering
+    /// Binary bitwise and shift operators in the explicitly selected F2A profile.
+    case binaryBitwise
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -31,17 +33,27 @@ public enum SQLiteFeature: String, Sendable {
 public struct SQLiteProfile: Sendable {
     /// The version used for syntax checks.
     public let version: SQLiteVersion
+    private let f2aEnabled: Bool
 
     /// Creates a syntax profile without inspecting a runtime.
-    public init(version: SQLiteVersion) { self.version = version }
+    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false }
+
+    private init(version: SQLiteVersion, f2aEnabled: Bool) {
+        self.version = version
+        self.f2aEnabled = f2aEnabled
+    }
 
     /// The F1 syntax baseline, SQLite 3.54.1.
     public static let baseline = Self(version: SQLiteVersion(3, 54, 1))
 
-    /// Reports version-based syntax admission for the requested feature.
+    /// The experimental SQLite 3.54.1 F2A subset; no runtime capabilities are inferred.
+    public static let f2a = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true)
+
+    /// Reports syntax admission for the requested feature; this is not runtime detection.
     public func admits(_ feature: SQLiteFeature) -> Bool {
         switch feature {
         case .nullsOrdering: version >= SQLiteVersion(3, 30, 0)
+        case .binaryBitwise: f2aEnabled
         }
     }
 }

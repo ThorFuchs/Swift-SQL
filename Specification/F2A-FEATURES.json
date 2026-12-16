@@ -1,0 +1,20 @@
+{
+  "format": "swift-sql-f2a-feature-ledger-v1",
+  "scope": "Only explicitly admitted F2A binary bitwise forms; no complete F2A claim",
+  "profile": "SQLiteProfile.f2a",
+  "sqliteProfileVersion": "3.54.1",
+  "feature": "binaryBitwise",
+  "operators": [
+    {"case":"bitwiseAnd", "sql":"&"},
+    {"case":"bitwiseOr", "sql":"|"},
+    {"case":"shiftLeft", "sql":"<<"},
+    {"case":"shiftRight", "sql":">>"}
+  ],
+  "nativeCases": ["f2a-bitwise"],
+  "negativeControl": "Tests/SQLTests/EmitterTests.swift:f2aBitwiseOperatorsRequireExplicitProfileAndPreserveBindings",
+  "specification": "Specification/Swift-SQL-F2A.html",
+  "source": "https://www.sqlite.org/lang_expr.html",
+  "sourceAccessDate": "2026-12-16",
+  "sourceSHA256": "a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4",
+  "limitations": "Native runtime capability and all other F2A grammar remain separate; no claim about earliest SQLite version."
+}

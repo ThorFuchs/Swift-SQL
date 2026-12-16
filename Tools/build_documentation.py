@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "Sources/SQL/SQL.docc"
 SPEC = ROOT / "Specification/Swift-SQL-F1.html"
+SPECS = sorted(SPEC.parent.glob("Swift-SQL-*.html"))
 SPEC_ASSERTIONS = ROOT / "Specification/example-assertions.json"
 STRICT = ["-Xswiftc", "-strict-concurrency=complete", "-Xswiftc", "-strict-memory-safety",
           "-Xswiftc", "-Werror", "-Xswiftc", "StrictMemorySafety"]
@@ -62,7 +63,7 @@ def main():
     swift = os.path.abspath(args.swift)
     tools = Path(swift).parent
     receipt = {"format": "swift-sql-documentation-v1", "status": "FAIL", "steps": []}
-    tracked = [*CATALOG.glob("*.md"), SPEC, SPEC_ASSERTIONS, ROOT / "Tools/build_documentation.py",
+    tracked = [*CATALOG.glob("*.md"), *SPECS, SPEC_ASSERTIONS, ROOT / "Tools/build_documentation.py",
                *(ROOT / "Sources/SQL").rglob("*.swift")]
     receipt["sourceSHA256"] = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
                                for p in sorted(tracked)}
@@ -112,23 +113,30 @@ def main():
             "missingAbstracts": sorted(x["referencePath"] for x in coverage if not x["hasAbstract"])
         }
 
-        spec = SpecParser()
-        spec.feed(SPEC.read_text())
-        spec.close()
-        for link in spec.links:
-            parsed = urlsplit(link)
-            if parsed.scheme or parsed.netloc:
-                continue
-            if parsed.path:
-                assert (SPEC.parent / parsed.path).exists(), f"Missing spec link: {link}"
-            elif parsed.fragment:
-                assert parsed.fragment in spec.ids, f"Unresolved fragment: {link}"
-        rules = sorted(x for x in spec.ids if re.fullmatch(r"[A-Z][A-Z0-9]*-[A-Z][0-9]{2}", x))
-        for rule in rules:
-            # One self-link in the normative paragraph and one in the evidence table.
-            assert spec.links.count("#" + rule) >= 2, f"Rule lacks evidence link: {rule}"
-        assert rules
-        receipt["normativeRuleIDs"] = rules
+        all_rules = []
+        spec_examples = []
+        assert SPEC in SPECS, "The F1 specification is required"
+        for spec_path in SPECS:
+            spec = SpecParser()
+            spec.feed(spec_path.read_text())
+            spec.close()
+            for link in spec.links:
+                parsed = urlsplit(link)
+                if parsed.scheme or parsed.netloc:
+                    continue
+                if parsed.path:
+                    assert (spec_path.parent / parsed.path).exists(), f"Missing spec link: {link}"
+                elif parsed.fragment:
+                    assert parsed.fragment in spec.ids, f"Unresolved fragment: {link}"
+            rules = sorted(x for x in spec.ids if re.fullmatch(r"[A-Z][A-Z0-9]*-[A-Z][0-9]{2}", x))
+            assert rules, f"No normative rules in {spec_path.name}"
+            for rule in rules:
+                assert spec.links.count("#" + rule) >= 2, f"Rule lacks evidence link: {rule}"
+            all_rules.extend(rules)
+            spec_examples.extend((name, code) for name, code in spec.pre
+                                 if re.search(r"(?m)^\s*import\s+SQL\s*$", code))
+        assert len(set(all_rules)) == len(all_rules), "Duplicate normative rule ID across specifications"
+        receipt["normativeRuleIDs"] = sorted(all_rules)
 
         examples = []
         for article in sorted(CATALOG.glob("*.md")):
@@ -136,8 +144,6 @@ def main():
                                                      article.read_text(), re.M | re.S), start=1):
                 examples.append((f"{article.stem}-{index}", code))
         assertions = json.loads(SPEC_ASSERTIONS.read_text())
-        spec_examples = [(name, code) for name, code in spec.pre
-                         if re.search(r"(?m)^\s*import\s+SQL\s*$", code)]
         assert spec_examples and all(name for name, _ in spec_examples), "Every Swift spec example needs an ID"
         assert len({name for name, _ in spec_examples}) == len(spec_examples), "Duplicate spec example ID"
         assert set(assertions) == {name for name, _ in spec_examples}, "Register assertions for every spec example"

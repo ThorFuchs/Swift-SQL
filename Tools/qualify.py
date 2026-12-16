@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible F1 compiler, safety, package-graph and native-SQL checks.
+"""Reproducible F1 and admitted F2A subset compiler, safety and native-SQL checks.
 
 This verifies the implemented subset. It does not admit Apple/WASI targets,
 consumer execution adapters, unimplemented grammar, or a release.
@@ -28,7 +28,8 @@ COMPILER_STRICT = ["-swift-version", "6", "-strict-concurrency=complete", "-stri
 
 def source_hashes():
     paths = [ROOT / "Package.swift", ROOT / "Tests/CompileFail/manifest.json",
-             ROOT / "Specification/F1-FUNCTIONS.json"]
+             ROOT / "Specification/F1-FUNCTIONS.json", ROOT / "Specification/F2A-FEATURES.json",
+             ROOT / "Specification/Swift-SQL-F2A.html"]
     for folder in ("Sources", "Tests", "Tools"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
@@ -47,7 +48,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A bitwise forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -102,6 +103,17 @@ def main():
         if not actual_cases or len(registered_cases) != len(set(registered_cases)) or set(registered_cases) != set(actual_cases):
             raise RuntimeError("F1 signature ledger must register each SQLFunction case exactly once")
         report["f1FunctionSignatures"] = {"registered": len(entries), "scope": signatures["scope"]}
+        features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
+        operators = features["operators"]
+        expected_operators = {"bitwiseAnd": "&", "bitwiseOr": "|", "shiftLeft": "<<", "shiftRight": ">>"}
+        actual_operators = {item["case"]: item["sql"] for item in operators}
+        binary_enum = source.split("public enum BinaryOperator:", 1)[1].split("/// F1's explicitly admitted function vocabulary", 1)[0]
+        declarations = dict(re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', binary_enum, re.M))
+        if (len(operators) != len(actual_operators) or actual_operators != expected_operators
+                or any(declarations.get(name) != spelling for name, spelling in actual_operators.items())
+                or features["profile"] != "SQLiteProfile.f2a" or features["feature"] != "binaryBitwise"):
+            raise RuntimeError("F2A bitwise feature ledger differs from its declared vocabulary")
+        report["f2aFeatures"] = {"registeredOperators": len(operators), "scope": features["scope"]}
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])
             summary = re.findall(r"Test run with \d+ tests[^\n]*", result.stdout + result.stderr)

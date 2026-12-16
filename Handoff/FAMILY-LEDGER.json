@@ -242,17 +242,23 @@
       "originalStage": "F2",
       "workPackage": "F2A",
       "status": "PARTIAL",
-      "note": "F1 has unary ~ only; binary bitwise forms remain open.",
+      "note": "F1 admits unary ~; explicit F2A admits binary bitwise forms. Full operator-family edge coverage is still partial.",
       "admittedSubforms": [
-        "Unary ~ expression"
+        "Unary ~ in F1",
+        "Binary &, |, << and >> under explicit SQLiteProfile.f2a for SQLite 3.54.1"
       ],
       "remainingSubforms": [
-        "Binary &, |, << and >> expressions are absent; verify integer coercion and signed shift behavior when implemented"
+        "Broader integer coercion, signed shift extremes and earlier SQLite versions need independent qualification"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E01",
         "Tools/sqlite_oracle.py:bitwise-not",
-        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E01",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-bitwise",
+        "Tests/SQLTests/EmitterTests.swift:f2aBitwiseOperatorsRequireExplicitProfileAndPreserveBindings"
       ]
     },
     {

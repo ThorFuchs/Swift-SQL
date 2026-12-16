@@ -35,9 +35,9 @@ private struct Fixture: Encodable {
     let sql: String
     let bindings: [WireBinding]
 
-    init(_ id: String, _ query: Select) throws {
+    init(_ id: String, _ query: Select, profile: SQLiteProfile = .baseline) throws {
         self.id = id
-        let output = try query.emit()
+        let output = try query.emit(profile: profile)
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
@@ -106,6 +106,14 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-bitwise", Select([
+            item(.binary(.bind(.integer(6)), .bitwiseAnd, .bind(.integer(3)))),
+            item(.binary(integer(6), .bitwiseOr, integer(3))),
+            item(.binary(integer(1), .shiftLeft, integer(3))),
+            item(.binary(integer(-8), .shiftRight, integer(2))),
+            item(.binary(integer(8), .shiftLeft, integer(-1))),
+            item(.binary(null, .bitwiseAnd, integer(1))),
+        ]), profile: .f2a),
         Fixture("scalar-functions", Select([
             item(.call(.length, [.literal(.text("abc"))])),
             item(.call(.lower, [.literal(.text("ABC"))])),

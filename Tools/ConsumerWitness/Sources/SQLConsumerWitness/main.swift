@@ -32,6 +32,13 @@ let values = try Select {
 precondition(values.sql == "SELECT ?1, ?2, ?3, ?4, (NULL NOT IN ())")
 precondition(values.bindings == [.text("\u{E9}"), .text("e\u{301}"), .text("a\u{0}b"), .blob([0, 255])])
 precondition(values.bindings[0] != values.bindings[1])
+let bitwise = try Select { Bind(.integer(6)).bitwiseAnd(Bind(.integer(3))) }.emit(profile: .f2a)
+precondition(bitwise.sql == "SELECT (?1 & ?2)")
+precondition(bitwise.bindings == [.integer(6), .integer(3)])
+do {
+    _ = try Select { Literal(.integer(1)).shiftedLeft(by: Literal(.integer(2))) }.emit()
+    fatalError("Expected F1 profile rejection")
+} catch SQLError.unsupportedFeature(.binaryBitwise) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

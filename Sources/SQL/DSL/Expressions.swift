@@ -96,6 +96,23 @@ extension SQLExpressible {
         .binary(sqlExpression, .concatenate, other.sqlExpression)
     }
 
+    /// Forms SQL bitwise AND; emission requires the F2A profile.
+    public func bitwiseAnd(_ other: some SQLExpressible) -> Expression {
+        .binary(sqlExpression, .bitwiseAnd, other.sqlExpression)
+    }
+    /// Forms SQL bitwise OR; emission requires the F2A profile.
+    public func bitwiseOr(_ other: some SQLExpressible) -> Expression {
+        .binary(sqlExpression, .bitwiseOr, other.sqlExpression)
+    }
+    /// Forms SQL left shift; SQLite defines operand conversion and shift behavior.
+    public func shiftedLeft(by other: some SQLExpressible) -> Expression {
+        .binary(sqlExpression, .shiftLeft, other.sqlExpression)
+    }
+    /// Forms SQL right shift; SQLite defines operand conversion and shift behavior.
+    public func shiftedRight(by other: some SQLExpressible) -> Expression {
+        .binary(sqlExpression, .shiftRight, other.sqlExpression)
+    }
+
     /// Forms unary SQL NOT.
     public func not() -> Expression { .unary(.not, sqlExpression) }
     /// Forms unary SQL minus.

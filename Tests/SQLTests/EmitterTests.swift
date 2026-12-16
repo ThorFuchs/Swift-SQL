@@ -2,6 +2,34 @@ import SQL
 import Testing
 
 @Test
+func f2aBitwiseOperatorsRequireExplicitProfileAndPreserveBindings() throws {
+    let query = Select {
+        Bind(.integer(6)).bitwiseAnd(Bind(.integer(3)))
+        Literal(.integer(6)).bitwiseOr(Literal(.integer(3)))
+        Literal(.integer(1)).shiftedLeft(by: Literal(.integer(3)))
+        Literal(.integer(-8)).shiftedRight(by: Literal(.integer(2)))
+    }
+    #expect(throws: SQLError.unsupportedFeature(.binaryBitwise)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.binaryBitwise)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let result = try query.emit(profile: .f2a)
+    #expect(result.sql == "SELECT (?1 & ?2), (6 | 3), (1 << 3), (-8 >> 2)")
+    #expect(result.bindings == [.integer(6), .integer(3)])
+    #expect(throws: SQLError.limitExceeded(.depth)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(depth: 1))
+    }
+    let shared = Bind(.integer(6)).bitwiseAnd(Bind(.integer(3)))
+    let repeated = Select { shared; shared }
+    #expect(throws: SQLError.limitExceeded(.bindings)) {
+        try repeated.emit(profile: .f2a, limits: SQLLimits(bindings: 3))
+    }
+    let repeatedResult = try repeated.emit(profile: .f2a, limits: SQLLimits(bindings: 4))
+    #expect(repeatedResult.sql == "SELECT (?1 & ?2), (?3 & ?4)")
+    #expect(repeatedResult.bindings == [.integer(6), .integer(3), .integer(6), .integer(3)])
+}
+
+@Test
 func clausesEmitInSQLOrderWithOccurrenceBindings() throws {
     let query = Select { Bind(.text("projection")) }
         .limit(Bind(.integer(5)), offset: Bind(.integer(2)))

@@ -10,7 +10,7 @@ public enum UnaryOperator: String, Sendable {
     case bitwiseNot = "~"
 }
 
-/// The closed binary operator vocabulary admitted by F1.
+/// The closed binary operator vocabulary. F2A operators require explicit profile admission.
 public enum BinaryOperator: String, Sendable {
     /// SQL addition.
     case add = "+"
@@ -24,6 +24,14 @@ public enum BinaryOperator: String, Sendable {
     case remainder = "%"
     /// SQL concatenation.
     case concatenate = "||"
+    /// SQL bitwise AND; admitted by the F2A profile.
+    case bitwiseAnd = "&"
+    /// SQL bitwise OR; admitted by the F2A profile.
+    case bitwiseOr = "|"
+    /// SQL left shift; admitted by the F2A profile.
+    case shiftLeft = "<<"
+    /// SQL right shift; admitted by the F2A profile.
+    case shiftRight = ">>"
     /// SQL equality.
     case equal = "="
     /// SQL inequality.

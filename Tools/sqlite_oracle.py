@@ -33,6 +33,7 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-bitwise": ("SELECT ? & ?, 6 | 3, 1 << 3, -8 >> 2, 8 << -1, NULL & 1", [6, 3], [(2, 7, 8, -2, 4, None)]),
         "scalar-functions": (
             "SELECT length('abc'), lower('ABC'), upper('abc'), abs(-7), "
             "coalesce(NULL, 4, 5), nullif(4,4), typeof(4), min(3,2), max(3,2)",

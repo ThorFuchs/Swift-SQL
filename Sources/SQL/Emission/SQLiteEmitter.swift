@@ -126,6 +126,11 @@ struct SQLiteEmitter {
             try expression(child, depth: depth + 1)
             try write(")")
         case .binary(let lhs, let op, let rhs):
+            switch op {
+            case .bitwiseAnd, .bitwiseOr, .shiftLeft, .shiftRight:
+                guard profile.admits(.binaryBitwise) else { throw .unsupportedFeature(.binaryBitwise) }
+            default: break
+            }
             try write("("); try expression(lhs, depth: depth + 1)
             try write(" "); try write(op.rawValue); try write(" ")
             try expression(rhs, depth: depth + 1); try write(")")
