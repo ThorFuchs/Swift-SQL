@@ -2,5 +2,6 @@
   "OrderingInProjection.swift": "ProjectionContent",
   "UnknownField.swift": "has no dynamic member",
   "ExpressionInOrdering.swift": "OrderingContent",
-  "WildcardInGrouping.swift": "ExpressionContent"
+  "WildcardInGrouping.swift": "ExpressionContent",
+  "RowValueInProjection.swift": "ProjectionContent"
 }

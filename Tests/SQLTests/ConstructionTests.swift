@@ -2,6 +2,41 @@ import SQL
 import Testing
 
 @Test
+func rowConstructionAndComparisonBoundRetention() {
+    let one = Expression.literal(.integer(1))
+    let invalid = Expression.column(QualifiedName([]))
+    let short = RowValue([one])
+    #expect(short.diagnostic == .invalidRowArity)
+    #expect(short.elements.isEmpty)
+    let rejected = RowValue([one, invalid])
+    #expect(rejected.diagnostic == .invalidQualification(.column, components: 0))
+    #expect(rejected.elements.isEmpty)
+    let lhs = RowValue([one, one])
+    let rhs = RowValue([one, one, one])
+    let mismatch = lhs.compared(.equal, to: rhs)
+    if case .invalid(.mismatchedRowArity) = mismatch.syntax {} else { Issue.record("Expected row arity mismatch") }
+    #expect(mismatch.nodeCount == 1)
+    let oversized = RowValue(Array(repeating: one, count: SyntaxLimits.maximumClauseItems + 1))
+    #expect(oversized.diagnostic == .limitExceeded(.clauseItems))
+    #expect(oversized.elements.isEmpty)
+    var shared = one
+    for _ in 0..<15 { shared = .binary(shared, .add, shared) }
+    let validRow = RowValue([shared, one])
+    #expect(validRow.diagnostic == nil)
+    let tooMany = validRow.compared(.equal, to: validRow)
+    if case .invalid(.limitExceeded(.nodes)) = tooMany.syntax {} else { Issue.record("Expected row occurrence limit") }
+    #expect(tooMany.nodeCount == 1)
+    #expect(tooMany.depth == 1)
+    var deep = one
+    for _ in 1..<(SyntaxLimits.maximumDepth - 1) { deep = .grouped(deep) }
+    let deepRow = RowValue([deep, one])
+    #expect(deepRow.diagnostic == nil)
+    let tooDeep = deepRow.compared(.equal, to: lhs)
+    if case .invalid(.limitExceeded(.depth)) = tooDeep.syntax {} else { Issue.record("Expected row depth limit") }
+    #expect(tooDeep.nodeCount == 1)
+}
+
+@Test
 func castConstructionRejectsInvalidAndOverdeepChildren() {
     let invalid = Expression.column(QualifiedName([]))
     let rejected = Expression.cast(invalid, as: .integer)

@@ -46,6 +46,8 @@ public enum SQLiteFeature: String, Sendable {
     case regexpOperators
     /// MATCH and NOT MATCH syntax; native provider and contextual legality are separate.
     case matchOperators
+    /// Structured row-value comparisons in the F2A profile.
+    case rowComparisons
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -84,6 +86,7 @@ public struct SQLiteProfile: Sendable {
         case .scalarFunctions: f2aEnabled
         case .regexpOperators: f2aEnabled
         case .matchOperators: f2aEnabled
+        case .rowComparisons: f2aEnabled
         }
     }
 }

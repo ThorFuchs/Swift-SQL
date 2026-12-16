@@ -163,6 +163,21 @@ precondition(result.sql == "SELECT (?1 ->> ?2)")
 precondition(result.bindings == [.text("{\"a\":1}"), .text("a")])
 ```
 
+F2A row values are separate from scalar expressions. Compare equally sized
+rows explicitly; they cannot be projected directly. Each row wrapper counts
+as a logical node and adds one depth level, and SQLite defines NULL comparison
+semantics.
+
+```swift
+import SQL
+
+let lhs = RowValue([.bind(.integer(1)), .bind(.integer(2))])
+let rhs = RowValue([.bind(.integer(1)), .bind(.integer(3))])
+let result = try Select { lhs.compared(.lessThan, to: rhs) }.emit(profile: .f2a)
+precondition(result.sql == "SELECT ((?1, ?2) < (?3, ?4))")
+precondition(result.bindings == [.integer(1), .integer(2), .integer(1), .integer(3)])
+```
+
 ## Functions
 
 Construct a call through `Expression.call`. F1 admits this closed vocabulary:

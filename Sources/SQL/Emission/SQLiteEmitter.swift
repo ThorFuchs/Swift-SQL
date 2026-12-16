@@ -186,6 +186,13 @@ struct SQLiteEmitter {
             guard profile.admits(.castExpression) else { throw .unsupportedFeature(.castExpression) }
             try write("CAST("); try expression(child, depth: depth + 1)
             try write(" AS "); try write(type.rawValue); try write(")")
+        case .rowComparison(let lhs, let op, let rhs):
+            guard profile.admits(.rowComparisons) else { throw .unsupportedFeature(.rowComparisons) }
+            try write("(")
+            try row(lhs, depth: depth + 1)
+            try write(" "); try write(op.rawValue); try write(" ")
+            try row(rhs, depth: depth + 1)
+            try write(")")
         case .collate(let child, let collation):
             try write("("); try expression(child, depth: depth + 1)
             try write(" COLLATE "); try identifier(collation); try write(")")
@@ -219,6 +226,15 @@ struct SQLiteEmitter {
             if index != 0 { try write(", ") }
             try expression(value, depth: depth)
         }
+    }
+
+    private mutating func row(_ value: RowValue, depth: Int) throws(SQLError) {
+        guard depth <= limits.depth else { throw .limitExceeded(.depth) }
+        try visit()
+        try listSize(value.elements.count)
+        try write("(")
+        try expressionList(value.elements, depth: depth + 1)
+        try write(")")
     }
 
     private mutating func table(_ table: TableReference) throws(SQLError) {

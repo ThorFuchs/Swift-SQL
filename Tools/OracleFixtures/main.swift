@@ -106,6 +106,13 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-row-comparisons", Select([
+            item(RowValue([.bind(.integer(1)), .bind(.integer(2))]).compared(.lessThan,
+                 to: RowValue([.bind(.integer(1)), .bind(.integer(3))]))),
+            item(RowValue([integer(1), null]).compared(.equal, to: RowValue([integer(1), null]))),
+            item(RowValue([integer(1), null]).compared(.is, to: RowValue([integer(1), null]))),
+            item(RowValue([integer(2), integer(1)]).compared(.greaterThan, to: RowValue([integer(1), integer(9)]))),
+        ]), profile: .f2a),
         Fixture("f2a-match-table", Select([item(column("body"))])
             .from(table("docs_fts"))
             .where(.binary(column("docs_fts"), .match, .bind(.text("apple")))), profile: .f2a),

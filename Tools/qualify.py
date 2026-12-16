@@ -174,7 +174,22 @@ def main():
                 or any(declarations.get(name) != spelling for name, spelling in match_actual.items())
                 or features["matchFeature"] != "matchOperators"):
             raise RuntimeError("F2A MATCH operator ledger differs from its declared vocabulary")
-        report["f2aFeatures"] = {"registeredOperators": len(operators) + len(comparison), "scope": features["scope"]}
+        row_enum = source.split("public enum RowComparison:", 1)[1].split("/// A bounded row value", 1)[0]
+        row_lines = [line.strip() for line in row_enum.splitlines() if line.strip().startswith("case ")]
+        row_matches = [re.fullmatch(r'case\s+`?(\w+)`?\s*=\s*"([^"]+)"', line) for line in row_lines]
+        if not row_lines or any(case is None for case in row_matches):
+            raise RuntimeError("RowComparison declaration changed; update the feature ledger validator")
+        row_cases = {case.group(1): case.group(2) for case in row_matches}
+        row_operators = features["rowComparisonOperators"]
+        row_expected = {item["case"]: item["sql"] for item in row_operators}
+        if (len(row_operators) != len(row_expected) or row_expected != row_cases
+                or features["rowComparisonFeature"] != "rowComparisons"):
+            raise RuntimeError("F2A row-comparison ledger differs from its declared vocabulary")
+        report["f2aFeatures"] = {
+            "binaryOperatorSpellings": len(operators) + len(comparison) + len(json_operators) + len(regexp_operators) + len(match_operators),
+            "rowComparisonSpellings": len(row_operators), "keywordSpellings": len(keywords),
+            "castTypes": len(cast_types), "scope": features["scope"],
+        }
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])
             summary = re.findall(r"Test run with \d+ tests[^\n]*", result.stdout + result.stderr)

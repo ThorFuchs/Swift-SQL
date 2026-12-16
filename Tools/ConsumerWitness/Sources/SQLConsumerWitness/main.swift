@@ -128,6 +128,15 @@ do {
     _ = try Select { Bind(.text("a")).matches(Bind(.text("a"))) }.emit()
     fatalError("Expected F1 MATCH rejection")
 } catch SQLError.unsupportedFeature(.matchOperators) {}
+let leftRow = RowValue([.bind(.integer(1)), .bind(.integer(2))])
+let rightRow = RowValue([.bind(.integer(1)), .bind(.integer(3))])
+let rowResult = try Select { leftRow.compared(.lessThan, to: rightRow) }.emit(profile: .f2a)
+precondition(rowResult.sql == "SELECT ((?1, ?2) < (?3, ?4))")
+precondition(rowResult.bindings == [.integer(1), .integer(2), .integer(1), .integer(3)])
+do {
+    _ = try Select { leftRow.compared(.equal, to: rightRow) }.emit()
+    fatalError("Expected F1 row-comparison rejection")
+} catch SQLError.unsupportedFeature(.rowComparisons) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

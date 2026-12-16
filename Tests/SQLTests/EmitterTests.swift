@@ -2,6 +2,23 @@ import SQL
 import Testing
 
 @Test
+func f2aRowComparisonRequiresProfileAndPreservesOccurrenceOrder() throws {
+    let lhs = RowValue([.bind(.integer(1)), .bind(.text("left"))])
+    let rhs = RowValue([.bind(.integer(2)), .bind(.text("right"))])
+    let query = Select { lhs.compared(.lessThan, to: rhs) }
+    #expect(throws: SQLError.unsupportedFeature(.rowComparisons)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.rowComparisons)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let result = try query.emit(profile: .f2a, limits: SQLLimits(nodes: 9, depth: 3))
+    #expect(result.sql == "SELECT ((?1, ?2) < (?3, ?4))")
+    #expect(result.bindings == [.integer(1), .text("left"), .integer(2), .text("right")])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2a, limits: SQLLimits(nodes: 8)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2a, limits: SQLLimits(depth: 2)) }
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try query.emit(profile: .f2a, limits: SQLLimits(clauseItems: 1)) }
+}
+
+@Test
 func f2aMatchRequiresProfileAndPreservesBindings() throws {
     let table = Expression.column(QualifiedName("docs_fts"))
     let query = Select {

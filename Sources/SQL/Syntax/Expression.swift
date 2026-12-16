@@ -323,6 +323,81 @@ public struct CaseArm: Sendable {
     }
 }
 
+/// A comparison operator for two equally sized SQL row values.
+public enum RowComparison: String, Sendable {
+    /// SQL equality.
+    case equal = "="
+    /// SQL inequality.
+    case notEqual = "<>"
+    /// SQL less-than comparison.
+    case lessThan = "<"
+    /// SQL less-than-or-equal comparison.
+    case lessThanOrEqual = "<="
+    /// SQL greater-than comparison.
+    case greaterThan = ">"
+    /// SQL greater-than-or-equal comparison.
+    case greaterThanOrEqual = ">="
+    /// SQL IS comparison.
+    case `is` = "IS"
+    /// SQL IS NOT comparison.
+    case isNot = "IS NOT"
+}
+
+/// A bounded row value for row-specific operations. It is not a scalar projection.
+public struct RowValue: Sendable {
+    /// Retained row elements, or an empty list after construction failure.
+    public let elements: [Expression]
+    /// The first construction error, if any.
+    public let diagnostic: SQLError?
+    /// Logical node count including the row wrapper and repeated occurrences.
+    public let nodeCount: Int
+    /// Depth including the row wrapper, with a rejected row at depth one.
+    public let depth: Int
+
+    private init(elements: [Expression], diagnostic: SQLError?, nodeCount: Int, depth: Int) {
+        self.elements = elements
+        self.diagnostic = diagnostic
+        self.nodeCount = nodeCount
+        self.depth = depth
+    }
+
+    /// Creates a row of at least two expressions, checking all limits before retention.
+    public init(_ elements: [Expression]) {
+        guard elements.count >= 2 else {
+            self.init(elements: [], diagnostic: .invalidRowArity, nodeCount: 1, depth: 1)
+            return
+        }
+        guard elements.count <= SyntaxLimits.maximumClauseItems else {
+            self.init(elements: [], diagnostic: .limitExceeded(.clauseItems), nodeCount: 1, depth: 1)
+            return
+        }
+        var nodes = 1
+        var depth = 1
+        for element in elements {
+            if case .invalid(let error) = element.syntax {
+                self.init(elements: [], diagnostic: error, nodeCount: 1, depth: 1)
+                return
+            }
+            guard element.depth < SyntaxLimits.maximumDepth else {
+                self.init(elements: [], diagnostic: .limitExceeded(.depth), nodeCount: 1, depth: 1)
+                return
+            }
+            guard element.nodeCount <= SyntaxLimits.maximumNodes - nodes else {
+                self.init(elements: [], diagnostic: .limitExceeded(.nodes), nodeCount: 1, depth: 1)
+                return
+            }
+            nodes += element.nodeCount
+            depth = max(depth, element.depth + 1)
+        }
+        self.init(elements: elements, diagnostic: nil, nodeCount: nodes, depth: depth)
+    }
+
+    /// Forms a structured comparison without evaluating either row.
+    public func compared(_ op: RowComparison, to other: RowValue) -> Expression {
+        .compareRows(self, op, other)
+    }
+}
+
 /// A concrete, inspectable expression value. Factories bound recursive structure
 /// before retaining it. No algebra, affinity, collation or NULL rewrite occurs.
 public struct Expression: Sendable {
@@ -354,6 +429,8 @@ public struct Expression: Sendable {
         case caseExpression(base: Expression?, arms: [CaseArm], otherwise: Expression?)
         /// Explicit CAST of an expression to a closed declared type name.
         case cast(Expression, SQLCastType)
+        /// A comparison of two equally sized row values.
+        case rowComparison(RowValue, RowComparison, RowValue)
         /// An operand with an explicit named collation.
         case collate(Expression, Identifier)
         /// A named built-in F1 function, its ordered arguments and DISTINCT flag.
@@ -384,24 +461,26 @@ public struct Expression: Sendable {
     private static func make(
         _ children: [Expression],
         additionalNodes: Int = 0,
+        additionalDepth: Int = 0,
         _ syntax: () -> Syntax
     ) -> Self {
         var depth = 1
         var nodes = 1
-        guard additionalNodes >= 0, additionalNodes <= SyntaxLimits.maximumNodes - nodes else {
+        guard additionalNodes >= 0, additionalNodes <= SyntaxLimits.maximumNodes - nodes,
+              additionalDepth >= 0, additionalDepth < SyntaxLimits.maximumDepth else {
             return Self(.invalid(.limitExceeded(.nodes)))
         }
         nodes += additionalNodes
         for child in children {
             if case .invalid(let error) = child.syntax { return Self(.invalid(error)) }
-            guard child.depth < SyntaxLimits.maximumDepth else {
+            guard child.depth < SyntaxLimits.maximumDepth - additionalDepth else {
                 return Self(.invalid(.limitExceeded(.depth)))
             }
             guard child.nodeCount <= SyntaxLimits.maximumNodes - nodes else {
                 return Self(.invalid(.limitExceeded(.nodes)))
             }
             nodes += child.nodeCount
-            depth = max(depth, child.depth + 1)
+            depth = max(depth, child.depth + 1 + additionalDepth)
         }
         return Self(syntax(), depth: depth, nodes: nodes)
     }
@@ -475,6 +554,15 @@ public struct Expression: Sendable {
     /// Forms an explicit CAST without converting the value in Swift.
     public static func cast(_ value: Self, as type: SQLCastType) -> Self {
         make([value]) { .cast(value, type) }
+    }
+    /// Compares equally sized row values, checking combined limits before retention.
+    public static func compareRows(_ lhs: RowValue, _ op: RowComparison, _ rhs: RowValue) -> Self {
+        if let error = lhs.diagnostic { return Self(.invalid(error)) }
+        if let error = rhs.diagnostic { return Self(.invalid(error)) }
+        guard lhs.elements.count == rhs.elements.count else { return Self(.invalid(.mismatchedRowArity)) }
+        return make(lhs.elements + rhs.elements, additionalNodes: 2, additionalDepth: 1) {
+            .rowComparison(lhs, op, rhs)
+        }
     }
     /// Applies one explicitly named collation.
     public static func collate(_ value: Self, _ collation: Identifier) -> Self {

@@ -52,6 +52,8 @@ preparation still checks actual schema, affinity, extensions and permissions.
 - ``SQLKeyword``
 - ``SQLCastType``
 - ``CaseArm``
+- ``RowValue``
+- ``RowComparison``
 - ``SQLValue``
 - ``Bind``
 - ``Literal``

@@ -64,6 +64,10 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case invalidJoinConstraint
     /// A CASE expression requires at least one WHEN/THEN pair.
     case emptyCase
+    /// A row value needs at least two elements.
+    case invalidRowArity
+    /// Row comparison operands must have equal arity.
+    case mismatchedRowArity
     /// An explicitly positional ordering target is out of range.
     case invalidOrderOrdinal
     /// A non-finite Double value was supplied for emission.
@@ -91,6 +95,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .joinWithoutFrom: "A JOIN requires a FROM source"
         case .invalidJoinConstraint: "JOIN constraint does not match the admitted grammar"
         case .emptyCase: "CASE requires at least one WHEN/THEN pair"
+        case .invalidRowArity: "A row value requires at least two elements"
+        case .mismatchedRowArity: "Row comparison operands must have equal arity"
         case .invalidOrderOrdinal: "An ORDER BY ordinal must name an output column"
         case .nonFiniteReal: "Non-finite SQL real values require a qualified adapter policy"
         case .invalidFunctionArity(let function): "Invalid argument count for \(function.sqlName)"

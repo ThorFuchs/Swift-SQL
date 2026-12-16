@@ -34,6 +34,10 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-row-comparisons": (
+            "SELECT (?, ?) < (?, ?), (1,NULL)=(1,NULL), (1,NULL) IS (1,NULL), (2,1)>(1,9)",
+            [1, 2, 1, 3], [(1, None, 1, 1)],
+        ),
         "f2a-match-table": ("SELECT body FROM docs_fts WHERE docs_fts MATCH ?", ["apple"], [("red apple",)]),
         "f2a-match-column": ("SELECT body FROM docs_fts WHERE body MATCH ?", ["apple"], [("red apple",)]),
         "f2a-not-match-fts": (
