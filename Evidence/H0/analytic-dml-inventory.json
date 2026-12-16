@@ -1,0 +1,30 @@
+{
+  "status": "PARTIAL",
+  "scope": "Analytic and DML families compared with F1 closed syntax; no new native or execution admission",
+  "baselineCommit": "a1d2341",
+  "reviewedFamilies": [
+    "E28",
+    "E29",
+    "Q23",
+    "Q24",
+    "Q25",
+    "FN06",
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05",
+    "W06",
+    "W07",
+    "W08",
+    "W09",
+    "W10",
+    "W11",
+    "W12"
+  ],
+  "ledgerSHA256": "61b4e19b7f42806751f485acff9ea8a3dc29aa0287faea66ca7c6d11a1c9ceb8",
+  "limitations": [
+    "All listed forms remain HOLD pending implementation and qualification",
+    "H0 and remaining implementation waves remain incomplete"
+  ]
+}

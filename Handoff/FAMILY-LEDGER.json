@@ -539,22 +539,38 @@
       "form": "FILTER (WHERE …), aggregate ORDER BY",
       "originalStage": "F2",
       "workPackage": "F2C",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F2C. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Aggregate FILTER (WHERE expression)",
+        "Aggregate argument ORDER BY with placement and signature rules"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)"
+      ]
     },
     {
       "id": "E29",
       "form": "OVER; named / inline window",
       "originalStage": "F2",
       "workPackage": "F2C",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F2C. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "OVER named window",
+        "OVER inline window definition"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)"
+      ]
     },
     {
       "id": "E30",
@@ -1018,165 +1034,276 @@
       "form": "WINDOW name AS (…)",
       "originalStage": "F2",
       "workPackage": "F2C",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F2C. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "WINDOW named definitions and base-window inheritance"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)"
+      ]
     },
     {
       "id": "Q24",
       "form": "PARTITION BY, window ORDER BY",
       "originalStage": "F2",
       "workPackage": "F2C",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F2C. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "PARTITION BY expression list",
+        "Window ORDER BY terms and peer semantics"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)"
+      ]
     },
     {
       "id": "Q25",
       "form": "ROWS/RANGE/GROUPS; frame bounds, BETWEEN, EXCLUDE",
       "originalStage": "F2",
       "workPackage": "F2C",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F2C. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "ROWS, RANGE and GROUPS frame types",
+        "Single and BETWEEN frame bounds",
+        "EXCLUDE CURRENT ROW/GROUP/TIES/NO OTHERS"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)"
+      ]
     },
     {
       "id": "W01",
       "form": "INSERT INTO table (column list) VALUES",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "INSERT INTO table with optional explicit column list and VALUES rows"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_insert.html (accessed 2026-12-16; SHA256 2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91)"
+      ]
     },
     {
       "id": "W02",
       "form": "INSERT … SELECT; DEFAULT VALUES",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "INSERT SELECT",
+        "INSERT DEFAULT VALUES"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_insert.html (accessed 2026-12-16; SHA256 2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91)"
+      ]
     },
     {
       "id": "W03",
       "form": "INSERT OR ABORT/FAIL/IGNORE/REPLACE/ROLLBACK; REPLACE",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "INSERT OR ROLLBACK/ABORT/FAIL/IGNORE/REPLACE",
+        "REPLACE shorthand"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_insert.html (accessed 2026-12-16; SHA256 2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91)"
+      ]
     },
     {
       "id": "W04",
       "form": "ON CONFLICT indexed target + optional WHERE",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "ON CONFLICT indexed target with collations, order and optional WHERE"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_upsert.html (accessed 2026-12-16; SHA256 32b85ae78ce6d6aa8cf759ecc32a8b3a80f0d3600be89c2fef1952fed38a9307)"
+      ]
     },
     {
       "id": "W05",
       "form": "DO NOTHING; DO UPDATE SET … WHERE …; excluded",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "DO NOTHING",
+        "DO UPDATE assignments, optional WHERE and excluded relation"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_upsert.html (accessed 2026-12-16; SHA256 32b85ae78ce6d6aa8cf759ecc32a8b3a80f0d3600be89c2fef1952fed38a9307)"
+      ]
     },
     {
       "id": "W06",
       "form": "UPDATE table [AS alias] SET",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "UPDATE qualified table with optional AS alias and explicit assignments"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_update.html (accessed 2026-12-16; SHA256 122c730f34aa8824aca507b6060a0061cd7bf549a03d8ccd90188a6de790c178)"
+      ]
     },
     {
       "id": "W07",
       "form": "UPDATE FROM + WHERE",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "UPDATE FROM with optional WHERE and structured relations"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_update.html (accessed 2026-12-16; SHA256 122c730f34aa8824aca507b6060a0061cd7bf549a03d8ccd90188a6de790c178)"
+      ]
     },
     {
       "id": "W08",
       "form": "Multi-column SET (a,b) = (…)",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Multi-column SET with row-value or subquery assignment"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_update.html (accessed 2026-12-16; SHA256 122c730f34aa8824aca507b6060a0061cd7bf549a03d8ccd90188a6de790c178)"
+      ]
     },
     {
       "id": "W09",
       "form": "DELETE FROM … WHERE",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "DELETE FROM with optional WHERE and qualified target"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_delete.html (accessed 2026-12-16; SHA256 1f074432964e4c51cf6c281e9812e4b7d92034e6ef322c4c9d4f18939af7a846)"
+      ]
     },
     {
       "id": "W10",
       "form": "UPDATE/DELETE ORDER BY LIMIT/OFFSET",
       "originalStage": "F3/G",
       "workPackage": "F3A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "UPDATE/DELETE ORDER BY with LIMIT/OFFSET only under verified build-option admission"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_update.html (accessed 2026-12-16; SHA256 122c730f34aa8824aca507b6060a0061cd7bf549a03d8ccd90188a6de790c178)"
+      ]
     },
     {
       "id": "W11",
       "form": "RETURNING expression list, *",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "RETURNING expression list and wildcard on supported DML"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_returning.html (accessed 2026-12-16; SHA256 478b68d32fcf1e5cfd3d70148c9654742164f5041779a7eceb27656584849570)"
+      ]
     },
     {
       "id": "W12",
       "form": "WITH before INSERT/UPDATE/DELETE",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "WITH and WITH RECURSIVE before INSERT, UPDATE and DELETE"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_with.html (accessed 2026-12-16; SHA256 d3d4c329bb80bc53adb30334af712a4b5583e4c548ab401b2887bb43728792f7)"
+      ]
     },
     {
       "id": "D01",
@@ -1567,11 +1694,20 @@
       "form": "Windows: row_number,rank,dense_rank,percent_rank,cume_dist,ntile,lag,lead,first_value,last_value,nth_value; aggregate OVER",
       "originalStage": "F2/G",
       "workPackage": "F2C",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F2C. Native capabilities, side effects and execution policy remain separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "row_number, rank, dense_rank, percent_rank, cume_dist, ntile",
+        "lag/lead and first_value/last_value/nth_value",
+        "Aggregate functions with OVER and precise arity/frame restrictions"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)"
+      ]
     },
     {
       "id": "FN07",
