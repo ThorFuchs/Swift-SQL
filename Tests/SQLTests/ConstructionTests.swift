@@ -182,6 +182,23 @@ func firstConstructionErrorStopsSubsequentRetention() {
     #expect(throws: SQLError.duplicateClause(.where)) { try final.emit() }
 }
 
+@Test
+func nestedInvalidOperandsPreserveFirstErrorWithoutRetainingChildren() {
+    let first = Expression.column(QualifiedName([]))
+    let second = Expression.column(QualifiedName(Array(repeating: Identifier("private"), count: 4)))
+    let tree = Expression.binary(first, .add, second)
+    var wrapped = tree
+    for _ in 0..<10_000 { wrapped = .grouped(wrapped) }
+    #expect(wrapped.depth == 1)
+    #expect(wrapped.nodeCount == 1)
+    if case .invalid(.invalidQualification(.column, components: 0)) = wrapped.syntax {} else {
+        Issue.record("Expected the first invalid operand's diagnostic")
+    }
+    let query = Select([.expression(wrapped, alias: nil)])
+    #expect(query.projection.isEmpty)
+    #expect(throws: SQLError.invalidQualification(.column, components: 0)) { try query.emit() }
+}
+
 // Reuses balanced child values to create large logical occurrence counts with
 // shallow physical storage. This exercises DAG accounting, not an allocation benchmark.
 private func expressionWithNodes(_ count: Int) -> Expression {

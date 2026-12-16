@@ -33,6 +33,15 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "comparison-null-logic": (
+            "SELECT 2=2, 2<>3, 2<3, 3<=3, 3>2, 3>=3, NULL IS NULL, NULL IS NOT NULL, "
+            "NULL IS NOT NULL, NOT NULL, NULL AND 0, NULL OR 1",
+            [], [(1, 1, 1, 1, 1, 1, 1, 0, 0, None, 0, 1)],
+        ),
+        "arithmetic-concatenation": (
+            "SELECT 7+3, 7-3, 7*3, 7/3, 7%3, +7, -7, 'a'||'b'",
+            [], [(10, 4, 21, 2, 1, 7, -7, "ab")],
+        ),
         "cross-join": ("SELECT count(*) FROM sort_numbers CROSS JOIN typed", [], [(6,)]),
         "inner-using": ("SELECT count(*) FROM sort_numbers s INNER JOIN sort_numbers r USING(n)", [], [(2,)]),
         "left-using": ("SELECT count(*), count(r.n) FROM sort_numbers s LEFT JOIN join_numbers r USING(n)", [], [(2, 1)]),

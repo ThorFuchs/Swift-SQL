@@ -1,0 +1,74 @@
+{
+  "status": "PARTIAL",
+  "scope": "H0 scalar operator reconciliation and targeted SQLite oracle; no complete family, wave or release admission",
+  "baselineCommit": "649805af609e6af9a4df424de49a8361e2a744db",
+  "swift": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "debug": "Test run with 38 tests in 0 suites passed after 0.076 seconds.",
+  "release": "Test run with 38 tests in 0 suites passed after 0.016 seconds.",
+  "negative": [
+    {
+      "file": "OrderingInProjection.swift",
+      "status": "PASS",
+      "diagnosticContains": "ProjectionContent"
+    },
+    {
+      "file": "UnknownField.swift",
+      "status": "PASS",
+      "diagnosticContains": "has no dynamic member"
+    },
+    {
+      "file": "ExpressionInOrdering.swift",
+      "status": "PASS",
+      "diagnosticContains": "OrderingContent"
+    },
+    {
+      "file": "WildcardInGrouping.swift",
+      "status": "PASS",
+      "diagnosticContains": "ExpressionContent"
+    }
+  ],
+  "oracle": {
+    "status": "PASS",
+    "sqliteVersion": "3.54.1",
+    "consumerProfileVersionMatched": true,
+    "passed": 25,
+    "failed": 0,
+    "fixtureSHA256": "de888724307fb275e24f0c637bd0266734b2010d70861e2733e66a6e7156ec46"
+  },
+  "newCases": [
+    "comparison-null-logic",
+    "arithmetic-concatenation"
+  ],
+  "sourceSHA256": {
+    "Package.swift": "65eb1d9beed1ca72ec1d63db38a2054cfaa9a2b0bef2ccc158a607e7df060afe",
+    "Sources/SQL/DSL/Expressions.swift": "272abebfc35f66a8fa97400be7c25ac7fe3081003d7ee8bc33ed9d694b9b0b4a",
+    "Sources/SQL/DSL/SQLBuilder.swift": "867ddc872f00ad8271be773070431fb9b068e44d9d16da79b40816d9c2e8709c",
+    "Sources/SQL/DSL/Schema.swift": "27f3965584df3df9e7a6632aa3b187bfa6d212cd03029579c61c8075282a80fc",
+    "Sources/SQL/Dialects/SQLiteProfile.swift": "f9c8f6379350404ca1e8be3d9d6f766f821329243a72e7ca027849f02ff3128d",
+    "Sources/SQL/Emission/SQLiteEmitter.swift": "1e36bfc3fa70b341e0da514aefcb209b51fe02dce85b3a2f13e855c23e06fe06",
+    "Sources/SQL/Syntax/Diagnostics.swift": "9daf78e52fcab1d4b876e27b2ddf89df4a5c419560f19d0c0889f0eaf78fab35",
+    "Sources/SQL/Syntax/Expression.swift": "28e046869dfefea823c0e8b2f2f2b791de01d4e15d8173dcaf59561fb0c8ef67",
+    "Sources/SQL/Syntax/Select.swift": "7fcd088564e95bfdea2cf51c22d0cb016d12c3113ac85557b6130b06b93802b6",
+    "Sources/SQL/Syntax/Values.swift": "e1755ea1675795bbdab0557aab1f1505c6711fe27eb9cfe0a655fef6a7775b2d",
+    "Tests/CompileFail/ExpressionInOrdering.swift": "fdcba4aef4d2f84cea0223e5ca2949cde9dce6ed7afc0d27d898ed00606d11a3",
+    "Tests/CompileFail/OrderingInProjection.swift": "79ddc7a6b6d4548bce15b72ffeace0839999c0d4871f802475d54607f81d9e48",
+    "Tests/CompileFail/UnknownField.swift": "6001a6bdeebe81fec97cf403733f1829c5dcab80c5e1867b491fca34c51a2df2",
+    "Tests/CompileFail/WildcardInGrouping.swift": "f4e0d72622ce2a53b41243b01a6a5f2a6040ec72e14ead21c25f98e88ba1528c",
+    "Tests/CompileFail/manifest.json": "d02c3d5dbf672b78e1fea0f4c8eab7b7cc3710e7255a2ef0473370a8bf49a1b7",
+    "Tests/SQLTests/BuilderComparisonTests.swift": "fea91a467d5a858bceed35777b6223399ca6a3dd5aad7ecd392b7e497430c455",
+    "Tests/SQLTests/ConstructionTests.swift": "e8fb66c032be0fef524f727a2fd08117fb460669ff4a4fc14b1306251b328e86",
+    "Tests/SQLTests/DSLTests.swift": "563d61b0027b22817f11781b3af3289766de66c2c410a3b5e1776ea1023a004f",
+    "Tests/SQLTests/EmitterTests.swift": "63ee0d4c7a0843844cda71d017a6db6895c317ba766331bf3b6aec406cc26bf4",
+    "Tests/SQLTests/LimitsTests.swift": "d5052b203813b54e26f24899ac62212f071eb6447a5bdd17b2847d6824963a1d",
+    "Tests/SQLTests/ReferenceProjectionBuilders.swift": "9725b2b5e5ea5e8173de91c45ebb65232161482157755f50e65ed25e89dca14a",
+    "Tools/ConsumerWitness/Package.swift": "c60200ce582fbed9b0e4dbfc1d19e69342f97c7140f277a804205c089372b4e6",
+    "Tools/ConsumerWitness/Sources/SQLConsumerWitness/main.swift": "5cd513263e185f7f9a42ed9fe3e829bf0cc40770125b8a30f587f1ff81803b58",
+    "Tools/OracleFixtures/main.swift": "2ebc2aba76afea4c17c700aa85ca543aeede9159b54fd5e2371827ae51de78e9",
+    "Tools/build_documentation.py": "ac1623282e4ceb682869abf8f0816261a30eccfffeb668a1c99b911ad1abf926",
+    "Tools/builder_benchmark.py": "8be9f75dee64300fc8732eb0623ee6e610714213569e2fe3e4222a82bbcf270e",
+    "Tools/qualify.py": "391aa61b0dcf481940c30869421077dcb81abf7a02f49f9a548a7cfdd9cd6bd7",
+    "Tools/sqlite_oracle.py": "4b886759810b01796998af49560222ebeb0cf0ae01c6de390ebc55cf7ffe720e"
+  },
+  "ledgerSHA256": "2a0a9e7b8fcb60d08ec9002c5a7b3990cd829f4f97336466f29f067860d7c24f",
+  "safety": "nested invalid operands preserve first diagnostic and do not retain repeated wrappers"
+}

@@ -98,55 +98,100 @@
       "form": "=, ==, <>, !=, <, <=, >, >=",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "Canonical =, <>, <, <=, >, >= expression operators"
+      ],
+      "remainingSubforms": [
+        "Alternate source spellings == and != are not represented; qualify type affinity, collation and boundary cases beyond the integer witness"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:comparison-null-logic",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E08",
       "form": "IS, IS NOT, IS DISTINCT FROM, IS NOT DISTINCT FROM",
       "originalStage": "F1/F2",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "F1 has IS and IS NOT, not the full family.",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "IS and IS NOT expression operators"
+      ],
+      "remainingSubforms": [
+        "IS DISTINCT FROM and IS NOT DISTINCT FROM are absent; additional affinity and NULL cases require qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:comparison-null-logic",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E09",
       "form": "IS NULL, IS NOT NULL, ISNULL, NOTNULL",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "IS NULL and IS NOT NULL expression nodes"
+      ],
+      "remainingSubforms": [
+        "ISNULL and NOTNULL spellings are not represented; additional expression and profile cases remain"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:comparison-null-logic,null-membership",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E10",
       "form": "AND, OR, NOT",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "AND, OR and unary NOT expression nodes"
+      ],
+      "remainingSubforms": [
+        "Broader three-valued truth tables and contextual behavior remain to be independently exercised"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:comparison-null-logic",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E11",
       "form": "+,-,*,/,%, unary +/-",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "Binary +, -, *, /, %, unary + and -"
+      ],
+      "remainingSubforms": [
+        "Overflow, real values, division by zero, affinity and storage-class edges remain to be independently exercised"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:arithmetic-concatenation,affinity",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E12",
@@ -164,11 +209,20 @@
       "form": "\\|\\|",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "Binary || expression node"
+      ],
+      "remainingSubforms": [
+        "NULL, BLOB, affinity, UTF-8 byte and size-limit cases need additional native evidence"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:arithmetic-concatenation",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E14",
@@ -194,22 +248,40 @@
       "form": "BETWEEN, NOT BETWEEN",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "BETWEEN and NOT BETWEEN expression nodes"
+      ],
+      "remainingSubforms": [
+        "Affinity, collation, bound order and additional NULL cases require independent coverage"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:between",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E16",
       "form": "IN, NOT IN (list)",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "IN and NOT IN explicit expression lists including empty lists"
+      ],
+      "remainingSubforms": [
+        "Native value coercion, collation, larger lists and role constraints need further coverage; subqueries are separately tracked in E17"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:null-membership",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E17",

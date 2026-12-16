@@ -106,6 +106,30 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("comparison-null-logic", Select([
+            item(.binary(integer(2), .equal, integer(2))),
+            item(.binary(integer(2), .notEqual, integer(3))),
+            item(.binary(integer(2), .lessThan, integer(3))),
+            item(.binary(integer(3), .lessThanOrEqual, integer(3))),
+            item(.binary(integer(3), .greaterThan, integer(2))),
+            item(.binary(integer(3), .greaterThanOrEqual, integer(3))),
+            item(.binary(null, .is, null)),
+            item(.binary(null, .isNot, null)),
+            item(.isNull(null, negated: true)),
+            item(.unary(.not, null)),
+            item(.binary(null, .and, integer(0))),
+            item(.binary(null, .or, integer(1))),
+        ])),
+        Fixture("arithmetic-concatenation", Select([
+            item(.binary(integer(7), .add, integer(3))),
+            item(.binary(integer(7), .subtract, integer(3))),
+            item(.binary(integer(7), .multiply, integer(3))),
+            item(.binary(integer(7), .divide, integer(3))),
+            item(.binary(integer(7), .remainder, integer(3))),
+            item(.unary(.plus, integer(7))),
+            item(.unary(.minus, integer(7))),
+            item(.binary(.literal(.text("a")), .concatenate, .literal(.text("b")))),
+        ])),
         Fixture("cross-join", Select([item(.countAll())])
             .from(table("sort_numbers", as: "s"))
             .join(Join(.cross, table("typed", as: "t"), constraint: .none))),
