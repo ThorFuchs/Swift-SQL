@@ -386,7 +386,8 @@
       "note": "F2B admits scalar-expression membership against structured Select; native width, NULL and execution remain SQLite concerns.",
       "admittedSubforms": [
         "Scalar expression IN and NOT IN structured Select with shared graph budgets and ordered bindings",
-        "Row-value IN and NOT IN structured Select with native width validation"
+        "Row-value IN and NOT IN structured Select with native width validation",
+        "Scalar and row IN/NOT IN with structured compound or VALUES queries"
       ],
       "remainingSubforms": [
         "Named table and table-valued function membership forms remain unqualified"
@@ -402,7 +403,10 @@
         "Tools/sqlite_oracle.py:f2b-in-subquery,f2b-in-wrong-width",
         "Specification/Swift-SQL-F2B.html#F2B-Q05",
         "Tests/SQLTests/EmitterTests.swift:f2bRowInSubqueryPreservesRoleOrderAndBudgets",
-        "Tools/sqlite_oracle.py:f2b-row-in-subquery,f2b-row-in-wrong-width,f2b-row-in-wildcard"
+        "Tools/sqlite_oracle.py:f2b-row-in-subquery,f2b-row-in-wrong-width,f2b-row-in-wildcard",
+        "Specification/Swift-SQL-F2B.html#F2B-Q15",
+        "Tests/SQLTests/EmitterTests.swift:f2bCommonQueryComposesCompoundAndValuesAcrossRoles",
+        "Tools/sqlite_oracle.py:f2b-query-compound-in,f2b-query-compound-scalar,f2b-query-compound-from,f2b-query-compound-join"
       ]
     },
     {
@@ -876,7 +880,8 @@
         "FROM (structured SELECT) AS quoted alias; subsequent admitted named-table JOINs",
         "JOIN structured SELECT AS quoted alias with admitted join kinds and constraints",
         "FROM structured VALUES AS quoted alias with shared budgets",
-        "JOIN structured VALUES AS quoted alias with admitted join kinds and constraints"
+        "JOIN structured VALUES AS quoted alias with admitted join kinds and constraints",
+        "Compound query in explicitly aliased FROM and JOIN source roles"
       ],
       "remainingSubforms": [
         "FROM table-valued function with checked signature",
@@ -899,7 +904,10 @@
         "Tools/sqlite_oracle.py:f2b-values-from",
         "Specification/Swift-SQL-F2B.html#F2B-Q12",
         "Tests/SQLTests/EmitterTests.swift:f2bValuesJoinSharesOrderAndBudgets",
-        "Tools/sqlite_oracle.py:f2b-values-join"
+        "Tools/sqlite_oracle.py:f2b-values-join",
+        "Specification/Swift-SQL-F2B.html#F2B-Q15",
+        "Tests/SQLTests/EmitterTests.swift:f2bCommonQueryComposesCompoundAndValuesAcrossRoles",
+        "Tools/sqlite_oracle.py:f2b-query-compound-in,f2b-query-compound-scalar,f2b-query-compound-from,f2b-query-compound-join"
       ]
     },
     {
@@ -1222,14 +1230,15 @@
       "originalStage": "F2",
       "workPackage": "F2B",
       "status": "PARTIAL",
-      "note": "F2B admits ordered top-level compounds of Select terms without term-local ORDER BY or LIMIT; native SQLite determines duplicate/NULL and width semantics.",
+      "note": "F2B admits compounds of Select/VALUES terms in standalone and admitted Query roles; native SQLite determines duplicate, NULL and width semantics.",
       "admittedSubforms": [
         "Top-level UNION, UNION ALL, INTERSECT and EXCEPT over at least two structured Select terms with shared budgets",
         "Optional compound-wide ORDER BY, LIMIT and OFFSET after all terms with native expression matching",
-        "VALUES as first or subsequent top-level compound term with rightmost-VALUES ORDER/LIMIT restriction"
+        "VALUES as first or subsequent top-level compound term with rightmost-VALUES ORDER/LIMIT restriction",
+        "Compound query in scalar/EXISTS/IN, FROM, JOIN and CTE-body query roles"
       ],
       "remainingSubforms": [
-        "Nested compound queries and additional ordering, collation and affinity cases"
+        "Additional compound ordering, collation, affinity and query-context cases"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1245,7 +1254,10 @@
         "Tools/sqlite_oracle.py:f2b-compound-order-limit,f2b-compound-invalid-order",
         "Specification/Swift-SQL-F2B.html#F2B-Q13",
         "Tests/SQLTests/EmitterTests.swift:f2bValuesCompoundTermsPreserveOrderAndPlacementRules",
-        "Tools/sqlite_oracle.py:f2b-compound-values-first,f2b-compound-values-last"
+        "Tools/sqlite_oracle.py:f2b-compound-values-first,f2b-compound-values-last",
+        "Specification/Swift-SQL-F2B.html#F2B-Q15",
+        "Tests/SQLTests/EmitterTests.swift:f2bCommonQueryComposesCompoundAndValuesAcrossRoles",
+        "Tools/sqlite_oracle.py:f2b-query-compound-in,f2b-query-compound-scalar,f2b-query-compound-from,f2b-query-compound-join"
       ]
     },
     {

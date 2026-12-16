@@ -2,6 +2,40 @@ import SQL
 import Testing
 
 @Test
+func f2bCommonQueryComposesCompoundAndValuesAcrossRoles() throws {
+    let compound = CompoundSelect(Select { Bind(.integer(1)).as("n") })
+        .appending(.unionAll, Select { Bind(.integer(2)) })
+    let query: Query = .compound(compound)
+    let scalar = Select { Expression.scalarSubquery(query) }
+    #expect(throws: SQLError.unsupportedFeature(.expressionSubqueries)) { try scalar.emit(profile: .f2a) }
+    let output = try scalar.emit(profile: .f2b)
+    #expect(output.sql == "SELECT (SELECT ?1 AS \"n\" UNION ALL SELECT ?2)")
+    #expect(output.bindings == [.integer(1), .integer(2)])
+    #expect(try scalar.emit(profile: .f2b, limits: SQLLimits(nodes: 10, depth: 3)).bindings == [.integer(1), .integer(2)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try scalar.emit(profile: .f2b, limits: SQLLimits(nodes: 9)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try scalar.emit(profile: .f2b, limits: SQLLimits(depth: 2)) }
+    let source = Select { AllColumns() }.from(query, as: Identifier("q"))
+    #expect(try source.emit(profile: .f2b).sql == "SELECT * FROM (SELECT ?1 AS \"n\" UNION ALL SELECT ?2) AS \"q\"")
+    let joined = Select { AllColumns() }.from(TableReference(QualifiedName("t")))
+        .join(.cross, query, as: Identifier("q"), constraint: .none)
+    #expect(try joined.emit(profile: .f2b).sql.hasSuffix(" CROSS JOIN (SELECT ?1 AS \"n\" UNION ALL SELECT ?2) AS \"q\""))
+    let membership = Select { Bind(.integer(2)).inSubquery(query) }
+    #expect(try membership.emit(profile: .f2b).bindings == [.integer(2), .integer(1), .integer(2)])
+    let values: Query = .values(ValuesQuery([[.bind(.integer(1)), .bind(.integer(2))]]))
+    let row = RowValue([.bind(.integer(1)), .bind(.integer(2))])
+    #expect(try Select { row.inSubquery(values) }.emit(profile: .f2b).sql == "SELECT ((?1, ?2) IN (VALUES (?3, ?4)))")
+    #expect(try Select { Expression.exists(values) }.emit(profile: .f2b).sql == "SELECT EXISTS (VALUES (?1, ?2))")
+    #expect(try query.emit(profile: .f2b).bindings == [.integer(1), .integer(2)])
+    var shared = Expression.literal(.integer(1))
+    for _ in 0..<20 {
+        let previous = shared
+        let branch = Select { previous }
+        shared = .scalarSubquery(.compound(CompoundSelect(branch).appending(.unionAll, branch)))
+    }
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try Select { shared }.emit(profile: .f2b) }
+}
+
+@Test
 func f2bRecursiveWithSharesGraphBudgetsAndBindings() throws {
     let n = Expression.column(QualifiedName("n"))
     let seed = Select { Bind(.integer(1)) }

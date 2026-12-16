@@ -237,6 +237,11 @@ let witnessWith = try WithSelect([witnessCTE], body: Select { AllColumns() }
     .from(TableReference(QualifiedName("one")))).emit(profile: .f2b)
 precondition(witnessWith.sql == "WITH \"one\" (\"n\") AS (VALUES (?1)) SELECT * FROM \"one\"")
 precondition(witnessWith.bindings == [.integer(1)])
+let commonQuery: Query = .compound(CompoundSelect(Select { Bind(.integer(1)) })
+    .appending(.unionAll, Select { Bind(.integer(2)) }))
+let nestedCompound = try Select { Bind(.integer(2)).inSubquery(commonQuery) }.emit(profile: .f2b)
+precondition(nestedCompound.sql == "SELECT (?1 IN (SELECT ?2 UNION ALL SELECT ?3))")
+precondition(nestedCompound.bindings == [.integer(2), .integer(1), .integer(2)])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

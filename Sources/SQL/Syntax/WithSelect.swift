@@ -6,8 +6,8 @@ public enum CTEMaterialization: String, Sendable {
     case notMaterialized = "NOT MATERIALIZED"
 }
 
-/// A structured query body admitted within a common table expression.
-public enum CTEBody: Sendable {
+/// A structured SELECT, compound or VALUES query for admitted query roles.
+public enum Query: Sendable {
     /// A structured SELECT.
     case select(Select)
     /// A structured compound SELECT or VALUES query.
@@ -36,7 +36,19 @@ public enum CTEBody: Sendable {
         case .values(let query): query.embeddedDepth
         }
     }
+
+    /// Emits this query as a standalone statement with ordered bindings.
+    public func emit(profile: SQLiteProfile = .baseline, limits: SQLLimits = .default) throws(SQLError) -> RenderedSQL {
+        switch self {
+        case .select(let query): try query.emit(profile: profile, limits: limits)
+        case .compound(let query): try query.emit(profile: profile, limits: limits)
+        case .values(let query): try query.emit(profile: profile, limits: limits)
+        }
+    }
 }
+
+/// A query used as a common-table-expression body.
+public typealias CTEBody = Query
 
 /// One bounded named common table expression and its structured body.
 public struct CommonTableExpression: Sendable {

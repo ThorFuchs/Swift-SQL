@@ -63,6 +63,11 @@ func f2bCompoundSelectExecutesThroughAdapter() async throws {
         let valuesQuery = SQLiteQuery(try valuesFirst.emit(profile: .f2b))
         let valuesRows = try await db.read { tx throws(SQLiteError) in try valuesQuery.query(in: tx) }
         #expect(valuesRows.map(\.values) == [[.integer(3)], [.integer(2)]])
+        let commonQuery: Query = .compound(CompoundSelect(Select { Bind(.integer(1)) })
+            .appending(.union, Select { Bind(.integer(2)) }))
+        let nested = SQLiteQuery(try Select { Bind(.integer(2)).inSubquery(commonQuery) }.emit(profile: .f2b))
+        let nestedRows = try await db.read { tx throws(SQLiteError) in try nested.query(in: tx) }
+        #expect(nestedRows.map(\.values) == [[.integer(1)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

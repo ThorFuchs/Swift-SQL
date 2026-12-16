@@ -438,6 +438,16 @@ public struct RowValue: Sendable {
         .rowInSubquery(self, query, negated: true)
     }
 
+    /// Forms row IN against any admitted structured query.
+    public func inSubquery(_ query: Query) -> Expression {
+        .rowInSubquery(self, query)
+    }
+
+    /// Forms row NOT IN against any admitted structured query.
+    public func notInSubquery(_ query: Query) -> Expression {
+        .rowInSubquery(self, query, negated: true)
+    }
+
     /// Forms row BETWEEN with two equally sized row bounds.
     public func between(_ lower: RowValue, and upper: RowValue) -> Expression {
         .rowBetween(self, lower: lower, upper: upper, negated: false)
@@ -494,6 +504,14 @@ public struct Expression: Sendable {
         case inSubquery(Expression, Select, negated: Bool)
         /// Row IN or NOT IN with a structured subquery.
         case rowInSubquery(RowValue, Select, negated: Bool)
+        /// A scalar structured query expression.
+        case queryScalar(Query)
+        /// EXISTS or NOT EXISTS over a structured query.
+        case queryExists(Query, negated: Bool)
+        /// Scalar IN or NOT IN over a structured query.
+        case queryMembership(Expression, Query, negated: Bool)
+        /// Row IN or NOT IN over a structured query.
+        case queryRowMembership(RowValue, Query, negated: Bool)
         /// An operand with an explicit named collation.
         case collate(Expression, Identifier)
         /// A named built-in F1 function, its ordered arguments and DISTINCT flag.
@@ -571,6 +589,51 @@ public struct Expression: Sendable {
     /// Forms EXISTS or NOT EXISTS while sharing construction depth and node ceilings.
     public static func exists(_ query: Select, negated: Bool = false) -> Self {
         subquery(query) { .exists(query, negated: negated) }
+    }
+
+    /// Forms a scalar expression from any admitted structured query.
+    public static func scalarSubquery(_ query: Query) -> Self {
+        queryExpression(query) { .queryScalar(query) }
+    }
+
+    /// Forms EXISTS or NOT EXISTS over any admitted structured query.
+    public static func exists(_ query: Query, negated: Bool = false) -> Self {
+        queryExpression(query) { .queryExists(query, negated: negated) }
+    }
+
+    /// Forms scalar IN or NOT IN against any admitted structured query.
+    public static func inSubquery(_ value: Self, _ query: Query, negated: Bool = false) -> Self {
+        if case .invalid(let error) = value.syntax { return Self(.invalid(error)) }
+        if let error = query.diagnostic { return Self(.invalid(error)) }
+        let depth = max(value.depth, query.embeddedDepth)
+        guard depth < SyntaxLimits.maximumDepth else { return Self(.invalid(.limitExceeded(.depth))) }
+        guard value.nodeCount < SyntaxLimits.maximumNodes,
+              query.nodeCount <= SyntaxLimits.maximumNodes - 1 - value.nodeCount else {
+            return Self(.invalid(.limitExceeded(.nodes)))
+        }
+        return Self(.queryMembership(value, query, negated: negated), depth: depth + 1,
+                    nodes: 1 + value.nodeCount + query.nodeCount)
+    }
+
+    /// Forms row IN or NOT IN against any admitted structured query.
+    public static func rowInSubquery(_ value: RowValue, _ query: Query, negated: Bool = false) -> Self {
+        if let error = value.diagnostic { return Self(.invalid(error)) }
+        if let error = query.diagnostic { return Self(.invalid(error)) }
+        let depth = max(value.depth, query.embeddedDepth)
+        guard depth < SyntaxLimits.maximumDepth else { return Self(.invalid(.limitExceeded(.depth))) }
+        guard value.nodeCount < SyntaxLimits.maximumNodes,
+              query.nodeCount <= SyntaxLimits.maximumNodes - 1 - value.nodeCount else {
+            return Self(.invalid(.limitExceeded(.nodes)))
+        }
+        return Self(.queryRowMembership(value, query, negated: negated), depth: depth + 1,
+                    nodes: 1 + value.nodeCount + query.nodeCount)
+    }
+
+    private static func queryExpression(_ query: Query, _ syntax: () -> Syntax) -> Self {
+        if let error = query.diagnostic { return Self(.invalid(error)) }
+        guard query.embeddedDepth < SyntaxLimits.maximumDepth else { return Self(.invalid(.limitExceeded(.depth))) }
+        guard query.nodeCount < SyntaxLimits.maximumNodes else { return Self(.invalid(.limitExceeded(.nodes))) }
+        return Self(syntax(), depth: query.embeddedDepth + 1, nodes: query.nodeCount + 1)
     }
 
     /// Forms scalar IN or NOT IN against a structured query with shared limits.

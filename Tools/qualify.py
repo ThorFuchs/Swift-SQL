@@ -49,7 +49,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A expressions and F2B index, join, subquery, derived-source, top-level compound, VALUES and WITH SELECT forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A expressions and F2B index, join, structured-query, compound, VALUES and top-level WITH SELECT forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -150,12 +150,18 @@ def main():
                 or with_select["mainShape"] != "SELECT"
                 or with_select["nativeCases"] != ["f2b-recursive-cte", "f2b-cte-materialization"]):
             raise RuntimeError("F2B WITH ledger differs from its admitted scope")
+        common = f2b["commonQuery"]
+        if (common["rule"] != "F2B-Q15" or common["forms"] != ["SELECT", "compound", "VALUES"]
+                or common["roles"] != ["scalar", "EXISTS", "IN", "row IN", "FROM", "JOIN", "CTE body"]
+                or common["nativeCases"] != ["f2b-query-compound-in", "f2b-query-compound-scalar", "f2b-query-compound-from", "f2b-query-compound-join"]):
+            raise RuntimeError("F2B common-query ledger differs from its admitted scope")
         report["f2bFeatures"] = {"tableIndexForms": f2b["tableIndex"]["forms"], "extendedJoinForms": expected_joins,
                                  "expressionSubqueries": subqueries["forms"],
                                  "derivedSources": derived["forms"],
                                  "compoundOperators": expected_compounds,
                                  "valuesShape": values["shape"],
                                  "withForms": with_select["forms"],
+                                 "commonQueryRoles": common["roles"],
                                  "scope": f2b["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]

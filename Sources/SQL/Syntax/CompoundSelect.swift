@@ -26,7 +26,7 @@ public enum CompoundContribution: Sendable {
     case values(CompoundOperator, ValuesQuery)
 }
 
-/// A bounded, ordered top-level compound of SELECT and VALUES terms.
+/// A bounded, ordered compound of SELECT and VALUES terms.
 /// Local ORDER BY and LIMIT diagnose; compound-wide clauses are explicit.
 public struct CompoundSelect: Sendable {
     /// The first SELECT term, absent when its construction failed.

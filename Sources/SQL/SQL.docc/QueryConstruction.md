@@ -181,8 +181,9 @@ precondition(result.bindings == [.integer(1)])
 terms with explicit UNION, UNION ALL, INTERSECT or EXCEPT. Terms share the whole-statement budgets and
 binding order. This form rejects ORDER BY and LIMIT in individual terms;
 use its explicit compound-wide `orderBy` and `limit` modifiers. SQLite
-checks whether compound ordering expressions match result columns. Nested
-compound queries are not yet admitted. SQLite does not allow compound ORDER BY
+checks whether compound ordering expressions match result columns. A ``Query``
+can wrap Select, CompoundSelect or ValuesQuery for admitted subquery and source
+roles, while preserving shared limits. SQLite does not allow compound ORDER BY
 or LIMIT when the rightmost term is VALUES. ``CompoundSelect/contributions``
 exposes all subsequent terms; ``CompoundSelect/terms`` exposes only Select terms.
 
@@ -193,6 +194,16 @@ let result = try CompoundSelect(Select { Bind(.integer(1)) })
     .appending(.unionAll, Select { Bind(.integer(2)) }).emit(profile: .f2b)
 precondition(result.sql == "SELECT ?1 UNION ALL SELECT ?2")
 precondition(result.bindings == [.integer(1), .integer(2)])
+```
+
+```swift
+import SQL
+
+let query: Query = .compound(CompoundSelect(Select { Bind(.integer(1)) })
+    .appending(.unionAll, Select { Bind(.integer(2)) }))
+let result = try Select { Bind(.integer(2)).inSubquery(query) }.emit(profile: .f2b)
+precondition(result.sql == "SELECT (?1 IN (SELECT ?2 UNION ALL SELECT ?3))")
+precondition(result.bindings == [.integer(2), .integer(1), .integer(2)])
 ```
 
 ```swift

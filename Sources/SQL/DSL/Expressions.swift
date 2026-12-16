@@ -6,6 +6,12 @@ public protocol SQLExpressible: ProjectionContent, ExpressionContent {
 }
 
 extension SQLExpressible {
+    /// Forms scalar IN with any admitted structured query.
+    public func inSubquery(_ query: Query) -> Expression { .inSubquery(sqlExpression, query) }
+
+    /// Forms scalar NOT IN with any admitted structured query.
+    public func notInSubquery(_ query: Query) -> Expression { .inSubquery(sqlExpression, query, negated: true) }
+
     /// Forms scalar IN with a structured Select subquery.
     public func inSubquery(_ query: Select) -> Expression {
         .inSubquery(sqlExpression, query)

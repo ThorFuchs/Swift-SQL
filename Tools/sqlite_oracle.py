@@ -34,6 +34,10 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2b-query-compound-in": ("SELECT ? IN (SELECT ? UNION SELECT ?), EXISTS (VALUES (1)), (?,?) IN (VALUES (?,?))", [2, 1, 2, 1, 2, 1, 2], [(1, 1, 1)]),
+        "f2b-query-compound-scalar": ("SELECT (SELECT ? UNION ALL SELECT ?)", [7, 8], [(7,)]),
+        "f2b-query-compound-from": ("SELECT q.n FROM (SELECT ? AS n UNION ALL SELECT ?) AS q ORDER BY q.n", [1, 2], [(1,), (2,)]),
+        "f2b-query-compound-join": ("SELECT q.n FROM (SELECT 0) AS t CROSS JOIN (SELECT ? AS n UNION ALL SELECT ?) AS q ORDER BY q.n", [1, 2], [(1,), (2,)]),
         "f2b-recursive-cte": (
             "WITH RECURSIVE cnt(n) AS (SELECT ? UNION ALL SELECT n+1 FROM cnt WHERE n<?) SELECT n FROM cnt ORDER BY n",
             [1, 5], [(1,), (2,), (3,), (4,), (5,)],

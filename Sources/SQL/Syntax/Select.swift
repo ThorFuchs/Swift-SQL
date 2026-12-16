@@ -37,6 +37,8 @@ public indirect enum DerivedSource: Sendable {
     case subquery(Select, alias: Identifier)
     /// Structured VALUES rows and their required source alias.
     case values(ValuesQuery, alias: Identifier)
+    /// An admitted structured query and its required source alias.
+    case query(Query, alias: Identifier)
 }
 
 /// Join keywords; extended forms require the F2B profile.
@@ -102,6 +104,8 @@ public indirect enum JoinContribution: Sendable {
     case subquery(JoinKind, Select, alias: Identifier, constraint: JoinConstraint)
     /// A JOIN to aliased structured VALUES rows.
     case values(JoinKind, ValuesQuery, alias: Identifier, constraint: JoinConstraint)
+    /// A JOIN to an aliased structured query.
+    case query(JoinKind, Query, alias: Identifier, constraint: JoinConstraint)
 }
 
 /// An explicit direction for an ORDER BY term.
@@ -263,6 +267,23 @@ public struct Select: Sendable {
         return copy
     }
 
+    /// Adds any admitted structured query as an explicitly aliased FROM source.
+    public func from(_ query: Query, as alias: Identifier) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.source == nil && copy.derivedSource == nil else {
+            copy.record(.duplicateClause(.from)); return copy
+        }
+        if let error = query.diagnostic { copy.record(error); return copy }
+        guard query.embeddedDepth <= SyntaxLimits.maximumDepth else {
+            copy.record(.limitExceeded(.depth)); return copy
+        }
+        guard copy.admit(1), copy.admit(query.nodeCount) else { return copy }
+        copy.retainedExpressionDepth = max(copy.retainedExpressionDepth, query.embeddedDepth)
+        copy.derivedSource = .query(query, alias: alias)
+        return copy
+    }
+
     /// Appends a JOIN contribution, preserving join order.
     public func join(_ join: Join) -> Self {
         guard constructionError == nil else { return self }
@@ -326,6 +347,29 @@ public struct Select: Sendable {
         if case .on(let expression) = constraint, !copy.admit(expression) { return copy }
         copy.retainedExpressionDepth = max(copy.retainedExpressionDepth, values.embeddedDepth)
         copy.joinContributions.append(.values(kind, values, alias: alias, constraint: constraint))
+        return copy
+    }
+
+    /// Appends a JOIN to any admitted explicitly aliased structured query.
+    public func join(
+        _ kind: JoinKind, _ query: Query, as alias: Identifier, constraint: JoinConstraint
+    ) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.joinContributions.count < SyntaxLimits.maximumClauseItems else {
+            copy.record(.limitExceeded(.clauseItems)); return copy
+        }
+        if case .using(let columns) = constraint, columns.count > SyntaxLimits.maximumClauseItems {
+            copy.record(.limitExceeded(.clauseItems)); return copy
+        }
+        if let error = query.diagnostic { copy.record(error); return copy }
+        guard query.embeddedDepth <= SyntaxLimits.maximumDepth else {
+            copy.record(.limitExceeded(.depth)); return copy
+        }
+        guard copy.admit(1), copy.admit(1), copy.admit(query.nodeCount) else { return copy }
+        if case .on(let expression) = constraint, !copy.admit(expression) { return copy }
+        copy.retainedExpressionDepth = max(copy.retainedExpressionDepth, query.embeddedDepth)
+        copy.joinContributions.append(.query(kind, query, alias: alias, constraint: constraint))
         return copy
     }
 

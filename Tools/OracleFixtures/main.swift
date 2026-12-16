@@ -124,6 +124,26 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-query-compound-in", Select([
+            item(.inSubquery(.bind(.integer(2)), .compound(CompoundSelect(Select([item(.bind(.integer(1)))]))
+                .appending(.union, Select([item(.bind(.integer(2)))]))))),
+            item(.exists(.values(ValuesQuery([[integer(1)]])))),
+            item(RowValue([.bind(.integer(1)), .bind(.integer(2))]).inSubquery(
+                .values(ValuesQuery([[.bind(.integer(1)), .bind(.integer(2))]])))),
+        ]), profile: .f2b),
+        Fixture("f2b-query-compound-scalar", Select([
+            item(.scalarSubquery(.compound(CompoundSelect(Select([item(.bind(.integer(7)))]))
+                .appending(.unionAll, Select([item(.bind(.integer(8)))]))))),
+        ]), profile: .f2b),
+        Fixture("f2b-query-compound-from", Select([item(column("q", "n"))])
+            .from(.compound(CompoundSelect(Select([item(.bind(.integer(1)), as: "n")]))
+                .appending(.unionAll, Select([item(.bind(.integer(2)))]))), as: Identifier("q"))
+            .orderBy([OrderingTerm(.expression(column("q", "n")))]), profile: .f2b),
+        Fixture("f2b-query-compound-join", Select([item(column("q", "n"))])
+            .from(Select([item(integer(0))]), as: Identifier("t"))
+            .join(.cross, .compound(CompoundSelect(Select([item(.bind(.integer(1)), as: "n")]))
+                .appending(.unionAll, Select([item(.bind(.integer(2)))]))), as: Identifier("q"), constraint: .none)
+            .orderBy([OrderingTerm(.expression(column("q", "n")))]), profile: .f2b),
         Fixture("f2b-recursive-cte", WithSelect([
             CommonTableExpression(Identifier("cnt"), columns: [Identifier("n")], body: .compound(
                 CompoundSelect(Select([item(.bind(.integer(1)))])).appending(.unionAll,

@@ -151,6 +151,14 @@ struct SQLiteEmitter {
         }
     }
 
+    private mutating func queryBody(_ query: Query, expressionDepth: Int) throws(SQLError) {
+        switch query {
+        case .select(let selectBody): try select(selectBody, expressionDepth: expressionDepth)
+        case .compound(let compoundBody): try compoundQuery(compoundBody, expressionDepth: expressionDepth)
+        case .values(let valuesBody): try valuesQuery(valuesBody, expressionDepth: expressionDepth)
+        }
+    }
+
     private func validateLimits() throws(SQLError) {
         guard limits.sqlBytes >= 0, limits.nodes >= 0, limits.depth > 0,
               limits.bindings >= 0, limits.bindingBytes >= 0, limits.clauseItems >= 0 else {
@@ -188,6 +196,9 @@ struct SQLiteEmitter {
             case .values(let values, let alias):
                 try write(" FROM ("); try valuesQuery(values, expressionDepth: expressionDepth + 1)
                 try write(") AS "); try identifier(alias)
+            case .query(let query, let alias):
+                try write(" FROM ("); try queryBody(query, expressionDepth: expressionDepth + 1)
+                try write(") AS "); try identifier(alias)
             }
         }
         if !statement.joinContributions.isEmpty && statement.source == nil && statement.derivedSource == nil { throw .joinWithoutFrom }
@@ -200,6 +211,7 @@ struct SQLiteEmitter {
             case .table(let join): kind = join.kind; constraint = join.constraint
             case .subquery(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             case .values(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            case .query(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             }
             switch kind {
             case .inner, .left, .cross: break
@@ -228,6 +240,11 @@ struct SQLiteEmitter {
                 guard profile.admits(.derivedSources) else { throw .unsupportedFeature(.derivedSources) }
                 guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
                 try visit(); try write("("); try valuesQuery(values, expressionDepth: expressionDepth + 1)
+                try write(") AS "); try identifier(alias)
+            case .query(_, let query, let alias, _):
+                guard profile.admits(.derivedSources) else { throw .unsupportedFeature(.derivedSources) }
+                guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
+                try visit(); try write("("); try queryBody(query, expressionDepth: expressionDepth + 1)
                 try write(") AS "); try identifier(alias)
             }
             switch constraint {
@@ -400,6 +417,27 @@ struct SQLiteEmitter {
             try write("("); try row(value, depth: depth + 1)
             try write(negated ? " NOT IN (" : " IN (")
             try select(query, expressionDepth: depth + 2); try write("))")
+        case .queryScalar(let query):
+            guard profile.admits(.expressionSubqueries) else { throw .unsupportedFeature(.expressionSubqueries) }
+            guard depth < limits.depth else { throw .limitExceeded(.depth) }
+            try write("("); try queryBody(query, expressionDepth: depth + 2); try write(")")
+        case .queryExists(let query, let negated):
+            guard profile.admits(.expressionSubqueries) else { throw .unsupportedFeature(.expressionSubqueries) }
+            guard depth < limits.depth else { throw .limitExceeded(.depth) }
+            try write(negated ? "NOT EXISTS (" : "EXISTS (")
+            try queryBody(query, expressionDepth: depth + 2); try write(")")
+        case .queryMembership(let child, let query, let negated):
+            guard profile.admits(.expressionSubqueries) else { throw .unsupportedFeature(.expressionSubqueries) }
+            guard depth < limits.depth else { throw .limitExceeded(.depth) }
+            try write("("); try expression(child, depth: depth + 1)
+            try write(negated ? " NOT IN (" : " IN (")
+            try queryBody(query, expressionDepth: depth + 2); try write("))")
+        case .queryRowMembership(let value, let query, let negated):
+            guard profile.admits(.expressionSubqueries) else { throw .unsupportedFeature(.expressionSubqueries) }
+            guard depth < limits.depth else { throw .limitExceeded(.depth) }
+            try write("("); try row(value, depth: depth + 1)
+            try write(negated ? " NOT IN (" : " IN (")
+            try queryBody(query, expressionDepth: depth + 2); try write("))")
         case .collate(let child, let collation):
             try write("("); try expression(child, depth: depth + 1)
             try write(" COLLATE "); try identifier(collation); try write(")")
