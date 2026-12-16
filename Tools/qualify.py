@@ -27,7 +27,8 @@ COMPILER_STRICT = ["-swift-version", "6", "-strict-concurrency=complete", "-stri
 
 
 def source_hashes():
-    paths = [ROOT / "Package.swift", ROOT / "Tests/CompileFail/manifest.json"]
+    paths = [ROOT / "Package.swift", ROOT / "Tests/CompileFail/manifest.json",
+             ROOT / "Specification/F1-FUNCTIONS.json"]
     for folder in ("Sources", "Tests", "Tools"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
@@ -88,10 +89,25 @@ def main():
         if graph.get("dependencies"):
             raise RuntimeError("resolved package graph is not empty")
         report["externalDependencies"] = 0
+        signatures = json.loads((ROOT / "Specification/F1-FUNCTIONS.json").read_text())
+        entries = signatures["functions"]
+        source = (ROOT / "Sources/SQL/Syntax/Expression.swift").read_text()
+        function_enum = source.split("public enum SQLFunction:", 1)[1].split("/// The exact lowercase SQL spelling", 1)[0]
+        case_lines = [line.strip() for line in function_enum.splitlines() if line.strip().startswith("case ")]
+        parsed_cases = [re.fullmatch(r"case\s+([A-Za-z][A-Za-z0-9]*)", line) for line in case_lines]
+        if not case_lines or any(case is None for case in parsed_cases):
+            raise RuntimeError("SQLFunction declaration changed; update the signature ledger validator")
+        actual_cases = [case.group(1) for case in parsed_cases]
+        registered_cases = [entry["case"] for entry in entries]
+        if not actual_cases or len(registered_cases) != len(set(registered_cases)) or set(registered_cases) != set(actual_cases):
+            raise RuntimeError("F1 signature ledger must register each SQLFunction case exactly once")
+        report["f1FunctionSignatures"] = {"registered": len(entries), "scope": signatures["scope"]}
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])
             summary = re.findall(r"Test run with \d+ tests[^\n]*", result.stdout + result.stderr)
-            report[configuration + "Tests"] = summary[-1] if summary else "command passed; inspect log for test summary"
+            if not summary or not re.search(r"Test run with [1-9]\d* tests .*\bpassed\b", summary[-1]):
+                raise RuntimeError(f"{configuration} tests did not report a nonzero passing Swift Testing run")
+            report[configuration + "Tests"] = summary[-1]
 
         bin_path = Path(run("module-path", [swift, "build", "--show-bin-path"]).stdout.strip())
         module_path = next((p for p in (bin_path / "Modules", bin_path) if (p / "SQL.swiftmodule").exists()), None)

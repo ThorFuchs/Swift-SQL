@@ -10,3 +10,9 @@ DocC describes the Swift API and practical authoring. The specification defines
 the language boundary: change a normative rule & its witnesses together.
 Future profiles add separate vocabulary and requirements rather than silently
 changing existing meanings. No claim beyond explicitly qualified evidence.
+
+[F1-FUNCTIONS.json](F1-FUNCTIONS.json) records the current F1 function-call
+signatures. The qualification suite checks its registered cases against the
+public Swift vocabulary and exercises argument counts and DISTINCT behavior.
+It is a limited authoring-profile ledger, not a complete SQLite function
+catalogue or proof of native function availability.

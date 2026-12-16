@@ -447,7 +447,9 @@
         "Sources/SQL/Syntax/Expression.swift:SQLFunction",
         "Tools/sqlite_oracle.py:scalar-functions,aggregate-functions",
         "Tests/SQLTests/EmitterTests.swift:functionsHaveCheckedArityAndDistinctForms",
-        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)"
+        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)",
+        "Specification/F1-FUNCTIONS.json",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f1FunctionSignaturesMatchRegisteredArityAndDistinctBehavior"
       ]
     },
     {
@@ -1331,7 +1333,9 @@
         "Sources/SQL/Syntax/Expression.swift:SQLFunction",
         "Tools/sqlite_oracle.py:scalar-functions,unicode-text,empty-blob",
         "Tests/SQLTests/EmitterTests.swift:functionsHaveCheckedArityAndDistinctForms",
-        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)"
+        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)",
+        "Specification/F1-FUNCTIONS.json",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f1FunctionSignaturesMatchRegisteredArityAndDistinctBehavior"
       ]
     },
     {
@@ -1352,7 +1356,9 @@
         "Sources/SQL/Syntax/Expression.swift:SQLFunction",
         "Tools/sqlite_oracle.py:scalar-functions",
         "Tests/SQLTests/EmitterTests.swift:functionsHaveCheckedArityAndDistinctForms",
-        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)"
+        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)",
+        "Specification/F1-FUNCTIONS.json",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f1FunctionSignaturesMatchRegisteredArityAndDistinctBehavior"
       ]
     },
     {
@@ -1395,7 +1401,9 @@
         "Sources/SQL/Syntax/Expression.swift:SQLFunction",
         "Tools/sqlite_oracle.py:aggregate-functions",
         "Tests/SQLTests/EmitterTests.swift:functionsHaveCheckedArityAndDistinctForms",
-        "https://www.sqlite.org/lang_aggfunc.html (accessed 2026-12-16; SHA256 e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577)"
+        "https://www.sqlite.org/lang_aggfunc.html (accessed 2026-12-16; SHA256 e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577)",
+        "Specification/F1-FUNCTIONS.json",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f1FunctionSignaturesMatchRegisteredArityAndDistinctBehavior"
       ]
     },
     {
