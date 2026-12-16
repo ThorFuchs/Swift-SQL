@@ -23,44 +23,80 @@
       "form": "Identifier, qualified name",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "One to three column-name components, one to two table-name components, quoted by component"
+      ],
+      "remainingSubforms": [
+        "Other name positions and schema/name resolution remain scoped separately"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-V01",
+        "Tools/sqlite_oracle.py:unicode-identifiers,qualified-quoted-names",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E02",
       "form": "Alias, AS",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "Explicit AS alias for result expressions and named FROM tables"
+      ],
+      "remainingSubforms": [
+        "Other relation/statement aliases and native alias scope remain open"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-A03",
+        "Tools/sqlite_oracle.py:qualified-quoted-names,duplicate-output-alias",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E03",
       "form": "*, table.*",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "Unqualified * and one-component qualified table.* in SELECT projection"
+      ],
+      "remainingSubforms": [
+        "Schema-qualified wildcards and expanded query contexts remain open"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Tools/sqlite_oracle.py:qualified-wildcard",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E04",
       "form": "NULL, INTEGER, REAL, TEXT, BLOB",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "Explicit NULL, signed Int64, finite binary64, UTF-8 TEXT and BLOB values; separate binding occurrences"
+      ],
+      "remainingSubforms": [
+        "Further native literal edge cases, overflow, storage classes and adapter contexts require qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-V02",
+        "Tools/sqlite_oracle.py:mixed-bindings,empty-blob,nul-bindings",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E05",
@@ -442,44 +478,80 @@
       "form": "Parenthesized expression",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "Explicit grouped expression node retains parentheses"
+      ],
+      "remainingSubforms": [
+        "Additional precedence interactions across later grammar forms require evidence"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Tools/sqlite_oracle.py:grouping",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "Q01",
       "form": "SELECT expression list; ALL / DISTINCT",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "F1 SELECT list and DISTINCT present; reconcile explicit ALL canonical spelling.",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "SELECT nonempty projection with optional DISTINCT"
+      ],
+      "remainingSubforms": [
+        "Explicit ALL spelling and compound-query contexts are not implemented"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Tools/sqlite_oracle.py:duplicate-output-alias",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
     },
     {
       "id": "Q02",
       "form": "SELECT without FROM",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "SELECT expression projection without FROM"
+      ],
+      "remainingSubforms": [
+        "Additional query-level forms and native behavior need coverage"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Tools/sqlite_oracle.py:null-membership",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
     },
     {
       "id": "Q03",
       "form": "FROM table, schema.table, alias",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "One- or two-component named FROM table and optional AS alias"
+      ],
+      "remainingSubforms": [
+        "Subquery, VALUES and table-function relations are tracked in Q04; native schema cases remain"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Tools/sqlite_oracle.py:qualified-quoted-names",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
     },
     {
       "id": "Q04",
@@ -508,22 +580,40 @@
       "form": "INNER JOIN / JOIN",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "INNER JOIN named table with ON or nonempty USING"
+      ],
+      "remainingSubforms": [
+        "Bare JOIN spelling and additional relation variants remain unrepresented or unqualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G02",
+        "Tools/sqlite_oracle.py:join-group-having-limit,inner-using",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
     },
     {
       "id": "Q07",
       "form": "LEFT [OUTER] JOIN",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "LEFT JOIN named table with ON or nonempty USING"
+      ],
+      "remainingSubforms": [
+        "Explicit OUTER spelling and wider relation/join grammar remain unrepresented or unqualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G02",
+        "Tools/sqlite_oracle.py:left-using",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
     },
     {
       "id": "Q08",
@@ -592,66 +682,120 @@
       "form": "WHERE",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "One explicit WHERE expression; duplicate clause diagnoses"
+      ],
+      "remainingSubforms": [
+        "Subquery and DML contexts require later qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-A04",
+        "Tools/sqlite_oracle.py:join-group-having-limit",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
     },
     {
       "id": "Q13",
       "form": "GROUP BY",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "One explicit nonempty GROUP BY expression list"
+      ],
+      "remainingSubforms": [
+        "Broader grouping and compound/subquery cases require independent evidence"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G02",
+        "Tools/sqlite_oracle.py:join-group-having-limit",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
     },
     {
       "id": "Q14",
       "form": "HAVING",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "One explicit HAVING expression"
+      ],
+      "remainingSubforms": [
+        "Aggregate legality, grouping context and broader NULL behavior remain native checks"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-A04",
+        "Tools/sqlite_oracle.py:join-group-having-limit",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
     },
     {
       "id": "Q15",
       "form": "ORDER BY expression, ordinal, alias",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "ORDER BY expression, positive ordinal, or explicit alias reference"
+      ],
+      "remainingSubforms": [
+        "Wildcard width and broader compound query ordering are subject to native/later checks"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G03",
+        "Tools/sqlite_oracle.py:ordinal-order,parameter-order,join-group-having-limit",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
     },
     {
       "id": "Q16",
       "form": "ASC/DESC, NULLS FIRST/LAST",
       "originalStage": "F1/F2",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "F1 supports direction and gated NULLS placement; review per-version semantics.",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "ASC/DESC and explicit NULLS FIRST/LAST with profile version gate at 3.30.0"
+      ],
+      "remainingSubforms": [
+        "More combinations and engine/profile negative cases need native qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-P01",
+        "Tools/sqlite_oracle.py:nulls-last",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
     },
     {
       "id": "Q17",
       "form": "LIMIT / OFFSET / comma limit",
       "originalStage": "F1",
       "workPackage": "H0",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "F1 LIMIT/OFFSET supported; comma syntax requires explicit disposition.",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "LIMIT expression with optional OFFSET expression"
+      ],
+      "remainingSubforms": [
+        "Comma-limit spelling and compound-query contexts remain absent"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Tools/sqlite_oracle.py:zero-limit,join-group-having-limit",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
     },
     {
       "id": "Q18",
