@@ -411,6 +411,16 @@ public struct RowValue: Sendable {
         .rowMembership(self, values, negated: true)
     }
 
+    /// Forms row IN against a structured Select; SQLite checks result width.
+    public func inSubquery(_ query: Select) -> Expression {
+        .rowInSubquery(self, query)
+    }
+
+    /// Forms row NOT IN against a structured Select; SQLite checks result width.
+    public func notInSubquery(_ query: Select) -> Expression {
+        .rowInSubquery(self, query, negated: true)
+    }
+
     /// Forms row BETWEEN with two equally sized row bounds.
     public func between(_ lower: RowValue, and upper: RowValue) -> Expression {
         .rowBetween(self, lower: lower, upper: upper, negated: false)
@@ -465,6 +475,8 @@ public struct Expression: Sendable {
         case exists(Select, negated: Bool)
         /// IN or NOT IN with a scalar expression and a structured subquery.
         case inSubquery(Expression, Select, negated: Bool)
+        /// Row IN or NOT IN with a structured subquery.
+        case rowInSubquery(RowValue, Select, negated: Bool)
         /// An operand with an explicit named collation.
         case collate(Expression, Identifier)
         /// A named built-in F1 function, its ordered arguments and DISTINCT flag.
@@ -555,6 +567,22 @@ public struct Expression: Sendable {
             return Self(.invalid(.limitExceeded(.nodes)))
         }
         return Self(.inSubquery(value, query, negated: negated), depth: childDepth + 1,
+                    nodes: 1 + value.nodeCount + query.nodeCount)
+    }
+
+    /// Forms row IN or NOT IN against a structured query with shared limits.
+    public static func rowInSubquery(_ value: RowValue, _ query: Select, negated: Bool = false) -> Self {
+        if let error = value.diagnostic { return Self(.invalid(error)) }
+        if let error = query.diagnostic { return Self(.invalid(error)) }
+        let childDepth = max(value.depth, query.embeddedDepth)
+        guard childDepth < SyntaxLimits.maximumDepth else {
+            return Self(.invalid(.limitExceeded(.depth)))
+        }
+        guard value.nodeCount < SyntaxLimits.maximumNodes,
+              query.nodeCount <= SyntaxLimits.maximumNodes - 1 - value.nodeCount else {
+            return Self(.invalid(.limitExceeded(.nodes)))
+        }
+        return Self(.rowInSubquery(value, query, negated: negated), depth: childDepth + 1,
                     nodes: 1 + value.nodeCount + query.nodeCount)
     }
 

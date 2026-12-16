@@ -19,11 +19,13 @@ func f2bCorrelatedExistsExecutesThroughAdapter() async throws {
             .from(TableReference(QualifiedName("inner_items"), alias: Identifier("i")))
             .where(inner.eq(outer).and(inner.eq(Bind(.integer(2)))))
         let membership = Select { inner }.from(TableReference(QualifiedName("inner_items"), alias: Identifier("i")))
-        let query = SQLiteQuery(try Select { outer; Expression.exists(subquery); outer.inSubquery(membership) }
+        let rowMembership = Select { inner; inner }.from(TableReference(QualifiedName("inner_items"), alias: Identifier("i")))
+        let row = RowValue([outer, outer])
+        let query = SQLiteQuery(try Select { outer; Expression.exists(subquery); outer.inSubquery(membership); row.inSubquery(rowMembership) }
             .from(TableReference(QualifiedName("outer_items"), alias: Identifier("o")))
             .orderBy([OrderingTerm(.expression(outer))]).emit(profile: .f2b))
         let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
-        #expect(rows.map(\.values) == [[.integer(1), .integer(0), .integer(0)], [.integer(2), .integer(1), .integer(1)]])
+        #expect(rows.map(\.values) == [[.integer(1), .integer(0), .integer(0), .integer(0)], [.integer(2), .integer(1), .integer(1), .integer(1)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

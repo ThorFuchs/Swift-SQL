@@ -79,8 +79,9 @@ The F2B profile admits structured scalar subqueries and EXISTS, including
 correlated column references. Swift-SQL preserves names and binding order;
 SQLite resolves correlation and validates the scalar result shape. Query and
 expression nesting share construction and emission budgets.
-Use `inSubquery` or `notInSubquery` for scalar membership against a Select;
-SQLite determines NULL and empty-result behavior.
+Use `inSubquery` or `notInSubquery` for scalar or ``RowValue`` membership
+against a Select; SQLite checks result width and determines NULL and
+empty-result behavior.
 
 ```swift
 import SQL
@@ -100,6 +101,16 @@ let query = Select { Bind(.integer(2)).inSubquery(candidates) }
 let result = try query.emit(profile: .f2b)
 precondition(result.sql == "SELECT (?1 IN (SELECT ?2))")
 precondition(result.bindings == [.integer(2), .integer(2)])
+```
+
+```swift
+import SQL
+
+let row = RowValue([.bind(.integer(1)), .bind(.integer(2))])
+let query = Select { row.inSubquery(Select { Bind(.integer(1)); Bind(.integer(2)) }) }
+let result = try query.emit(profile: .f2b)
+precondition(result.sql == "SELECT ((?1, ?2) IN (SELECT ?3, ?4))")
+precondition(result.bindings == [.integer(1), .integer(2), .integer(1), .integer(2)])
 ```
 
 ## Projection and order

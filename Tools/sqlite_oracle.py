@@ -34,6 +34,13 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2b-row-in-subquery": (
+            "SELECT (?,?) IN (SELECT ?,?), (1,NULL) IN (SELECT 1,2), "
+            "(1,2) NOT IN (SELECT 1,3), (NULL,2) NOT IN (SELECT 1,2 WHERE 0)",
+            [1, 2, 1, 2], [(1, None, 1, 1)],
+        ),
+        "f2b-row-in-wrong-width": ("SELECT (1,2) IN (SELECT 1)", [], {"error": "sub-select returns 1 columns"}),
+        "f2b-row-in-wildcard": ("SELECT (1,2) IN (SELECT * FROM expression_data WHERE x=1)", [], [(1,)]),
         "f2b-in-subquery": (
             "SELECT ? IN (SELECT n FROM sort_numbers), ? NOT IN (SELECT n FROM sort_numbers), "
             "NULL IN (SELECT n FROM sort_numbers), 3 NOT IN (SELECT a FROM typed), "

@@ -2,6 +2,24 @@ import SQL
 import Testing
 
 @Test
+func f2bRowInSubqueryPreservesRoleOrderAndBudgets() throws {
+    let row = RowValue([.bind(.integer(1)), .bind(.integer(2))])
+    let subquery = Select { Bind(.integer(1)); Bind(.integer(2)) }
+    let query = Select { row.inSubquery(subquery) }
+    #expect(throws: SQLError.unsupportedFeature(.expressionSubqueries)) { try query.emit(profile: .f2a) }
+    let result = try query.emit(profile: .f2b, limits: SQLLimits(nodes: 11, depth: 3))
+    #expect(result.sql == "SELECT ((?1, ?2) IN (SELECT ?3, ?4))")
+    #expect(result.bindings == [.integer(1), .integer(2), .integer(1), .integer(2)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2b, limits: SQLLimits(nodes: 10)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2b, limits: SQLLimits(depth: 2)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2b, limits: SQLLimits(bindings: 3)) }
+    #expect(try Select { row.notInSubquery(subquery) }.emit(profile: .f2b).sql == "SELECT ((?1, ?2) NOT IN (SELECT ?3, ?4))")
+    let badRow = RowValue([.literal(.integer(1))])
+    let badQuery = Select { Literal(.integer(1)) }.where(Literal(.integer(1))).where(Literal(.integer(1)))
+    #expect(throws: SQLError.invalidRowArity) { try Select { badRow.inSubquery(badQuery) }.emit(profile: .f2b) }
+}
+
+@Test
 func f2bInSubquerySharesBudgetsAndFirstDiagnostics() throws {
     let inner = Select { Bind(.integer(2)) }.where(Bind(.integer(1)).eq(Bind(.integer(1))))
     let query = Select { Bind(.integer(2)).inSubquery(inner); Bind(.integer(3)).notInSubquery(inner) }

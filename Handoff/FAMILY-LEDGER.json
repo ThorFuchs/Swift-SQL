@@ -385,10 +385,11 @@
       "status": "PARTIAL",
       "note": "F2B admits scalar-expression membership against structured Select; native width, NULL and execution remain SQLite concerns.",
       "admittedSubforms": [
-        "Scalar expression IN and NOT IN structured Select with shared graph budgets and ordered bindings"
+        "Scalar expression IN and NOT IN structured Select with shared graph budgets and ordered bindings",
+        "Row-value IN and NOT IN structured Select with native width validation"
       ],
       "remainingSubforms": [
-        "Row-value IN subquery and named table/table-valued function forms remain unqualified"
+        "Named table and table-valued function membership forms remain unqualified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -398,7 +399,10 @@
         "Specification/Swift-SQL-F2B.html#F2B-Q04",
         "Specification/F2B-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:f2bInSubquerySharesBudgetsAndFirstDiagnostics",
-        "Tools/sqlite_oracle.py:f2b-in-subquery,f2b-in-wrong-width"
+        "Tools/sqlite_oracle.py:f2b-in-subquery,f2b-in-wrong-width",
+        "Specification/Swift-SQL-F2B.html#F2B-Q05",
+        "Tests/SQLTests/EmitterTests.swift:f2bRowInSubqueryPreservesRoleOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f2b-row-in-subquery,f2b-row-in-wrong-width,f2b-row-in-wildcard"
       ]
     },
     {
@@ -625,11 +629,12 @@
         "Comparisons of two equally sized rows with at least two elements using =, <>, <, <=, >, >=, IS or IS NOT",
         "Row IN and NOT IN explicit lists, including empty lists, with equal-width validation",
         "Row BETWEEN and NOT BETWEEN with equal-width bounds",
-        "Row IS DISTINCT FROM and IS NOT DISTINCT FROM comparisons"
+        "Row IS DISTINCT FROM and IS NOT DISTINCT FROM comparisons",
+        "Row-value IN and NOT IN structured Select in F2B"
       ],
       "remainingSubforms": [
-        "Row subquery membership and row assignment contexts are not admitted",
-        "Additional collation, affinity, NULL, version and operator cases need native qualification"
+        "Additional collation, affinity, NULL, version and operator cases need native qualification",
+        "Other row subquery contexts and assignment remain unqualified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E01",
@@ -655,7 +660,10 @@
         "Tools/sqlite_oracle.py:f2a-row-between",
         "Tests/SQLTests/EmitterTests.swift:f2aRowBetweenPreservesBoundsAndOccurrences",
         "Tests/SQLTests/ConstructionTests.swift:rowBetweenValidatesWidthsAndTotalRetention",
-        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2B.html#F2B-Q05",
+        "Tests/SQLTests/EmitterTests.swift:f2bRowInSubqueryPreservesRoleOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f2b-row-in-subquery,f2b-row-in-wrong-width,f2b-row-in-wildcard"
       ]
     },
     {

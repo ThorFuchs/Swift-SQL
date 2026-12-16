@@ -180,6 +180,11 @@ do {
 let membership = try Select { Bind(.integer(1)).inSubquery(Select { Bind(.integer(2)) }) }.emit(profile: .f2b)
 precondition(membership.sql == "SELECT (?1 IN (SELECT ?2))")
 precondition(membership.bindings == [.integer(1), .integer(2)])
+let rowSubquery = try Select {
+    leftRow.inSubquery(Select { Bind(.integer(1)); Bind(.integer(2)) })
+}.emit(profile: .f2b)
+precondition(rowSubquery.sql == "SELECT ((?1, ?2) IN (SELECT ?3, ?4))")
+precondition(rowSubquery.bindings == [.integer(1), .integer(2), .integer(1), .integer(2)])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

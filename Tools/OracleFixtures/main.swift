@@ -106,6 +106,21 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-row-in-subquery", Select([
+            item(RowValue([.bind(.integer(1)), .bind(.integer(2))]).inSubquery(
+                Select([item(.bind(.integer(1))), item(.bind(.integer(2)))]))),
+            item(RowValue([integer(1), null]).inSubquery(Select([item(integer(1)), item(integer(2))]))),
+            item(RowValue([integer(1), integer(2)]).notInSubquery(Select([item(integer(1)), item(integer(3))]))),
+            item(RowValue([null, integer(2)]).notInSubquery(Select([item(integer(1)), item(integer(2))]).where(integer(0)))),
+        ]), profile: .f2b),
+        Fixture("f2b-row-in-wrong-width", Select([
+            item(RowValue([integer(1), integer(2)]).inSubquery(Select([item(integer(1))]))),
+        ]), profile: .f2b),
+        Fixture("f2b-row-in-wildcard", Select([
+            item(RowValue([integer(1), integer(2)]).inSubquery(
+                Select([.wildcard(table: nil)]).from(table("expression_data"))
+                    .where(.binary(column("x"), .equal, integer(1))))),
+        ]), profile: .f2b),
         Fixture("f2b-in-subquery", Select([
             item(.inSubquery(.bind(.integer(2)), Select([item(column("n"))]).from(table("sort_numbers")))),
             item(.inSubquery(.bind(.integer(3)), Select([item(column("n"))]).from(table("sort_numbers")), negated: true)),
