@@ -33,6 +33,9 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "cross-join": ("SELECT count(*) FROM sort_numbers CROSS JOIN typed", [], [(6,)]),
+        "inner-using": ("SELECT count(*) FROM sort_numbers s INNER JOIN sort_numbers r USING(n)", [], [(2,)]),
+        "left-using": ("SELECT count(*), count(r.n) FROM sort_numbers s LEFT JOIN join_numbers r USING(n)", [], [(2, 1)]),
         "null-membership": (
             "SELECT NULL=NULL, NULL IS NULL, 5 IN(NULL), 5 NOT IN(NULL), NULL IN(), NULL NOT IN()",
             [], [(None, 1, None, None, 0, 1)],
@@ -103,6 +106,8 @@ def setup(connection):
         INSERT INTO typed VALUES(2),(1),(NULL);
         CREATE TABLE sort_numbers(n INTEGER);
         INSERT INTO sort_numbers VALUES(2),(1);
+        CREATE TABLE join_numbers(n INTEGER);
+        INSERT INTO join_numbers VALUES(2),(3);
         CREATE TABLE "odd.table"("é" INTEGER, "é" INTEGER, "quote""column" TEXT, "semi;--" TEXT);
         CREATE TABLE expression_data(x INTEGER, y INTEGER);
         INSERT INTO expression_data VALUES(1,2),(2,1),(3,4);

@@ -480,7 +480,8 @@
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G02",
         "Tests/SQLTests/EmitterTests.swift",
-        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Tools/sqlite_oracle.py:cross-join"
       ]
     },
     {
@@ -499,7 +500,8 @@
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G02",
         "Tests/SQLTests/EmitterTests.swift",
-        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Tools/sqlite_oracle.py:inner-using,left-using"
       ]
     },
     {

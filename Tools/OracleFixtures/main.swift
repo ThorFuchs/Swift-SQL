@@ -106,6 +106,15 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("cross-join", Select([item(.countAll())])
+            .from(table("sort_numbers", as: "s"))
+            .join(Join(.cross, table("typed", as: "t"), constraint: .none))),
+        Fixture("inner-using", Select([item(.countAll())])
+            .from(table("sort_numbers", as: "s"))
+            .join(Join(.inner, table("sort_numbers", as: "r"), constraint: .using([Identifier("n")])))),
+        Fixture("left-using", Select([item(.countAll()), item(.call(.count, [column("r", "n")]))])
+            .from(table("sort_numbers", as: "s"))
+            .join(Join(.left, table("join_numbers", as: "r"), constraint: .using([Identifier("n")])))),
         Fixture("null-membership", Select([
             item(.binary(null, .equal, null)),
             item(.isNull(null)),
