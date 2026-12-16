@@ -124,7 +124,7 @@ def main():
                 or any(join_spellings.count(spelling) != 1 for spelling in expected_joins)):
             raise RuntimeError("F2B join feature ledger differs from its declared vocabulary")
         subqueries = f2b["expressionSubqueries"]
-        if subqueries["feature"] != "expressionSubqueries" or subqueries["forms"] != ["scalar", "EXISTS", "NOT EXISTS"]:
+        if subqueries["feature"] != "expressionSubqueries" or subqueries["forms"] != ["scalar", "EXISTS", "NOT EXISTS", "IN (SELECT)", "NOT IN (SELECT)"]:
             raise RuntimeError("F2B expression-subquery ledger differs from the admitted forms")
         report["f2bFeatures"] = {"tableIndexForms": f2b["tableIndex"]["forms"], "extendedJoinForms": expected_joins,
                                  "expressionSubqueries": subqueries["forms"],

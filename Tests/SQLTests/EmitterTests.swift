@@ -2,6 +2,25 @@ import SQL
 import Testing
 
 @Test
+func f2bInSubquerySharesBudgetsAndFirstDiagnostics() throws {
+    let inner = Select { Bind(.integer(2)) }.where(Bind(.integer(1)).eq(Bind(.integer(1))))
+    let query = Select { Bind(.integer(2)).inSubquery(inner); Bind(.integer(3)).notInSubquery(inner) }
+    #expect(throws: SQLError.unsupportedFeature(.expressionSubqueries)) { try query.emit(profile: .f2a) }
+    let result = try query.emit(profile: .f2b)
+    #expect(result.sql == "SELECT (?1 IN (SELECT ?2 WHERE (?3 = ?4))), (?5 NOT IN (SELECT ?6 WHERE (?7 = ?8)))")
+    #expect(result.bindings == [.integer(2), .integer(2), .integer(1), .integer(1), .integer(3), .integer(2), .integer(1), .integer(1)])
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2b, limits: SQLLimits(depth: 3)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2b, limits: SQLLimits(bindings: 7)) }
+    let simple = Select { Bind(.integer(1)).inSubquery(Select { Bind(.integer(1)) }) }
+    #expect(try simple.emit(profile: .f2b, limits: SQLLimits(nodes: 7, depth: 3)).bindings.count == 2)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try simple.emit(profile: .f2b, limits: SQLLimits(nodes: 6)) }
+    let invalidValue = Expression.column(QualifiedName([]))
+    let invalidQuery = Select { Literal(.integer(1)) }.where(Literal(.integer(1))).where(Literal(.integer(1)))
+    let invalid = Expression.inSubquery(invalidValue, invalidQuery)
+    #expect(throws: SQLError.invalidQualification(.column, components: 0)) { try Select { invalid }.emit(profile: .f2b) }
+}
+
+@Test
 func f2bSubqueriesShareBindingsAndLimits() throws {
     let inner = Select { Bind(.integer(7)) }.where(Bind(.integer(1)).eq(Bind(.integer(1))))
     let statement = Select { Bind(.integer(3)); Expression.scalarSubquery(inner); Bind(.integer(9)) }

@@ -382,18 +382,23 @@
       "form": "IN/NOT IN (SELECT), table, table function",
       "originalStage": "F2",
       "workPackage": "F2B",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2B admits scalar-expression membership against structured Select; native width, NULL and execution remain SQLite concerns.",
+      "admittedSubforms": [
+        "Scalar expression IN and NOT IN structured Select with shared graph budgets and ordered bindings"
+      ],
       "remainingSubforms": [
-        "IN/NOT IN subquery",
-        "IN/NOT IN named table and table-valued function"
+        "Row-value IN subquery and named table/table-valued function forms remain unqualified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Select.swift",
         "Sources/SQL/Syntax/Expression.swift",
-        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q04",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bInSubquerySharesBudgetsAndFirstDiagnostics",
+        "Tools/sqlite_oracle.py:f2b-in-subquery,f2b-in-wrong-width"
       ]
     },
     {

@@ -106,6 +106,16 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-in-subquery", Select([
+            item(.inSubquery(.bind(.integer(2)), Select([item(column("n"))]).from(table("sort_numbers")))),
+            item(.inSubquery(.bind(.integer(3)), Select([item(column("n"))]).from(table("sort_numbers")), negated: true)),
+            item(.inSubquery(null, Select([item(column("n"))]).from(table("sort_numbers")))),
+            item(.inSubquery(integer(3), Select([item(column("a"))]).from(table("typed")), negated: true)),
+            item(.inSubquery(null, Select([item(integer(1))]).where(integer(0)), negated: true)),
+        ]), profile: .f2b),
+        Fixture("f2b-in-wrong-width", Select([
+            item(.inSubquery(integer(1), Select([item(integer(1)), item(integer(2))]))),
+        ]), profile: .f2b),
         Fixture("f2b-scalar-subquery", Select([
             item(.bind(.integer(3))),
             item(.scalarSubquery(Select([item(.bind(.integer(7)))])

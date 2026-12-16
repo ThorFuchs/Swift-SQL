@@ -463,6 +463,8 @@ public struct Expression: Sendable {
         case scalarSubquery(Select)
         /// An EXISTS or NOT EXISTS structured subquery.
         case exists(Select, negated: Bool)
+        /// IN or NOT IN with a scalar expression and a structured subquery.
+        case inSubquery(Expression, Select, negated: Bool)
         /// An operand with an explicit named collation.
         case collate(Expression, Identifier)
         /// A named built-in F1 function, its ordered arguments and DISTINCT flag.
@@ -538,6 +540,22 @@ public struct Expression: Sendable {
     /// Forms EXISTS or NOT EXISTS while sharing construction depth and node ceilings.
     public static func exists(_ query: Select, negated: Bool = false) -> Self {
         subquery(query) { .exists(query, negated: negated) }
+    }
+
+    /// Forms scalar IN or NOT IN against a structured query with shared limits.
+    public static func inSubquery(_ value: Self, _ query: Select, negated: Bool = false) -> Self {
+        if case .invalid(let error) = value.syntax { return Self(.invalid(error)) }
+        if let error = query.diagnostic { return Self(.invalid(error)) }
+        let childDepth = max(value.depth, query.embeddedDepth)
+        guard childDepth < SyntaxLimits.maximumDepth else {
+            return Self(.invalid(.limitExceeded(.depth)))
+        }
+        guard value.nodeCount < SyntaxLimits.maximumNodes,
+              query.nodeCount <= SyntaxLimits.maximumNodes - 1 - value.nodeCount else {
+            return Self(.invalid(.limitExceeded(.nodes)))
+        }
+        return Self(.inSubquery(value, query, negated: negated), depth: childDepth + 1,
+                    nodes: 1 + value.nodeCount + query.nodeCount)
     }
 
     private static func subquery(_ query: Select, _ syntax: () -> Syntax) -> Self {

@@ -177,6 +177,9 @@ do {
     _ = try nested.emit(profile: .f2a)
     fatalError("Expected F2A subquery rejection")
 } catch SQLError.unsupportedFeature(.expressionSubqueries) {}
+let membership = try Select { Bind(.integer(1)).inSubquery(Select { Bind(.integer(2)) }) }.emit(profile: .f2b)
+precondition(membership.sql == "SELECT (?1 IN (SELECT ?2))")
+precondition(membership.bindings == [.integer(1), .integer(2)])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

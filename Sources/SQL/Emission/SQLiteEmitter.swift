@@ -231,6 +231,12 @@ struct SQLiteEmitter {
             guard depth < limits.depth else { throw .limitExceeded(.depth) }
             try write(negated ? "NOT EXISTS (" : "EXISTS (")
             try select(query, expressionDepth: depth + 2); try write(")")
+        case .inSubquery(let child, let query, let negated):
+            guard profile.admits(.expressionSubqueries) else { throw .unsupportedFeature(.expressionSubqueries) }
+            guard depth < limits.depth else { throw .limitExceeded(.depth) }
+            try write("("); try expression(child, depth: depth + 1)
+            try write(negated ? " NOT IN (" : " IN (")
+            try select(query, expressionDepth: depth + 2); try write("))")
         case .collate(let child, let collation):
             try write("("); try expression(child, depth: depth + 1)
             try write(" COLLATE "); try identifier(collation); try write(")")

@@ -6,6 +6,15 @@ public protocol SQLExpressible: ProjectionContent, ExpressionContent {
 }
 
 extension SQLExpressible {
+    /// Forms scalar IN with a structured Select subquery.
+    public func inSubquery(_ query: Select) -> Expression {
+        .inSubquery(sqlExpression, query)
+    }
+
+    /// Forms scalar NOT IN with a structured Select subquery.
+    public func notInSubquery(_ query: Select) -> Expression {
+        .inSubquery(sqlExpression, query, negated: true)
+    }
     /// Appends admitted projection items in contribution order, or throws a clause-limit diagnostic.
     public func appendProjection(to output: inout [Selection]) throws(SQLError) {
         try appendClauseItem(.expression(sqlExpression, alias: nil), to: &output)
