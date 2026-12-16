@@ -1,0 +1,166 @@
+{
+  "format": "swift-sql-native-oracle-receipt-v1",
+  "sqliteVersion": "3.54.1",
+  "consumerProfileVersion": "3.54.1",
+  "consumerProfileVersionMatched": true,
+  "admission": "host semantic evidence; consumer backend qualification is separate",
+  "dqsDisabled": true,
+  "fixtures": [
+    {
+      "id": "null-membership",
+      "status": "PASS",
+      "rows": 1,
+      "bindings": 0,
+      "sqlUTF8Bytes": 102
+    },
+    {
+      "id": "grouping",
+      "status": "PASS",
+      "rows": 1,
+      "bindings": 0,
+      "sqlUTF8Bytes": 65
+    },
+    {
+      "id": "affinity",
+      "status": "PASS",
+      "rows": 2,
+      "bindings": 2,
+      "sqlUTF8Bytes": 83
+    },
+    {
+      "id": "ordinal-order",
+      "status": "PASS",
+      "rows": 2,
+      "bindings": 0,
+      "sqlUTF8Bytes": 41
+    },
+    {
+      "id": "parameter-order",
+      "status": "PASS",
+      "rows": 2,
+      "bindings": 1,
+      "sqlUTF8Bytes": 51
+    },
+    {
+      "id": "collation-order",
+      "status": "PASS",
+      "rows": 1,
+      "bindings": 0,
+      "sqlUTF8Bytes": 107
+    },
+    {
+      "id": "unicode-text",
+      "status": "PASS",
+      "rows": 1,
+      "bindings": 4,
+      "sqlUTF8Bytes": 34
+    },
+    {
+      "id": "unicode-identifiers",
+      "status": "PASS",
+      "rows": 1,
+      "bindings": 0,
+      "sqlUTF8Bytes": 52
+    },
+    {
+      "id": "qualified-quoted-names",
+      "status": "PASS",
+      "rows": 1,
+      "bindings": 0,
+      "sqlUTF8Bytes": 112
+    },
+    {
+      "id": "qualified-wildcard",
+      "status": "PASS",
+      "rows": 2,
+      "bindings": 0,
+      "sqlUTF8Bytes": 56
+    },
+    {
+      "id": "nul-bindings",
+      "status": "PASS",
+      "rows": 1,
+      "bindings": 2,
+      "sqlUTF8Bytes": 23
+    },
+    {
+      "id": "mixed-bindings",
+      "status": "PASS",
+      "rows": 1,
+      "bindings": 7,
+      "sqlUTF8Bytes": 33
+    },
+    {
+      "id": "index-canonical",
+      "status": "PASS",
+      "plan": [
+        "SEARCH expression_data USING INDEX expression_xy (<expr>=?)",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "rows": 2,
+      "bindings": 1,
+      "sqlUTF8Bytes": 71
+    },
+    {
+      "id": "index-reversed",
+      "status": "PASS",
+      "plan": [
+        "SCAN expression_data",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "rows": 2,
+      "bindings": 1,
+      "sqlUTF8Bytes": 71
+    },
+    {
+      "id": "join-group-having-limit",
+      "status": "PASS",
+      "rows": 2,
+      "bindings": 6,
+      "sqlUTF8Bytes": 330
+    },
+    {
+      "id": "nulls-last",
+      "status": "PASS",
+      "rows": 3,
+      "bindings": 0,
+      "sqlUTF8Bytes": 51
+    },
+    {
+      "id": "duplicate-output-alias",
+      "status": "PASS",
+      "rows": 1,
+      "bindings": 0,
+      "sqlUTF8Bytes": 31
+    },
+    {
+      "id": "empty-blob",
+      "status": "PASS",
+      "rows": 1,
+      "bindings": 1,
+      "sqlUTF8Bytes": 40
+    },
+    {
+      "id": "zero-limit",
+      "status": "PASS",
+      "rows": 0,
+      "bindings": 1,
+      "sqlUTF8Bytes": 39
+    },
+    {
+      "id": "between",
+      "status": "PASS",
+      "rows": 1,
+      "bindings": 1,
+      "sqlUTF8Bytes": 55
+    }
+  ],
+  "swiftVersion": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "producer": "swift run --quiet SQLOracleFixtures",
+  "fixtureSHA256": "436ef0fab01c31ae1d52d0b8d595dae7f866c4fcbf5129737d6406c29486a8b1",
+  "sqliteSourceID": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+  "dqsNegativeControl": "PASS",
+  "passed": 20,
+  "failed": 0,
+  "status": "PASS"
+}

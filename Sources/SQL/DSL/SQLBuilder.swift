@@ -3,16 +3,19 @@
 /// Custom conformances are authoring code, not a sandbox. The built-in
 /// conformances check the collection limit before appending each item.
 public protocol ProjectionContent: Sendable {
+    /// Appends admitted projection items in contribution order, or throws a clause-limit diagnostic.
     func appendProjection(to output: inout [Selection]) throws(SQLError)
 }
 
 /// Content that can contribute expressions to GROUP BY.
 public protocol ExpressionContent: Sendable {
+    /// Appends admitted expressions in contribution order, or throws a clause-limit diagnostic.
     func appendExpressions(to output: inout [Expression]) throws(SQLError)
 }
 
 /// Content that can contribute explicitly formed ORDER BY terms.
 public protocol OrderingContent: Sendable {
+    /// Appends admitted ordering terms in contribution order, or throws a clause-limit diagnostic.
     func appendOrdering(to output: inout [OrderingTerm]) throws(SQLError)
 }
 
@@ -20,30 +23,35 @@ public protocol OrderingContent: Sendable {
 /// The receiving clause imposes that role through conditional conformance.
 @resultBuilder
 public enum SQLBuilder {
+    /// Collects heterogeneous Swift authoring contributions in a parameter pack.
     public static func buildBlock<each Component>(
         _ components: repeat each Component
     ) -> SQLContent<repeat each Component> {
         SQLContent(components: (repeat each components))
     }
 
+    /// Wraps the chosen Swift branch without emitting SQL control flow.
     public static func buildEither<First, Second>(
         first component: First
     ) -> SQLChoice<First, Second> {
         .first(component)
     }
 
+    /// Wraps the chosen Swift branch without emitting SQL control flow.
     public static func buildEither<First, Second>(
         second component: Second
     ) -> SQLChoice<First, Second> {
         .second(component)
     }
 
+    /// Wraps a possibly absent Swift contribution.
     public static func buildOptional<Component>(
         _ component: Component?
     ) -> SQLOptional<Component> {
         SQLOptional(component: component)
     }
 
+    /// Collects the contributions already produced by a Swift loop.
     public static func buildArray<Component>(
         _ components: [Component]
     ) -> SQLArray<Component> {
@@ -59,6 +67,7 @@ public struct SQLContent<each Component> {
 extension SQLContent: Sendable where repeat each Component: Sendable {}
 
 extension SQLContent: ProjectionContent where repeat each Component: ProjectionContent {
+    /// Appends admitted projection items in contribution order, or throws a clause-limit diagnostic.
     public func appendProjection(to output: inout [Selection]) throws(SQLError) {
         for component in repeat each components {
             try component.appendProjection(to: &output)
@@ -68,6 +77,7 @@ extension SQLContent: ProjectionContent where repeat each Component: ProjectionC
 }
 
 extension SQLContent: ExpressionContent where repeat each Component: ExpressionContent {
+    /// Appends admitted expressions in contribution order, or throws a clause-limit diagnostic.
     public func appendExpressions(to output: inout [Expression]) throws(SQLError) {
         for component in repeat each components {
             try component.appendExpressions(to: &output)
@@ -77,6 +87,7 @@ extension SQLContent: ExpressionContent where repeat each Component: ExpressionC
 }
 
 extension SQLContent: OrderingContent where repeat each Component: OrderingContent {
+    /// Appends admitted ordering terms in contribution order, or throws a clause-limit diagnostic.
     public func appendOrdering(to output: inout [OrderingTerm]) throws(SQLError) {
         for component in repeat each components {
             try component.appendOrdering(to: &output)
@@ -87,13 +98,16 @@ extension SQLContent: OrderingContent where repeat each Component: OrderingConte
 
 /// Swift control flow chooses one authoring branch; it does not emit SQL CASE.
 public enum SQLChoice<First, Second> {
+    /// The contribution chosen by the first Swift branch.
     case first(First)
+    /// The contribution chosen by the second Swift branch.
     case second(Second)
 }
 
 extension SQLChoice: Sendable where First: Sendable, Second: Sendable {}
 
 extension SQLChoice: ProjectionContent where First: ProjectionContent, Second: ProjectionContent {
+    /// Appends admitted projection items in contribution order, or throws a clause-limit diagnostic.
     public func appendProjection(to output: inout [Selection]) throws(SQLError) {
         switch self {
         case .first(let content): try content.appendProjection(to: &output)
@@ -104,6 +118,7 @@ extension SQLChoice: ProjectionContent where First: ProjectionContent, Second: P
 }
 
 extension SQLChoice: ExpressionContent where First: ExpressionContent, Second: ExpressionContent {
+    /// Appends admitted expressions in contribution order, or throws a clause-limit diagnostic.
     public func appendExpressions(to output: inout [Expression]) throws(SQLError) {
         switch self {
         case .first(let content): try content.appendExpressions(to: &output)
@@ -114,6 +129,7 @@ extension SQLChoice: ExpressionContent where First: ExpressionContent, Second: E
 }
 
 extension SQLChoice: OrderingContent where First: OrderingContent, Second: OrderingContent {
+    /// Appends admitted ordering terms in contribution order, or throws a clause-limit diagnostic.
     public func appendOrdering(to output: inout [OrderingTerm]) throws(SQLError) {
         switch self {
         case .first(let content): try content.appendOrdering(to: &output)
@@ -123,6 +139,7 @@ extension SQLChoice: OrderingContent where First: OrderingContent, Second: Order
     }
 }
 
+/// An optional authoring contribution produced by Swift conditional control flow.
 public struct SQLOptional<Component> {
     let component: Component?
 }
@@ -130,6 +147,7 @@ public struct SQLOptional<Component> {
 extension SQLOptional: Sendable where Component: Sendable {}
 
 extension SQLOptional: ProjectionContent where Component: ProjectionContent {
+    /// Appends admitted projection items in contribution order, or throws a clause-limit diagnostic.
     public func appendProjection(to output: inout [Selection]) throws(SQLError) {
         if let component { try component.appendProjection(to: &output) }
         try checkClauseItemCount(output.count)
@@ -137,6 +155,7 @@ extension SQLOptional: ProjectionContent where Component: ProjectionContent {
 }
 
 extension SQLOptional: ExpressionContent where Component: ExpressionContent {
+    /// Appends admitted expressions in contribution order, or throws a clause-limit diagnostic.
     public func appendExpressions(to output: inout [Expression]) throws(SQLError) {
         if let component { try component.appendExpressions(to: &output) }
         try checkClauseItemCount(output.count)
@@ -144,6 +163,7 @@ extension SQLOptional: ExpressionContent where Component: ExpressionContent {
 }
 
 extension SQLOptional: OrderingContent where Component: OrderingContent {
+    /// Appends admitted ordering terms in contribution order, or throws a clause-limit diagnostic.
     public func appendOrdering(to output: inout [OrderingTerm]) throws(SQLError) {
         if let component { try component.appendOrdering(to: &output) }
         try checkClauseItemCount(output.count)
@@ -159,6 +179,7 @@ public struct SQLArray<Component> {
 extension SQLArray: Sendable where Component: Sendable {}
 
 extension SQLArray: ProjectionContent where Component: ProjectionContent {
+    /// Appends admitted projection items in contribution order, or throws a clause-limit diagnostic.
     public func appendProjection(to output: inout [Selection]) throws(SQLError) {
         for component in components {
             try component.appendProjection(to: &output)
@@ -168,6 +189,7 @@ extension SQLArray: ProjectionContent where Component: ProjectionContent {
 }
 
 extension SQLArray: ExpressionContent where Component: ExpressionContent {
+    /// Appends admitted expressions in contribution order, or throws a clause-limit diagnostic.
     public func appendExpressions(to output: inout [Expression]) throws(SQLError) {
         for component in components {
             try component.appendExpressions(to: &output)
@@ -177,6 +199,7 @@ extension SQLArray: ExpressionContent where Component: ExpressionContent {
 }
 
 extension SQLArray: OrderingContent where Component: OrderingContent {
+    /// Appends admitted ordering terms in contribution order, or throws a clause-limit diagnostic.
     public func appendOrdering(to output: inout [OrderingTerm]) throws(SQLError) {
         for component in components {
             try component.appendOrdering(to: &output)
@@ -199,12 +222,14 @@ func appendClauseItem<Item>(_ item: Item, to output: inout [Item]) throws(SQLErr
 }
 
 extension Selection: ProjectionContent {
+    /// Appends admitted projection items in contribution order, or throws a clause-limit diagnostic.
     public func appendProjection(to output: inout [Selection]) throws(SQLError) {
         try appendClauseItem(self, to: &output)
     }
 }
 
 extension OrderingTerm: OrderingContent {
+    /// Appends admitted ordering terms in contribution order, or throws a clause-limit diagnostic.
     public func appendOrdering(to output: inout [OrderingTerm]) throws(SQLError) {
         try appendClauseItem(self, to: &output)
     }
@@ -224,6 +249,7 @@ extension Select {
         }
     }
 
+    /// Adds a GROUP BY list. Empty or repeated lists diagnose.
     public func groupBy<Content: ExpressionContent>(
         @SQLBuilder _ content: () -> Content
     ) -> Self {
@@ -239,6 +265,7 @@ extension Select {
         }
     }
 
+    /// Adds an ORDER BY list. Empty or repeated lists diagnose.
     public func orderBy<Content: OrderingContent>(
         @SQLBuilder _ content: () -> Content
     ) -> Self {

@@ -29,7 +29,7 @@ COMPILER_STRICT = ["-swift-version", "6", "-strict-concurrency=complete", "-stri
 def source_hashes():
     paths = [ROOT / "Package.swift"]
     for folder in ("Sources", "Tests", "Tools"):
-        paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py"))
+        paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
 
 

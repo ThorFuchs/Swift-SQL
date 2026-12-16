@@ -1,0 +1,69 @@
+import SQL
+import SQLiteSwift
+import SQLSQLiteAdapter
+import Testing
+
+@Test
+func exactRawValueRoundTrip() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        let settings = try await db.effectiveSettings()
+        print("Native SQLite: \(settings.sqliteVersion); source ID: \(settings.sqliteSourceID)")
+        #if os(Linux)
+        #expect(settings.sqliteVersion == "3.54.1")
+        #endif
+        let prepared = SQLiteQuery(try Select {
+            Bind(.text("\u{E9}")); Bind(.text("e\u{301}")); Bind(.text("a\u{0}b"))
+            Bind(.text("")); Bind(.blob([])); Bind(.blob([0, 255]))
+            Bind(.integer(Int64.min)); Bind(.integer(Int64.max)); Bind(.real(1.25)); Bind(.null)
+        }.emit())
+        let rows = try await db.read { transaction throws(SQLiteError) in
+            try prepared.query(in: transaction)
+        }
+        try #require(rows.count == 1)
+        #expect(rows[0].values == [.text([0xC3, 0xA9]), .text([0x65, 0xCC, 0x81]), .text([97, 0, 98]), .text([]), .blob([]), .blob([0, 255]), .integer(.min), .integer(.max), .real(1.25), .null])
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
+func consumerRetainsBudgetsAndRawSQLAlternatives() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        try await db.write { transaction throws(SQLiteError) in
+            _ = try transaction.execute("CREATE TABLE items (id INTEGER, body TEXT)")
+            _ = try transaction.execute("INSERT INTO items VALUES (1,'one'),(2,'two')")
+        }
+        let query = SQLiteQuery(try Select { AllColumns() }.from(TableReference(QualifiedName("items"))).orderBy([OrderingTerm(.ordinal(1))]).emit())
+        let rows = try await db.read { tx throws(SQLiteError) in
+            try query.query(in: tx)
+        }
+        #expect(rows.map(\.values) == [[.integer(1), .text([111,110,101])], [.integer(2), .text([116,119,111])]])
+        do {
+            _ = try await db.read { tx throws(SQLiteError) in
+                try query.query(in: tx, limits: SQLiteQueryLimits(maxRows: 1))
+            }
+            Issue.record("Expected the native result row limit")
+        } catch { #expect(error == SQLiteError.rowLimitExceeded(limit: 1)) }
+        do {
+            _ = try await db.read { tx throws(SQLiteError) in
+                try query.query(in: tx, limits: SQLiteQueryLimits(maxBytes: 1))
+            }
+            Issue.record("Expected the native result byte limit")
+        } catch { #expect(error == SQLiteError.resultTooLarge(limit: 1)) }
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
+func nativeSchemaFailureIsNotHiddenByTheEmitter() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        let query = SQLiteQuery(try Select { Expression.column(QualifiedName("missing_column")) }.emit())
+        do {
+            _ = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+            Issue.record("Native DQS-disabled preparation must reject a missing column")
+        } catch { #expect(error.code == .sqlite) }
+        await db.close()
+    } catch { await db.close(); throw error }
+}

@@ -1,21 +1,84 @@
+/// The closed unary operator vocabulary admitted by F1.
 public enum UnaryOperator: String, Sendable {
-    case plus = "+", minus = "-", not = "NOT", bitwiseNot = "~"
+    /// Unary SQL +.
+    case plus = "+"
+    /// Unary SQL -.
+    case minus = "-"
+    /// SQL NOT.
+    case not = "NOT"
+    /// Unary SQL ~.
+    case bitwiseNot = "~"
 }
 
+/// The closed binary operator vocabulary admitted by F1.
 public enum BinaryOperator: String, Sendable {
-    case add = "+", subtract = "-", multiply = "*", divide = "/", remainder = "%"
+    /// SQL addition.
+    case add = "+"
+    /// SQL subtraction.
+    case subtract = "-"
+    /// SQL multiplication.
+    case multiply = "*"
+    /// SQL division.
+    case divide = "/"
+    /// SQL remainder.
+    case remainder = "%"
+    /// SQL concatenation.
     case concatenate = "||"
-    case equal = "=", notEqual = "<>", lessThan = "<", lessThanOrEqual = "<="
-    case greaterThan = ">", greaterThanOrEqual = ">=", `is` = "IS", isNot = "IS NOT"
-    case and = "AND", or = "OR"
+    /// SQL equality.
+    case equal = "="
+    /// SQL inequality.
+    case notEqual = "<>"
+    /// SQL less-than comparison.
+    case lessThan = "<"
+    /// SQL less-than-or-equal comparison.
+    case lessThanOrEqual = "<="
+    /// SQL greater-than comparison.
+    case greaterThan = ">"
+    /// SQL greater-than-or-equal comparison.
+    case greaterThanOrEqual = ">="
+    /// SQL IS, with native NULL behavior.
+    case `is` = "IS"
+    /// SQL IS NOT, with native NULL behavior.
+    case isNot = "IS NOT"
+    /// SQL AND.
+    case and = "AND"
+    /// SQL OR.
+    case or = "OR"
 }
 
 /// F1's explicitly admitted function vocabulary. Extensions will have their own
 /// checked signatures; arbitrary serializer callbacks are not an escape hatch.
 public enum SQLFunction: Sendable, Equatable {
-    case count, sum, total, average, minimum, maximum
-    case length, lower, upper, absolute, coalesce, nullIf, typeOf, hex
+    /// count with one expression argument.
+    case count
+    /// sum with one expression argument.
+    case sum
+    /// SQLite total with one expression argument.
+    case total
+    /// avg with one expression argument.
+    case average
+    /// min with one or more expressions; native context determines scalar or aggregate behavior.
+    case minimum
+    /// max with one or more expressions; native context determines scalar or aggregate behavior.
+    case maximum
+    /// length with one expression argument.
+    case length
+    /// lower with one expression argument.
+    case lower
+    /// upper with one expression argument.
+    case upper
+    /// abs with one expression argument.
+    case absolute
+    /// coalesce with at least two expressions.
+    case coalesce
+    /// nullif with exactly two expressions.
+    case nullIf
+    /// typeof with one expression argument.
+    case typeOf
+    /// hex with one expression argument.
+    case hex
 
+    /// The exact lowercase SQL spelling admitted by F1.
     public var sqlName: String {
         switch self {
         case .count: "count"
@@ -55,24 +118,41 @@ public enum SQLFunction: Sendable, Equatable {
 /// A concrete, inspectable expression value. Factories bound recursive structure
 /// before retaining it. No algebra, affinity, collation or NULL rewrite occurs.
 public struct Expression: Sendable {
+    /// The inspectable closed syntax of an expression. Construct expressions through the bounded factories on Expression.
     public indirect enum Syntax: Sendable {
+        /// An explicitly qualified column name.
         case column(QualifiedName)
+        /// One parameter occurrence and its separate value.
         case bind(SQLValue)
+        /// A value emitted directly as SQL literal syntax.
         case literal(SQLValue)
+        /// A unary operator and its operand.
         case unary(UnaryOperator, Expression)
+        /// Left operand, binary operator, and right operand.
         case binary(Expression, BinaryOperator, Expression)
+        /// An explicit IS NULL or IS NOT NULL test.
         case isNull(Expression, negated: Bool)
+        /// An ordered IN or NOT IN list, which may be empty in SQLite.
         case inList(Expression, [Expression], negated: Bool)
+        /// BETWEEN or NOT BETWEEN with separate value, lower, and upper operands.
         case between(Expression, lower: Expression, upper: Expression, negated: Bool)
+        /// An operand with an explicit named collation.
         case collate(Expression, Identifier)
+        /// A named built-in F1 function, its ordered arguments and DISTINCT flag.
         case function(SQLFunction, [Expression], distinct: Bool)
+        /// The special count(*) form.
         case countAll
+        /// A retained explicit parenthesis group.
         case grouped(Expression)
+        /// A construction error without retained rejected children.
         case invalid(SQLError)
     }
 
+    /// The normalized syntax or a construction diagnostic.
     public let syntax: Syntax
+    /// The retained expression depth, with a leaf or rejected expression at depth one.
     public let depth: Int
+    /// The retained logical node count, including repeated occurrences.
     public let nodeCount: Int
 
     private init(_ syntax: Syntax, depth: Int = 1, nodes: Int = 1) {
@@ -103,43 +183,55 @@ public struct Expression: Sendable {
         return Self(syntax(), depth: depth, nodes: nodes)
     }
 
+    /// Creates a column reference with one to three explicit name components.
     public static func column(_ name: QualifiedName) -> Self {
         guard !name.parts.isEmpty, name.parts.count <= 3 else {
             return Self(.invalid(.invalidQualification(.column, components: name.parts.count)))
         }
         return Self(.column(name))
     }
+    /// Creates a bound parameter occurrence; the value is not SQL source.
     public static func bind(_ value: SQLValue) -> Self { Self(.bind(value)) }
+    /// Creates an explicit SQL literal, validated on emission.
     public static func literal(_ value: SQLValue) -> Self { Self(.literal(value)) }
+    /// Forms a unary expression, checking retained structure limits.
     public static func unary(_ op: UnaryOperator, _ value: Self) -> Self {
         make([value]) { .unary(op, value) }
     }
+    /// Forms a binary expression with unchanged left and right operand order.
     public static func binary(_ lhs: Self, _ op: BinaryOperator, _ rhs: Self) -> Self {
         make([lhs, rhs]) { .binary(lhs, op, rhs) }
     }
+    /// Forms IS NULL, or IS NOT NULL when negated.
     public static func isNull(_ value: Self, negated: Bool = false) -> Self {
         make([value]) { .isNull(value, negated: negated) }
     }
+    /// Forms IN or NOT IN with an explicitly ordered expression list.
     public static func inList(_ value: Self, _ values: [Self], negated: Bool = false) -> Self {
         guard values.count <= SyntaxLimits.maximumClauseItems else {
             return Self(.invalid(.limitExceeded(.clauseItems)))
         }
         return make([value] + values) { .inList(value, values, negated: negated) }
     }
+    /// Forms BETWEEN or NOT BETWEEN with explicit lower and upper expressions.
     public static func between(
         _ value: Self, lower: Self, upper: Self, negated: Bool = false
     ) -> Self {
         make([value, lower, upper]) { .between(value, lower: lower, upper: upper, negated: negated) }
     }
+    /// Applies one explicitly named collation.
     public static func collate(_ value: Self, _ collation: Identifier) -> Self {
         make([value]) { .collate(value, collation) }
     }
+    /// Forms a vocabulary-checked function call. Arity and DISTINCT are checked on emission.
     public static func call(_ function: SQLFunction, _ arguments: [Self], distinct: Bool = false) -> Self {
         guard arguments.count <= SyntaxLimits.maximumClauseItems else {
             return Self(.invalid(.limitExceeded(.clauseItems)))
         }
         return make(arguments) { .function(function, arguments, distinct: distinct) }
     }
+    /// Creates the special count(*) expression.
     public static func countAll() -> Self { Self(.countAll) }
+    /// Retains a new explicit grouping node.
     public static func grouped(_ value: Self) -> Self { make([value]) { .grouped(value) } }
 }

@@ -117,8 +117,9 @@ is retained as historical evidence and does not substitute for these tests.
 
 ## Remaining admission work
 
-- Native Apple macOS/iOS SDK deployment and execution; WASI build/runtime.
-- Consumer API compatibility and exact SQLValue byte transport to Swift-SQLite.
+- Native Apple macOS/iOS SDK deployment and execution remain open. Linux/WASI
+  external consumer and pinned Linux SQLiteSwift public API tests are recorded
+  separately in [F1b evidence](../Evidence/F1b/README.md).
 - Native extension/provider functions, collations, schema and execution policy.
 - Full F1b runtime allocations/code size/IDE diagnostics over representative queries.
 - Rich grammar F2/F3 and separately qualified typed result packs/macros F4.

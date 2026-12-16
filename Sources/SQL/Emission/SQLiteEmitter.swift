@@ -1,8 +1,11 @@
 /// SQL bytes and ordered occurrence bindings. Values are never interpolated.
 public struct RenderedSQL: Sendable, Equatable {
+    /// The emitted SQL source without a terminating semicolon.
     public let sql: String
+    /// The exact value sequence in parameter occurrence order.
     public let bindings: [SQLValue]
 
+    /// Tests exact UTF-8 SQL and ordered representation values.
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.sql.utf8.elementsEqual(rhs.sql.utf8) && lhs.bindings == rhs.bindings
     }

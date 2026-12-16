@@ -1,33 +1,55 @@
+/// A projected expression with an optional alias, or a wildcard.
 public enum Selection: Sendable {
+    /// A result expression with an optional output alias.
     case expression(Expression, alias: Identifier?)
+    /// All result columns, optionally qualified by one table or alias identifier.
     case wildcard(table: Identifier?)
 }
 
+/// A named SQL source with an optional explicitly quoted alias.
 public struct TableReference: Sendable {
+    /// The explicit one- or two-component table name.
     public let name: QualifiedName
+    /// The optional explicit source alias.
     public let alias: Identifier?
 
+    /// Creates a table reference. Qualification is checked when admitted to a statement.
     public init(_ name: QualifiedName, alias: Identifier? = nil) {
         self.name = name
         self.alias = alias
     }
 }
 
+/// The admitted F1 join keywords.
 public enum JoinKind: String, Sendable {
-    case inner = "INNER JOIN", left = "LEFT JOIN", cross = "CROSS JOIN"
+    /// INNER JOIN; requires an ON or USING constraint.
+    case inner = "INNER JOIN"
+    /// LEFT JOIN; requires an ON or USING constraint.
+    case left = "LEFT JOIN"
+    /// CROSS JOIN; no constraint is admitted.
+    case cross = "CROSS JOIN"
 }
 
+/// The constraint associated with a join. Emission checks its compatibility with the kind.
 public enum JoinConstraint: Sendable {
+    /// An explicit ON expression.
     case on(Expression)
+    /// An ordered, nonempty list of unqualified column names.
     case using([Identifier])
+    /// No constraint; admitted only for CROSS JOIN.
     case none
 }
 
+/// A join contribution connecting a named source to the preceding FROM tree.
 public struct Join: Sendable {
+    /// The join keyword.
     public let kind: JoinKind
+    /// The source contributed by the join.
     public let table: TableReference
+    /// The explicit join constraint.
     public let constraint: JoinConstraint
 
+    /// Creates a join whose grammar is checked during emission.
     public init(_ kind: JoinKind, _ table: TableReference, constraint: JoinConstraint) {
         self.kind = kind
         self.table = table
@@ -35,19 +57,39 @@ public struct Join: Sendable {
     }
 }
 
-public enum SortDirection: String, Sendable { case ascending = "ASC", descending = "DESC" }
-public enum NullOrder: String, Sendable { case first = "FIRST", last = "LAST" }
+/// An explicit direction for an ORDER BY term.
+public enum SortDirection: String, Sendable {
+    /// Emit ASC.
+    case ascending = "ASC"
+    /// Emit DESC.
+    case descending = "DESC"
+}
+/// An explicit placement for NULL values, subject to dialect admission.
+public enum NullOrder: String, Sendable {
+    /// Emit NULLS FIRST.
+    case first = "FIRST"
+    /// Emit NULLS LAST.
+    case last = "LAST"
+}
 
+/// A SQL expression or an explicitly positional output-column reference.
 public enum OrderTarget: Sendable {
+    /// Order by the supplied SQL expression; native integer-literal interpretation applies.
     case expression(Expression)
+    /// Order by a positive one-based result column position.
     case ordinal(Int)
 }
 
+/// An ORDER BY term with independently optional direction and NULL placement.
 public struct OrderingTerm: Sendable {
+    /// The expression or ordinal to order by.
     public let target: OrderTarget
+    /// An explicit direction, or nil to omit it.
     public let direction: SortDirection?
+    /// Explicit NULL placement, or nil to omit it.
     public let nulls: NullOrder?
 
+    /// Creates an ordering term with independently optional direction and NULL placement.
     public init(_ target: OrderTarget, direction: SortDirection? = nil, nulls: NullOrder? = nil) {
         self.target = target
         self.direction = direction
@@ -55,10 +97,14 @@ public struct OrderingTerm: Sendable {
     }
 }
 
+/// The LIMIT expression and optional OFFSET expression.
 public struct RowLimit: Sendable {
+    /// The native LIMIT expression.
     public let count: Expression
+    /// An optional native OFFSET expression.
     public let offset: Expression?
 
+    /// Creates limit syntax; native engine rules determine expression validity.
     public init(_ count: Expression, offset: Expression? = nil) {
         self.count = count
         self.offset = offset
@@ -69,14 +115,23 @@ public struct RowLimit: Sendable {
 /// clauses preserve the first diagnostic instead of overwriting or merging.
 /// This syntax value grants no database execution or read-only authority.
 public struct Select: Sendable {
+    /// The normalized projection items in source order.
     public private(set) var projection: [Selection]
+    /// The optional FROM table.
     public private(set) var source: TableReference?
+    /// JOIN contributions in their original order.
     public private(set) var joins: [Join] = []
+    /// The optional WHERE expression.
     public private(set) var predicate: Expression?
+    /// The optional ordered GROUP BY expression list.
     public private(set) var grouping: [Expression]?
+    /// The optional HAVING expression.
     public private(set) var havingPredicate: Expression?
+    /// The optional ordered list of ORDER BY terms.
     public private(set) var ordering: [OrderingTerm]?
+    /// The optional LIMIT and OFFSET syntax.
     public private(set) var rowLimit: RowLimit?
+    /// Whether SELECT DISTINCT was requested.
     public private(set) var isDistinct = false
     var constructionError: SQLError?
     // Same units as the emitter: statement, selections, tables, joins,
@@ -84,8 +139,10 @@ public struct Select: Sendable {
     // avoid traversing retained subtrees when another clause is appended.
     private var retainedNodeCount = 1
 
+    /// The first recorded construction failure, if any.
     public var diagnostic: SQLError? { constructionError }
 
+    /// Constructs a concrete normalized projection from explicit result columns.
     public init(_ projection: [Selection]) {
         self.projection = []
         guard projection.count <= SyntaxLimits.maximumClauseItems else {
@@ -100,6 +157,7 @@ public struct Select: Sendable {
         self.projection = projection
     }
 
+    /// Adds the FROM source; a repeated FROM diagnoses.
     public func from(_ table: TableReference) -> Self {
         guard constructionError == nil else { return self }
         var copy = self
@@ -108,6 +166,7 @@ public struct Select: Sendable {
         return copy
     }
 
+    /// Appends a JOIN contribution, preserving join order.
     public func join(_ join: Join) -> Self {
         guard constructionError == nil else { return self }
         var copy = self
@@ -127,6 +186,7 @@ public struct Select: Sendable {
         return copy
     }
 
+    /// Adds one WHERE expression; compose multiple conditions explicitly.
     public func `where`(_ condition: Expression) -> Self {
         guard constructionError == nil else { return self }
         var copy = self
@@ -135,6 +195,7 @@ public struct Select: Sendable {
         return copy
     }
 
+    /// Adds a GROUP BY list. Empty or repeated lists diagnose.
     public func groupBy(_ expressions: [Expression]) -> Self {
         guard constructionError == nil else { return self }
         var copy = self
@@ -153,6 +214,7 @@ public struct Select: Sendable {
         return copy
     }
 
+    /// Adds one HAVING expression. Aggregate legality is checked natively.
     public func having(_ condition: Expression) -> Self {
         guard constructionError == nil else { return self }
         var copy = self
@@ -161,6 +223,7 @@ public struct Select: Sendable {
         return copy
     }
 
+    /// Adds an ORDER BY list. Empty or repeated lists diagnose.
     public func orderBy(_ terms: [OrderingTerm]) -> Self {
         guard constructionError == nil else { return self }
         var copy = self
@@ -181,6 +244,7 @@ public struct Select: Sendable {
         return copy
     }
 
+    /// Adds LIMIT and optionally OFFSET; repeated LIMIT diagnoses.
     public func limit(_ count: Expression, offset: Expression? = nil) -> Self {
         guard constructionError == nil else { return self }
         var copy = self
@@ -194,6 +258,7 @@ public struct Select: Sendable {
         return copy
     }
 
+    /// Adds SELECT DISTINCT; repetition diagnoses.
     public func distinct() -> Self {
         guard constructionError == nil else { return self }
         var copy = self
@@ -231,6 +296,7 @@ public struct Select: Sendable {
         return admit(1)
     }
 
+    /// Emits SQL and separate ordered bindings, or throws a typed diagnostic. The profile does not inspect a native engine.
     public func emit(
         profile: SQLiteProfile = .baseline,
         limits: SQLLimits = .default

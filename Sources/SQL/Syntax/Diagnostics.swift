@@ -1,30 +1,79 @@
+/// The unit of a resource budget exceeded during construction or emission.
 public enum SQLLimitKind: String, Sendable {
-    case sqlBytes, nodes, depth, bindings, bindingBytes, clauseItems
+    /// The budget for UTF-8 SQL source bytes.
+    case sqlBytes
+    /// The budget for logical syntax node visits.
+    case nodes
+    /// The budget for expression depth with root one.
+    case depth
+    /// The budget for parameter occurrences.
+    case bindings
+    /// The budget for binding payload bytes.
+    case bindingBytes
+    /// The budget for items per bounded list.
+    case clauseItems
 }
 
+/// The statement clause named by a structured diagnostic.
 public enum SQLClause: String, Sendable {
-    case projection, from, `where`, groupBy, having, orderBy, limit, distinct
+    /// The PROJECTION clause.
+    case projection
+    /// The FROM clause.
+    case from
+    /// The WHERE clause.
+    case `where`
+    /// The GROUP BY clause.
+    case groupBy
+    /// The HAVING clause.
+    case having
+    /// The ORDER BY clause.
+    case orderBy
+    /// The LIMIT clause.
+    case limit
+    /// The DISTINCT clause.
+    case distinct
 }
 
-public enum SQLNameRole: String, Sendable { case column, table }
+/// The qualification role used to validate a compound SQL name.
+public enum SQLNameRole: String, Sendable {
+    /// A column name with one to three components.
+    case column
+    /// A table name with one or two components.
+    case table
+}
 
 /// Diagnostics deliberately contain no identifiers, literal values or bind data.
 public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
+    /// A specified construction or emission budget was exceeded.
     case limitExceeded(SQLLimitKind)
+    /// A negative limit or a nonpositive expression depth was requested.
     case invalidLimits
+    /// An identifier contains a forbidden NUL byte.
     case nulInIdentifier
+    /// An explicit text literal contains NUL; use a binding instead.
     case nulInTextLiteral
+    /// The number of components is invalid for the named role.
     case invalidQualification(SQLNameRole, components: Int)
+    /// A clause that requires at least one item was empty.
     case emptyClause(SQLClause)
+    /// A singleton clause was requested more than once.
     case duplicateClause(SQLClause)
+    /// A JOIN was supplied without a FROM source.
     case joinWithoutFrom
+    /// A join constraint is incompatible with its kind or has empty USING.
     case invalidJoinConstraint
+    /// An explicitly positional ordering target is out of range.
     case invalidOrderOrdinal
+    /// A non-finite Double value was supplied for emission.
     case nonFiniteReal
+    /// The expression argument count is outside the F1 signature.
     case invalidFunctionArity(SQLFunction)
+    /// DISTINCT was requested for an unsupported function or arity.
     case invalidDistinctFunction(SQLFunction)
+    /// A feature is not admitted by the selected syntax profile.
     case unsupportedFeature(SQLiteFeature)
 
+    /// A data-free human-readable description of the diagnostic.
     public var description: String {
         switch self {
         case .limitExceeded(let kind): "SQL limit exceeded: \(kind.rawValue)"
@@ -49,19 +98,30 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
 /// Construction ceilings protect retained recursive syntax and its teardown.
 /// Emission limits may be lower. Host code executed by a builder is not sandboxed.
 public enum SyntaxLimits {
+    /// The hard construction ceiling of 128 expression levels.
     public static let maximumDepth = 128
+    /// The hard construction ceiling of 100,000 retained logical syntax nodes.
     public static let maximumNodes = 100_000
+    /// The hard construction ceiling of 4,096 items per normalized list.
     public static let maximumClauseItems = 4_096
 }
 
+/// Configurable emission budgets. Construction ceilings remain independent.
 public struct SQLLimits: Sendable {
+    /// The maximum UTF-8 SQL source bytes admitted by emission.
     public var sqlBytes: Int
+    /// The maximum logical syntax node visits admitted by emission.
     public var nodes: Int
+    /// The maximum expression depth with root one admitted by emission.
     public var depth: Int
+    /// The maximum parameter occurrences admitted by emission.
     public var bindings: Int
+    /// The maximum binding payload bytes admitted by emission.
     public var bindingBytes: Int
+    /// The maximum items per bounded list admitted by emission.
     public var clauseItems: Int
 
+    /// Creates explicit emission budgets; invalid values diagnose when emitting.
     public init(
         sqlBytes: Int = 1_048_576,
         nodes: Int = 100_000,
@@ -78,5 +138,6 @@ public struct SQLLimits: Sendable {
         self.clauseItems = clauseItems
     }
 
+    /// The F1 default emission budgets.
     public static let `default` = Self()
 }

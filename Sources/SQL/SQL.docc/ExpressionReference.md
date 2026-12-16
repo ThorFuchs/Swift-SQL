@@ -1,0 +1,64 @@
+# Expression reference
+
+Use the admitted operator and function vocabulary without introducing new SQL semantics.
+
+The methods on ``SQLExpressible`` return concrete ``Expression`` values.
+Operations retain operand order and explicit grouping.
+
+| Swift method | SQL |
+| --- | --- |
+| eq / notEquals | = / <> |
+| lessThan / lessThanOrEqual | < / <= |
+| greaterThan / greaterThanOrEqual | > / >= |
+| is / isNot | IS / IS NOT |
+| and / or / not | AND / OR / NOT |
+| adding / subtracting | + / - |
+| multiplied(by:) / divided(by:) / remainder(dividingBy:) | multiplication / division / remainder |
+| concatenating | concatenation, double vertical bar |
+| negated / unaryPlus / bitwiseNot | unary - / + / ~ |
+| isNull / isNotNull | IS NULL / IS NOT NULL |
+| in / notIn | IN / NOT IN |
+| between(_:and:) / notBetween(_:and:) | BETWEEN / NOT BETWEEN |
+| collated / grouped | COLLATE / explicit parentheses |
+
+There is no Swift Boolean conversion of SQL predicates. SQL comparison with
+NULL is not equivalent to Swift optional equality. Empty IN lists retain
+SQLite semantics rather than being rewritten into constants.
+
+```swift
+import SQL
+
+let col = Expression.column(QualifiedName("score"))
+let condition = col.between(Bind(.integer(1)), and: Bind(.integer(10)))
+    .and(col.isNotNull())
+let result = try Select { col }.where(condition).emit()
+precondition(result.sql == "SELECT \"score\" WHERE ((\"score\" BETWEEN ?1 AND ?2) AND (\"score\" IS NOT NULL))")
+precondition(result.bindings == [.integer(1), .integer(10)])
+```
+
+## Functions
+
+Construct a call through `Expression.call`. F1 admits this closed vocabulary:
+
+| Function spelling | Arguments |
+| --- | --- |
+| count, sum, total, avg | 1 |
+| min, max | 1 or more |
+| length, lower, upper, abs, typeof, hex | 1 |
+| coalesce | 2 or more |
+| nullif | 2 |
+
+DISTINCT is admitted only for count, sum, total, avg, min and max with exactly
+one argument. COUNT(*) uses `Expression.countAll()`. The selected SQLite
+engine determines the return type and contextual legality.
+
+```swift
+import SQL
+
+let f = Expression.call(.coalesce, [.bind(.null), .literal(.text("fallback"))])
+let result = try Select { f; Expression.countAll() }.emit()
+precondition(result.sql == "SELECT coalesce(?1, 'fallback'), count(*)")
+precondition(result.bindings == [.null])
+```
+
+JSON, FTS, vector functions, CASE, subqueries and window syntax are outside F1.

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swift-SQL F1 — Language Specification</title>
+<style>
+:root { color-scheme:light dark; font-family:system-ui,sans-serif; line-height:1.55; }
+body { margin: 0 auto; padding: 2rem clamp(1rem, 5vw, 4rem) 4rem; max-width:76rem; }
+h1,h2,h3 { line-height:1.2; } h1 { font-size:clamp(2rem,4vw,3.2rem); letter-spacing:-.035em; }
+h2 { border-bottom:1px solid #8887; padding-bottom:.4rem; margin-top:2.5rem; }
+header { border-top: 5px solid #397ab9; padding-top:.7rem; }
+.meta { color:inherit; font-size:.94rem; } nav ol { columns:2; padding-left:1.6rem; }
+a { color: #1765a6; } @media(prefers-color-scheme:dark) { a {color:#9bcfff;} }
+code,pre { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+pre { white-space: pre-wrap; overflow-wrap:anywhere; padding:1rem; border:1px solid #8887; background:#8881; }
+code { overflow-wrap:anywhere; } table { border-collapse:collapse; width:100%; margin:1rem 0; }
+th,td { text-align:left; vertical-align:top; border:1px solid #8887; padding:.55rem .65rem; }
+th { background:#8882; } .note { border-left:4px solid #397ab9; padding:.4rem 1rem; background:#397ab90c; }
+.req { font-size:.9rem; font-weight:650; white-space:nowrap; } dt { font-weight:650; } dd {margin-bottom:.55rem;}
+@media(max-width:650px){ nav ol{columns:1;} table{font-size:.87rem;} }
+@media print {body{max-width:none;padding:0;} a{color:inherit;} article{break-inside:avoid;} }
+</style>
+</head>
+<body>
+<header>
+<p class="meta">Swift-SQL · Language Specifications</p>
+<h1>Swift-SQL F1</h1>
+<p>SQL authoring, normalized syntax and emission</p>
+<p><strong>Project Editor’s Draft — 16 December 2026</strong></p>
+<dl>
+<dt>Profile</dt><dd>F1 SELECT / SQLite 3.54.1 syntax baseline</dd>
+<dt>Status</dt><dd>Experimental. Not a stable release, W3C publication, or ISO SQL specification.</dd>
+<dt>Source</dt><dd><a href="https://github.com/ThorFuchs/Swift-SQL">Swift-SQL repository</a> · <a href="../Sources/SQL/SQL.docc/SQL.md">DocC API catalog</a></dd>
+</dl>
+</header>
+<main>
+<section id="abstract">
+<h2>Abstract</h2>
+<p>This document specifies a forward projection from typed Swift authoring values to
+a bounded SQL syntax tree, and from that tree to an ordered SQL string and parameter
+sequence. It establishes a deliberately small, explicit F1 SELECT profile. SQL semantics
+are those of the selected native engine; the language layer does not define an alternative
+relational algebra, database connection, model store, optimizer or reverse compiler.</p>
+</section>
+<nav aria-label="Table of contents">
+<h2>Contents</h2>
+<ol>
+<li><a href="#conformance">Conformance</a></li>
+<li><a href="#model">Syntax and authoring model</a></li>
+<li><a href="#grammar">Statement grammar</a></li>
+<li><a href="#expressions">Expression grammar and vocabulary</a></li>
+<li><a href="#values">Names and value representations</a></li>
+<li><a href="#emission">Emission algorithm</a></li>
+<li><a href="#limits">Resource and diagnostic contract</a></li>
+<li><a href="#consumer">Dialect and consumer boundary</a></li>
+<li><a href="#example">Worked example (informative)</a></li>
+<li><a href="#verification">Conformance evidence (informative)</a></li>
+<li><a href="#references">References</a></li>
+</ol>
+</nav>
+<section id="conformance">
+<h2>1. Conformance</h2>
+<p>Except for sections or paragraphs explicitly marked informative, the provisions in
+sections 1–8 are normative for this project draft. The uppercase key words MUST,
+MUST NOT, SHOULD, SHOULD NOT and MAY have the meanings defined in BCP 14
+(<a href="https://www.rfc-editor.org/rfc/rfc2119">RFC 2119</a>,
+<a href="https://www.rfc-editor.org/rfc/rfc8174">RFC 8174</a>) when, and only when,
+they appear in uppercase.</p>
+<dl>
+<dt><dfn>Authoring implementation</dfn></dt><dd>Implementation of Swift-facing construction and role admission.</dd>
+<dt><dfn>Emitter</dfn></dt><dd>Implementation of normalized syntax validation and generation of SQL and bindings.</dd>
+<dt><dfn>Consumer</dfn></dt><dd>Integration that binds and executes emitted SQL against a selected engine.</dd>
+</dl>
+<p id="F1-C01"><a class="req" href="#F1-C01">F1-C01</a> A claim of F1 conformance MUST identify the class, profile, implementation revision and tested platform. Support for F1 MUST NOT be presented as complete SQL, database execution, or extension support.</p>
+</section>
+<section id="model">
+<h2>2. Syntax and authoring model</h2>
+<p id="F1-A01"><a class="req" href="#F1-A01">F1-A01</a> Authoring MUST preserve the explicit SQL operators, children, names, aliases, lists and grouping in normalized syntax. Swift host branches and loops choose and contribute nodes; they MUST NOT acquire implicit SQL CASE or iteration semantics.</p>
+<p id="F1-A02"><a class="req" href="#F1-A02">F1-A02</a> The built-in role system MUST admit expressions in projections and expression lists, aliases and wildcards only in projection, and explicit ordering terms in ordering lists. Every branch of a built-in conditional contribution MUST satisfy the receiving role. A normalized statement MUST NOT retain the generic builder structure.</p>
+<p id="F1-A03"><a class="req" href="#F1-A03">F1-A03</a> Table descriptors MUST use the explicit SQL name assigned to a field. An alias, when present, MUST qualify its columns instead of the original table name. Unknown Swift members MUST NOT silently become column names. A typed field MUST NOT imply verified native schema or nullability.</p>
+<p id="F1-A04"><a class="req" href="#F1-A04">F1-A04</a> A modifier MUST produce a statement value without mutating its input. FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT and DISTINCT MUST be singletons; repetition MUST diagnose instead of replacing or implicitly combining clauses. JOIN contributions MUST retain their original order.</p>
+</section>
+<section id="grammar">
+<h2>3. Statement grammar</h2>
+<p id="F1-G01"><a class="req" href="#F1-G01">F1-G01</a> The emitted statement MUST follow the following structural grammar. It MUST NOT include a terminating semicolon or arbitrary user-supplied SQL fragments. In this grammar quoted terminals denote SQL token spellings; brackets denote optional syntax, braces denote repetition, and vertical bars denote alternatives. Whitespace is specified by section 6.</p>
+<pre>statement  = "SELECT" ["DISTINCT"] projection
+             ["FROM" table {join}]
+             ["WHERE" expr] ["GROUP BY" expr-list]
+             ["HAVING" expr] ["ORDER BY" order-list]
+             ["LIMIT" expr ["OFFSET" expr]]
+projection = selection {"," selection}
+selection  = expr ["AS" identifier] | "*" | identifier "." "*"
+table      = table-name ["AS" identifier]
+table-name = identifier ["." identifier]
+join       = ("INNER JOIN" | "LEFT JOIN") table constraint
+             | "CROSS JOIN" table
+constraint = "ON" expr | "USING" "(" identifier {"," identifier} ")"
+order-list = order-term {"," order-term}
+order-term = (expr | ordinal) ["ASC" | "DESC"]
+             ["NULLS" ("FIRST" | "LAST")]
+expr-list  = expr {"," expr}
+ordinal    = positive decimal integer</pre>
+<p id="F1-G02"><a class="req" href="#F1-G02">F1-G02</a> A projection MUST be nonempty. If supplied, GROUP BY and ORDER BY MUST be nonempty. A join MUST have a FROM source; INNER and LEFT require ON or nonempty USING, whereas CROSS MUST have no constraint.</p>
+<p id="F1-G03"><a class="req" href="#F1-G03">F1-G03</a> An explicit order ordinal MUST be positive and MUST NOT exceed a known output width. With any wildcard, output width is not known to the emitter; native preparation MUST validate the ordinal. Expression-form integers retain native SQLite positional interpretation.</p>
+</section>
+<section id="expressions">
+<h2>4. Expression grammar and vocabulary</h2>
+<p id="F1-E01"><a class="req" href="#F1-E01">F1-E01</a> The expression vocabulary MUST be closed to the following forms in F1. The emitter MUST preserve left/right operand order, grouping, NULL tests and empty IN lists, without algebraic or NULL-specific rewrites.</p>
+<pre>expr       = column-name | parameter | literal
+             | "(" unary expr ")" | "(" expr binary expr ")"
+             | "(" expr "IS" ["NOT"] "NULL" ")"
+             | "(" expr ["NOT"] "IN" "(" [expr-list] ")" ")"
+             | "(" expr ["NOT"] "BETWEEN" expr "AND" expr ")"
+             | "(" expr "COLLATE" identifier ")"
+             | function "(" ["DISTINCT"] expr-list ")"
+             | "count(*)" | "(" expr ")"
+column-name = identifier ["." identifier ["." identifier]]
+unary      = "+" | "-" | "NOT" | "~"
+binary     = "+" | "-" | "*" | "/" | "%" | "||"
+             | "=" | "&lt;&gt;" | "&lt;" | "&lt;=" | "&gt;" | "&gt;="
+             | "IS" | "IS NOT" | "AND" | "OR"</pre>
+<p id="F1-E02"><a class="req" href="#F1-E02">F1-E02</a> Function arguments MUST satisfy the following arities. DISTINCT MUST be admitted only for count, sum, total, avg, min and max with exactly one argument. The separate count(*) form MUST have no expression arguments.</p>
+<table><thead><tr><th scope="col">SQL spelling</th><th scope="col">Swift case</th><th scope="col">Arity</th></tr></thead><tbody>
+<tr><td>count, sum, total, avg</td><td>count, sum, total, average</td><td>1</td></tr>
+<tr><td>min, max</td><td>minimum, maximum</td><td>≥ 1</td></tr>
+<tr><td>length, lower, upper, abs, typeof, hex</td><td>length, lower, upper, absolute, typeOf, hex</td><td>1</td></tr>
+<tr><td>coalesce</td><td>coalesce</td><td>≥ 2</td></tr>
+<tr><td>nullif</td><td>nullIf</td><td>2</td></tr>
+</tbody></table>
+<p class="note"><strong>Informative:</strong> CASE, LIKE, arbitrary functions, subqueries, compound SELECT, CTE, windows, DML, DDL, JSON/FTS/vector extensions are not yet in F1. An integer bound as an ORDER BY scalar is not the same syntax as an explicit ordinal.</p>
+</section>
+<section id="values">
+<h2>5. Names and value representations</h2>
+<p id="F1-V01"><a class="req" href="#F1-V01">F1-V01</a> An <dfn>identifier</dfn> MUST contain exactly one component as submitted by the caller. It MUST be emitted between double quotes with each embedded double quote doubled. A dot within a component MUST NOT split it. NUL MUST be rejected. Empty identifiers MAY be submitted; native name resolution decides their validity. Column names MUST have one to three explicit components, table names one to two, alias and wildcard qualifier one component.</p>
+<p id="F1-V02"><a class="req" href="#F1-V02">F1-V02</a> The <dfn>value domain</dfn> MUST distinguish NULL, signed 64-bit INTEGER, IEEE-754 binary64 REAL, Unicode TEXT encoded as UTF-8, and BLOB octets. Non-finite REAL values MUST be rejected by F1 emission. Representation identity MUST compare integer values, real bit patterns, UTF-8 text bytes and blob bytes without type coercion. Identifier equality and hashing MUST use UTF-8 byte identity, not Unicode canonical equivalence.</p>
+<p id="F1-V03"><a class="req" href="#F1-V03">F1-V03</a> A bound value MUST NOT be interpolated into SQL. A literal MUST be explicit and rendered using the following representation rules. TEXT literals containing NUL MUST be rejected; bound TEXT MAY contain NUL. Empty TEXT and empty BLOB MUST remain distinct.</p>
+<table><thead><tr><th scope="col">Value</th><th scope="col">Literal</th><th scope="col">Binding payload bytes</th></tr></thead><tbody>
+<tr><td>NULL</td><td>NULL</td><td>0</td></tr>
+<tr><td>INTEGER</td><td>Signed decimal representation</td><td>8</td></tr>
+<tr><td>REAL</td><td>Swift Double finite decimal representation; native literal interpretation</td><td>8</td></tr>
+<tr><td>TEXT</td><td>Single-quoted; embedded single quotes doubled</td><td>UTF-8 length</td></tr>
+<tr><td>BLOB</td><td>X'…' with two uppercase hex digits per byte</td><td>Octet count</td></tr>
+</tbody></table>
+</section>
+<section id="emission">
+<h2>6. Emission algorithm</h2>
+<p id="F1-M01"><a class="req" href="#F1-M01">F1-M01</a> For fixed admitted syntax, profile and limits, each successful emission MUST return the same UTF-8 SQL and ordered representation values. Keywords use the spellings in sections 3–4; built-in function names use lowercase. Clauses and operands use single ASCII spaces; list delimiters are comma followed by one space, qualification uses a dot without surrounding spaces, and function names directly precede opening parentheses. Literal and identifier contents retain their bytes except for required escaping. Explicit grouping and composite operators MUST emit parentheses as in section 4.</p>
+<p id="F1-M02"><a class="req" href="#F1-M02">F1-M02</a> Starting with an empty binding sequence, traverse projection, source, joins, WHERE, grouping, HAVING, ordering and limit/offset in SQL clause order; traverse expression children and lists left-to-right. At each bound occurrence, append its value and emit a decimal parameter <code>?N</code>, where N is the resulting one-based sequence length. Identical/reused values MUST NOT deduplicate. A failed emission MUST NOT return partial SQL or bindings.</p>
+<p class="note"><strong>Informative:</strong> This forward mapping is deterministic; it does not assert an injective mapping from Swift source to SQL or preserve original Swift formatting, variable names or source code. Reverse import is outside F1.</p>
+</section>
+<section id="limits">
+<h2>7. Resource and diagnostic contract</h2>
+<p id="F1-L01"><a class="req" href="#F1-L01">F1-L01</a> Construction MUST bound retained expressions to depth 128 (root = 1), total logical syntax nodes per statement to 100,000, and normalized individual lists to 4,096 items. Failed recursive construction MUST NOT retain rejected children; subsequent wrapping MUST NOT grow an unbounded rejected chain. Built-in list contributions MUST check their bound before appending. The construction error MUST be preserved as the first recorded diagnostic; valid previously retained syntax MAY remain in an invalid statement.</p>
+<p id="F1-L02"><a class="req" href="#F1-L02">F1-L02</a> Emission MUST check configurable budgets as follows. Negative limits or depth less than one MUST diagnose. Accounting MUST NOT overflow. Construction ceilings remain independent of requested emission budgets. Shared syntax and repeated bindings MUST count by occurrence.</p>
+<table><thead><tr><th scope="col">Budget</th><th scope="col">Default</th><th scope="col">Accounting</th></tr></thead><tbody>
+<tr><td>SQL bytes</td><td>1,048,576</td><td>All emitted UTF-8 bytes including escaping and syntax</td></tr>
+<tr><td>Nodes</td><td>100,000</td><td>Statement, each selection, table reference, join, ordering term, expression</td></tr>
+<tr><td>Depth</td><td>128</td><td>Each root expression is depth 1; each child adds 1</td></tr>
+<tr><td>Bindings</td><td>999</td><td>Every bound occurrence</td></tr>
+<tr><td>Binding bytes</td><td>16,777,216</td><td>Sum of payload units from section 5</td></tr>
+<tr><td>Clause items</td><td>4,096</td><td>Each projection, join, USING, expression and ordering list separately</td></tr>
+</tbody></table>
+<p id="F1-L03"><a class="req" href="#F1-L03">F1-L03</a> Rejection MUST produce a structured SQLError from the following categories; diagnostic descriptions MUST NOT include user identifiers, literal values or bind data. If several independent emission violations exist, the traversal may determine which is diagnosed first.</p>
+<table><thead><tr><th scope="col">Diagnostic</th><th scope="col">Condition</th></tr></thead><tbody>
+<tr><td>limitExceeded(kind), invalidLimits</td><td>Resource budget or invalid limit configuration</td></tr>
+<tr><td>nulInIdentifier, nulInTextLiteral, invalidQualification</td><td>Invalid name/literal representation or component arity</td></tr>
+<tr><td>emptyClause, duplicateClause, joinWithoutFrom, invalidJoinConstraint, invalidOrderOrdinal</td><td>Statement grammar violation</td></tr>
+<tr><td>nonFiniteReal, invalidFunctionArity, invalidDistinctFunction</td><td>Value or expression admission</td></tr>
+<tr><td>unsupportedFeature</td><td>Syntax outside selected profile</td></tr>
+</tbody></table>
+<p class="note"><strong>Informative:</strong> Arbitrary Swift code, custom content contributions and input allocations before normalization are not sandboxed. Native engine limits and result limits are separate.</p>
+</section>
+<section id="consumer">
+<h2>8. Dialect and consumer boundary</h2>
+<p id="F1-P01"><a class="req" href="#F1-P01">F1-P01</a> The baseline syntax profile MUST identify SQLite 3.54.1; a version less than 3.30.0 MUST reject explicit NULLS FIRST/LAST. Profile selection MUST NOT represent runtime engine detection, extension activation, support for an unimplemented grammar family, or authorization.</p>
+<p id="F1-P02"><a class="req" href="#F1-P02">F1-P02</a> A conforming SQLite consumer MUST prepare SQL natively, bind parameters by occurrence preserving their storage classes and exact TEXT/BLOB bytes, retain native errors and enforce its own policies. It MUST NOT grant execution authority merely because the syntax is SELECT or preparation succeeded. Native schema resolution, affinity, collation, grouping legality, installed functions, effects, and resource limits remain the consumer's responsibility.</p>
+<p id="F1-P03"><a class="req" href="#F1-P03">F1-P03</a> The core MUST NOT depend on a database engine, Foundation, a macro plugin or arbitrary serializer callbacks. The SQLite integration MAY be implemented separately; it MUST NOT require callers to abandon raw SQL or change native transaction boundaries.</p>
+</section>
+<section id="example">
+<h2>9. Worked example (informative)</h2>
+<pre>import SQL
+
+struct Item: Sendable {
+    let name = Field&lt;String&gt;("name")
+}
+let t = Table("items", schema: Item())
+let name = t.column(\.name)
+let q = Select { name }
+    .from(t)
+    .where(name.eq(Bind(.text("research"))))
+let r = try q.emit()</pre>
+<p>SQL:</p>
+<pre>SELECT "items"."name" FROM "items" WHERE ("items"."name" = ?1)</pre>
+<p>Bindings: <code>[.text("research")]</code>. Neither the field declaration nor emission opens a connection. See the executable DocC catalog for broader examples.</p>
+</section>
+<section id="verification">
+<h2>10. Conformance evidence (informative)</h2>
+<p>Each row links a stable normative rule identifier to its primary witness, not a proof of all possible behaviors. Use the qualification receipts for the exact build and test environment. The example in section 9 is checked as part of the documentation tool.</p>
+<table><thead><tr><th scope="col">Rules</th><th scope="col">Primary witness</th></tr></thead><tbody>
+<tr><td><a href="#F1-C01">F1-C01</a></td><td><a href="../Tools/qualify.py">qualification driver</a> and receipts</td></tr>
+<tr><td><a href="#F1-A01">F1-A01</a>, <a href="#F1-A02">F1-A02</a>, <a href="#F1-A03">F1-A03</a></td><td><a href="../Tests/SQLTests/DSLTests.swift">DSLTests</a>, <a href="../Tests/SQLTests/BuilderComparisonTests.swift">BuilderComparisonTests</a>, compile-negative corpus</td></tr>
+<tr><td><a href="#F1-A04">F1-A04</a>, <a href="#F1-G01">F1-G01</a>, <a href="#F1-G02">F1-G02</a>, <a href="#F1-G03">F1-G03</a>, <a href="#F1-E01">F1-E01</a>, <a href="#F1-E02">F1-E02</a></td><td><a href="../Tests/SQLTests/EmitterTests.swift">EmitterTests</a>, independent <a href="../Tools/sqlite_oracle.py">SQLite oracle</a></td></tr>
+<tr><td><a href="#F1-V01">F1-V01</a>, <a href="#F1-V02">F1-V02</a>, <a href="#F1-V03">F1-V03</a>, <a href="#F1-M01">F1-M01</a>, <a href="#F1-M02">F1-M02</a></td><td><a href="../Tests/SQLTests/EmitterTests.swift">EmitterTests</a>, <a href="../Tests/SQLTests/LimitsTests.swift">LimitsTests</a>, SQLite oracle</td></tr>
+<tr><td><a href="#F1-L01">F1-L01</a>, <a href="#F1-L02">F1-L02</a>, <a href="#F1-L03">F1-L03</a></td><td><a href="../Tests/SQLTests/ConstructionTests.swift">ConstructionTests</a>, LimitsTests, EmitterTests</td></tr>
+<tr><td><a href="#F1-P01">F1-P01</a>, <a href="#F1-P02">F1-P02</a>, <a href="#F1-P03">F1-P03</a></td><td>EmitterTests, <a href="../Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift">adapter tests</a>, <a href="../Tools/ConsumerWitness/Sources/SQLConsumerWitness/main.swift">external consumer</a> and dependency graph</td></tr>
+</tbody></table>
+</section>
+<section id="references">
+<h2>11. References</h2>
+<ul>
+<li><a href="https://www.sqlite.org/lang_select.html">SQLite SELECT</a> (native SQL syntax and semantics)</li>
+<li><a href="https://www.sqlite.org/lang_expr.html">SQLite expressions</a></li>
+<li><a href="https://www.sqlite.org/datatype3.html">SQLite data types and affinity</a></li>
+<li><a href="https://www.sqlite.org/releaselog/3_30_0.html">SQLite 3.30.0 release notes</a></li>
+<li><a href="https://www.sqlite.org/c3ref/bind_blob.html">SQLite parameter binding interface</a></li>
+<li><a href="https://www.w3.org/Guide/manual-of-style/">W3C Manual of Style</a> (informative editorial convention)</li>
+<li><a href="https://www.rfc-editor.org/info/bcp14">BCP 14</a> (normative requirement terms)</li>
+</ul>
+</section>
+</main>
+<footer><p>Swift-SQL project Editor’s Draft · Apache-2.0 project · Not affiliated with or endorsed by W3C.</p></footer>
+</body>
+</html>

@@ -1,0 +1,139 @@
+{
+  "doccCoverage": {
+    "entries": 347,
+    "entriesWithAbstract": 314,
+    "missingAbstracts": [
+      "doc://org.swift-sql.SQL/documentation/SQL/BinaryOperator/init(rawValue:)",
+      "doc://org.swift-sql.SQL/documentation/SQL/BuilderSemantics",
+      "doc://org.swift-sql.SQL/documentation/SQL/Conformance",
+      "doc://org.swift-sql.SQL/documentation/SQL/DialectsAndExecution",
+      "doc://org.swift-sql.SQL/documentation/SQL/Expression/SQLExpressible-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/ExpressionReference",
+      "doc://org.swift-sql.SQL/documentation/SQL/GettingStarted",
+      "doc://org.swift-sql.SQL/documentation/SQL/JoinKind/init(rawValue:)",
+      "doc://org.swift-sql.SQL/documentation/SQL/LanguageModel",
+      "doc://org.swift-sql.SQL/documentation/SQL/LimitsAndDiagnostics",
+      "doc://org.swift-sql.SQL/documentation/SQL/NamesAndBindings",
+      "doc://org.swift-sql.SQL/documentation/SQL/NullOrder/init(rawValue:)",
+      "doc://org.swift-sql.SQL/documentation/SQL/OrderingTerm/OrderingContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/QueryConstruction",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLArray/ExpressionContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLArray/OrderingContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLArray/ProjectionContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLChoice/ExpressionContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLChoice/OrderingContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLChoice/ProjectionContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLClause/init(rawValue:)",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLContent/ExpressionContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLContent/OrderingContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLContent/ProjectionContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLLimitKind/init(rawValue:)",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLNameRole/init(rawValue:)",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLOptional/ExpressionContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLOptional/OrderingContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLOptional/ProjectionContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/SQLiteFeature/init(rawValue:)",
+      "doc://org.swift-sql.SQL/documentation/SQL/Selection/ProjectionContent-Implementations",
+      "doc://org.swift-sql.SQL/documentation/SQL/SortDirection/init(rawValue:)",
+      "doc://org.swift-sql.SQL/documentation/SQL/UnaryOperator/init(rawValue:)"
+    ]
+  },
+  "doccRenderedPages": 347,
+  "examples": [
+    "BuilderSemantics-1",
+    "DialectsAndExecution-1",
+    "ExpressionReference-1",
+    "ExpressionReference-2",
+    "GettingStarted-1",
+    "LanguageModel-1",
+    "LimitsAndDiagnostics-1",
+    "NamesAndBindings-1",
+    "NamesAndBindings-2",
+    "QueryConstruction-1",
+    "QueryConstruction-2",
+    "Specification-1"
+  ],
+  "format": "swift-sql-documentation-v1",
+  "locatedSymbolsWithoutComments": [],
+  "normativeRuleIDs": [
+    "F1-A01",
+    "F1-A02",
+    "F1-A03",
+    "F1-A04",
+    "F1-C01",
+    "F1-E01",
+    "F1-E02",
+    "F1-G01",
+    "F1-G02",
+    "F1-G03",
+    "F1-L01",
+    "F1-L02",
+    "F1-L03",
+    "F1-M01",
+    "F1-M02",
+    "F1-P01",
+    "F1-P02",
+    "F1-P03",
+    "F1-V01",
+    "F1-V02",
+    "F1-V03"
+  ],
+  "publicSymbolCount": 322,
+  "publicSymbolDocComments": 322,
+  "sourceSHA256": {
+    "Sources/SQL/DSL/Expressions.swift": "272abebfc35f66a8fa97400be7c25ac7fe3081003d7ee8bc33ed9d694b9b0b4a",
+    "Sources/SQL/DSL/SQLBuilder.swift": "867ddc872f00ad8271be773070431fb9b068e44d9d16da79b40816d9c2e8709c",
+    "Sources/SQL/DSL/Schema.swift": "27f3965584df3df9e7a6632aa3b187bfa6d212cd03029579c61c8075282a80fc",
+    "Sources/SQL/Dialects/SQLiteProfile.swift": "f9c8f6379350404ca1e8be3d9d6f766f821329243a72e7ca027849f02ff3128d",
+    "Sources/SQL/Emission/SQLiteEmitter.swift": "1e36bfc3fa70b341e0da514aefcb209b51fe02dce85b3a2f13e855c23e06fe06",
+    "Sources/SQL/SQL.docc/BuilderSemantics.md": "2a7fd2d597bdb229a6fa29b9c7686b98ba982532f53960aa7d261cfb9c18f0cc",
+    "Sources/SQL/SQL.docc/Conformance.md": "67a34abf1a71392062102cb0acb0340d503449344e38b02b7527adae2d38da90",
+    "Sources/SQL/SQL.docc/DialectsAndExecution.md": "db17fbe3e05d0859dcaeff61a1373485d81b071d982e12ceea938f1ea39383bb",
+    "Sources/SQL/SQL.docc/ExpressionReference.md": "bd09df595427c2e78f134d363caceaa08ef117adb5e688c959c7f2e8a1c154c1",
+    "Sources/SQL/SQL.docc/GettingStarted.md": "44b797d003667b2d52c58fd70dda31e789b60afc6bbe690f95643aee7e56fd33",
+    "Sources/SQL/SQL.docc/LanguageModel.md": "42f7f205ff6f31616e77277afa388ccad09a1cdd1c9b1ceef3809ec54f9928e2",
+    "Sources/SQL/SQL.docc/LimitsAndDiagnostics.md": "3c41fd0c7cacb3cbb9aa59db54fae60d4181f1feff1ba51a33e792af4cf10624",
+    "Sources/SQL/SQL.docc/NamesAndBindings.md": "3aae317d4357ae4e3ad8d6515a561c57b79a6503399741abb76038367105aa2e",
+    "Sources/SQL/SQL.docc/QueryConstruction.md": "5f4fa3731f59bc3bf14c7f74e617355ca3451df8465baaac5ab6791c2ef06848",
+    "Sources/SQL/SQL.docc/SQL.md": "655e7903f6e2b17a8e9bdfff9cc628582bce96daf70f95bbf653f484e84075ee",
+    "Sources/SQL/Syntax/Diagnostics.swift": "9daf78e52fcab1d4b876e27b2ddf89df4a5c419560f19d0c0889f0eaf78fab35",
+    "Sources/SQL/Syntax/Expression.swift": "28e046869dfefea823c0e8b2f2f2b791de01d4e15d8173dcaf59561fb0c8ef67",
+    "Sources/SQL/Syntax/Select.swift": "7fcd088564e95bfdea2cf51c22d0cb016d12c3113ac85557b6130b06b93802b6",
+    "Sources/SQL/Syntax/Values.swift": "e1755ea1675795bbdab0557aab1f1505c6711fe27eb9cfe0a655fef6a7775b2d",
+    "Specification/Swift-SQL-F1.html": "1424b865c2f9bb40251a4fbc7ebe336adcfb8b85c9b6b9c67ef822a35ae8bded",
+    "Tools/build_documentation.py": "d5eb1b773b24927c047da0a34f8276c12d39c2efd7e5c7f41853fed1ab44064a"
+  },
+  "status": "PASS",
+  "steps": [
+    {
+      "exitCode": 0,
+      "label": "swift-version"
+    },
+    {
+      "exitCode": 0,
+      "label": "target-info"
+    },
+    {
+      "exitCode": 0,
+      "label": "strict-build"
+    },
+    {
+      "exitCode": 0,
+      "label": "bin-path"
+    },
+    {
+      "exitCode": 0,
+      "label": "symbol-graph"
+    },
+    {
+      "exitCode": 0,
+      "label": "docc"
+    },
+    {
+      "exitCode": 0,
+      "label": "examples-external-consumer"
+    }
+  ],
+  "swift": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "target": "x86_64-unknown-linux-gnu"
+}

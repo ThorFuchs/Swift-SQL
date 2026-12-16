@@ -97,6 +97,28 @@ records its actual engine version; strict DQS is mandatory.
 environment. No tool rewrites the manifest or silently substitutes an older
 Swift version. Apple deployment targets and WASI require separate runs.
 
+## Language documentation
+
+- [DocC catalog](Sources/SQL/SQL.docc/SQL.md): authored API reference and nine topical guides.
+- [Swift-SQL F1 Language Specification](Specification/Swift-SQL-F1.html): normative,
+  standalone project Editor's Draft in W3C-style HTML, with stable rule IDs,
+  grammar and linked conformance witnesses. Not a W3C publication.
+- [External consumer witness](Tools/ConsumerWitness/README.md): Linux and WASI.
+- [SQLite qualification adapter](Adapters/SQLite/README.md): separate package,
+  pinned consumer revision, no change to the root dependency graph.
+
+Generate the DocC archive and compile and execute every Swift tutorial and
+specification example:
+
+```bash
+python3 -B Tools/build_documentation.py --output-dir .qualification/docs
+```
+
+The resulting SQL.doccarchive is in the output directory. DocC warnings are
+errors; the qualification also checks public symbol documentation, rule IDs,
+local specification links and exact example results. No documentation plugin
+or executable artifact is committed to the shipping package.
+
 ## Architecture and evidence
 
 - [Architecture](Documentation/ARCHITECTURE.md)
@@ -106,5 +128,6 @@ Swift version. Apple deployment targets and WASI require separate runs.
 - [R0/R1 grammar mapping in Swift-SQLite](https://github.com/ThorFuchs/Swift-SQLite/tree/c25516d9309b808c970104890510c871a9a89904/Experiments/SQLSyntax)
 - [Original compiler design witnesses](Experiments/BuilderWitness/README.md)
 
-Consumer adapters are future work. This repository does not change the shipping
-Swift-SQLite engine, its existing Predicate API or its zero-dependency contract.
+The experimental adapter is a separate qualification seam, not a shipping
+root product. This repository does not change the shipping Swift-SQLite engine,
+its existing Predicate API or its zero-dependency contract. See [F1b evidence](Evidence/F1b/README.md).

@@ -1,0 +1,61 @@
+# Query construction
+
+Build projections, sources, joins, grouping and ordering with explicit SQL clauses.
+
+The emitted clause order is SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING,
+ORDER BY, LIMIT and OFFSET, regardless of Swift modifier order.
+JOIN contributions preserve their order. Calling a singleton modifier twice
+records an error instead of silently replacing it.
+
+## Joins and aggregation
+
+```swift
+import SQL
+
+struct Items: Sendable {
+    let category = Field<Int64>("category")
+}
+struct Categories: Sendable {
+    let id = Field<Int64>("id")
+    let label = Field<String>("label")
+}
+
+let i = Table("items", schema: Items()).aliased(as: "i")
+let c = Table("categories", schema: Categories()).aliased(as: "c")
+let n = Expression.countAll()
+let query = Select { c.label; n.as("n") }
+    .from(i)
+    .join(Join(.inner, c.reference, constraint: .on(i.category.eq(c.id))))
+    .groupBy { c.label }
+    .having(n.greaterThan(Bind(.integer(1))))
+    .orderBy { n.desc(); c.label.asc() }
+let result = try query.emit()
+precondition(result.sql == "SELECT \"c\".\"label\", count(*) AS \"n\" FROM \"items\" AS \"i\" INNER JOIN \"categories\" AS \"c\" ON (\"i\".\"category\" = \"c\".\"id\") GROUP BY \"c\".\"label\" HAVING (count(*) > ?1) ORDER BY count(*) DESC, \"c\".\"label\" ASC")
+precondition(result.bindings == [.integer(1)])
+```
+
+INNER and LEFT require ON or nonempty USING in this profile. CROSS admits
+no join constraint. HAVING legality and aggregate grouping remain native
+SQL questions. A query may have no FROM source, but JOIN requires FROM.
+
+## Projection and order
+
+Use ``AllColumns`` only for projection. `distinct()` adds SELECT DISTINCT.
+Sort direction and null placement are represented by ``OrderingTerm``.
+Explicit ordinals are positive and, when projection width is known, in range.
+An integer literal used as an ORDER BY expression can also denote a position
+under native SQLite semantics; a bound integer is a bound scalar.
+
+```swift
+import SQL
+
+let output = try Select { Literal(.integer(9)); Literal(.text("a")) }
+    .distinct()
+    .orderBy([OrderingTerm(.ordinal(2), direction: .descending)])
+    .limit(Bind(.integer(4)), offset: Bind(.integer(2)))
+    .emit()
+precondition(output.sql == "SELECT DISTINCT 9, 'a' ORDER BY 2 DESC LIMIT ?1 OFFSET ?2")
+precondition(output.bindings == [.integer(4), .integer(2)])
+```
+
+Use explicit `and` or `or` expressions instead of adding WHERE twice.

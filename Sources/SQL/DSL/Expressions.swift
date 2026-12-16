@@ -1,88 +1,113 @@
 /// An authoring value that produces one concrete SQL expression.
 /// Its Swift type describes intent; SQLite still checks schema and affinity.
 public protocol SQLExpressible: ProjectionContent, ExpressionContent {
+    /// The normalized expression contributed by this authoring value.
     var sqlExpression: Expression { get }
 }
 
 extension SQLExpressible {
+    /// Appends admitted projection items in contribution order, or throws a clause-limit diagnostic.
     public func appendProjection(to output: inout [Selection]) throws(SQLError) {
         try appendClauseItem(.expression(sqlExpression, alias: nil), to: &output)
     }
 
+    /// Appends admitted expressions in contribution order, or throws a clause-limit diagnostic.
     public func appendExpressions(to output: inout [Expression]) throws(SQLError) {
         try appendClauseItem(sqlExpression, to: &output)
     }
 
+    /// Forms SQL = without evaluating Swift equality.
     public func eq(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .equal, other.sqlExpression)
     }
 
+    /// Forms SQL <>. NULL is not converted into Swift optional comparison.
     public func notEquals(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .notEqual, other.sqlExpression)
     }
 
+    /// Forms SQL < with this expression as the left operand.
     public func lessThan(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .lessThan, other.sqlExpression)
     }
 
+    /// Forms SQL <= with this expression as the left operand.
     public func lessThanOrEqual(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .lessThanOrEqual, other.sqlExpression)
     }
 
+    /// Forms SQL > with this expression as the left operand.
     public func greaterThan(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .greaterThan, other.sqlExpression)
     }
 
+    /// Forms SQL >= with this expression as the left operand.
     public func greaterThanOrEqual(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .greaterThanOrEqual, other.sqlExpression)
     }
 
+    /// Forms SQL IS, retaining native NULL semantics.
     public func `is`(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .is, other.sqlExpression)
     }
 
+    /// Forms SQL IS NOT, retaining native NULL semantics.
     public func isNot(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .isNot, other.sqlExpression)
     }
 
+    /// Combines two SQL expressions with AND; it is not Swift short-circuit evaluation.
     public func and(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .and, other.sqlExpression)
     }
 
+    /// Combines two SQL expressions with OR; it is not Swift short-circuit evaluation.
     public func or(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .or, other.sqlExpression)
     }
 
+    /// Forms SQL + without performing Swift arithmetic.
     public func adding(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .add, other.sqlExpression)
     }
 
+    /// Forms SQL - with this expression as the left operand.
     public func subtracting(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .subtract, other.sqlExpression)
     }
 
+    /// Forms SQL multiplication without evaluating it.
     public func multiplied(by other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .multiply, other.sqlExpression)
     }
 
+    /// Forms SQL division without evaluating it.
     public func divided(by other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .divide, other.sqlExpression)
     }
 
+    /// Forms SQL remainder without evaluating it.
     public func remainder(dividingBy other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .remainder, other.sqlExpression)
     }
 
+    /// Forms the SQL concatenation operator, retaining native conversion rules.
     public func concatenating(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .concatenate, other.sqlExpression)
     }
 
+    /// Forms unary SQL NOT.
     public func not() -> Expression { .unary(.not, sqlExpression) }
+    /// Forms unary SQL minus.
     public func negated() -> Expression { .unary(.minus, sqlExpression) }
+    /// Forms unary SQL plus; native affinity effects are preserved.
     public func unaryPlus() -> Expression { .unary(.plus, sqlExpression) }
+    /// Forms unary SQL bitwise complement.
     public func bitwiseNot() -> Expression { .unary(.bitwiseNot, sqlExpression) }
 
+    /// Forms SQL IS NULL.
     public func isNull() -> Expression { .isNull(sqlExpression) }
+    /// Forms SQL IS NOT NULL.
     public func isNotNull() -> Expression { .isNull(sqlExpression, negated: true) }
 
     /// Empty lists and NULL members retain the selected SQL dialect's semantics.
@@ -90,84 +115,107 @@ extension SQLExpressible {
         .inList(sqlExpression, values)
     }
 
+    /// Forms SQL NOT IN; empty lists and NULL members retain native semantics.
     public func notIn(_ values: [Expression]) -> Expression {
         .inList(sqlExpression, values, negated: true)
     }
 
+    /// Forms BETWEEN with explicit lower and upper expressions.
     public func between(
         _ lower: some SQLExpressible, and upper: some SQLExpressible
     ) -> Expression {
         .between(sqlExpression, lower: lower.sqlExpression, upper: upper.sqlExpression)
     }
 
+    /// Forms NOT BETWEEN with explicit lower and upper expressions.
     public func notBetween(
         _ lower: some SQLExpressible, and upper: some SQLExpressible
     ) -> Expression {
         .between(sqlExpression, lower: lower.sqlExpression, upper: upper.sqlExpression, negated: true)
     }
 
+    /// Applies a named SQL collation. Its existence and behavior are native questions.
     public func collated(_ collation: String) -> Expression {
         .collate(sqlExpression, Identifier(collation))
     }
 
+    /// Wraps this expression in an additional explicit pair of parentheses.
     public func grouped() -> Expression { .grouped(sqlExpression) }
 
+    /// Forms an aliased projection item, not an expression alias usable in every role.
     public func `as`(_ alias: String) -> Selection {
         .expression(sqlExpression, alias: Identifier(alias))
     }
 
+    /// Forms an ascending ordering term with optional NULL placement.
     public func asc(nulls: NullOrder? = nil) -> OrderingTerm {
         OrderingTerm(.expression(sqlExpression), direction: .ascending, nulls: nulls)
     }
 
+    /// Forms a descending ordering term with optional NULL placement.
     public func desc(nulls: NullOrder? = nil) -> OrderingTerm {
         OrderingTerm(.expression(sqlExpression), direction: .descending, nulls: nulls)
     }
 }
 
 extension Expression: SQLExpressible {
+    /// This already-normalized expression.
     public var sqlExpression: Expression { self }
 }
 
 /// A separate prepared-statement binding, never interpolated into SQL source.
 public struct Bind: SQLExpressible {
+    /// The value to transport separately from SQL text.
     public let value: SQLValue
+    /// Creates an explicit binding.
     public init(_ value: SQLValue) { self.value = value }
+    /// The corresponding parameter occurrence expression.
     public var sqlExpression: Expression { .bind(value) }
 }
 
 /// An explicit SQL literal. Use Bind for values supplied at execution time.
 public struct Literal: SQLExpressible {
+    /// The value to represent as SQL literal syntax.
     public let value: SQLValue
+    /// Creates an explicit literal.
     public init(_ value: SQLValue) { self.value = value }
+    /// The corresponding literal expression.
     public var sqlExpression: Expression { .literal(value) }
 }
 
 /// SELECT * or SELECT table.*. This is projection content, not an expression.
 public struct AllColumns: ProjectionContent {
+    /// The optional single-component wildcard qualifier.
     public let table: Identifier?
 
+    /// Creates a wildcard projection, optionally qualified by the named source.
     public init() { self.table = nil }
+    /// Creates a wildcard projection, optionally qualified by the named source.
     public init(of table: String) { self.table = Identifier(table) }
 
+    /// Appends admitted projection items in contribution order, or throws a clause-limit diagnostic.
     public func appendProjection(to output: inout [Selection]) throws(SQLError) {
         try appendClauseItem(.wildcard(table: table), to: &output)
     }
 }
 
 extension Select {
+    /// Adds one WHERE expression; compose multiple conditions explicitly.
     public func `where`(_ condition: some SQLExpressible) -> Self {
         self.where(condition.sqlExpression)
     }
 
+    /// Adds one HAVING expression. Aggregate legality is checked natively.
     public func having(_ condition: some SQLExpressible) -> Self {
         having(condition.sqlExpression)
     }
 
+    /// Adds LIMIT and optionally OFFSET; repeated LIMIT diagnoses.
     public func limit(_ count: some SQLExpressible) -> Self {
         limit(count.sqlExpression)
     }
 
+    /// Adds LIMIT and optionally OFFSET; repeated LIMIT diagnoses.
     public func limit(
         _ count: some SQLExpressible, offset: some SQLExpressible
     ) -> Self {
