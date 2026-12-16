@@ -593,7 +593,8 @@
         "F2A char, format, concat and concat_ws with checked variadic minimum arities and profile admission",
         "F2A round, sign and iif/if with explicit checked arities and profile admission",
         "F2A SQLite utility calls with checked arity and profile admission",
-        "F2A SQLite date/time calls with checked arity and profile admission"
+        "F2A SQLite date/time calls with checked arity and profile admission",
+        "F2A likelihood, likely and unlikely with checked arity, constant probability role and profile admission"
       ],
       "remainingSubforms": [
         "Arbitrary and registered functions, other star/DISTINCT/ORDER/FILTER forms and complete signature metadata are not admitted"
@@ -633,6 +634,11 @@
         "Specification/F2A-FUNCTIONS.json",
         "Tools/sqlite_oracle.py:f2a-date-time",
         "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E15",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-likelihood",
+        "Tests/SQLTests/EmitterTests.swift:likelihoodRequiresNativeCompatibleProbabilityLiteral",
         "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
       ]
     },
@@ -1862,10 +1868,11 @@
       "admittedSubforms": [
         "abs, coalesce, nullif, typeof and one-or-more argument min/max",
         "F2A ifnull with two arguments",
-        "F2A round with one or two arguments, sign with one, and iif/if with at least two"
+        "F2A round with one or two arguments, sign with one, and iif/if with at least two",
+        "F2A likely and unlikely with one argument; likelihood with one expression and a finite nonnegative REAL literal from 0.0 to 1.0"
       ],
       "remainingSubforms": [
-        "likelihood, likely and unlikely require checked constant-role design; further numeric, NULL, evaluation and earlier-version cases require qualification"
+        "Further numeric, NULL, planner, evaluation and earlier-version cases require qualification"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
@@ -1884,6 +1891,11 @@
         "Specification/F2A-FUNCTIONS.json",
         "Tools/sqlite_oracle.py:f2a-numeric-conditional",
         "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E15",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-likelihood",
+        "Tests/SQLTests/EmitterTests.swift:likelihoodRequiresNativeCompatibleProbabilityLiteral",
         "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
       ]
     },

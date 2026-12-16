@@ -106,6 +106,11 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-likelihood", Select([
+            item(.call(.likelihood, [.bind(.integer(7)), .literal(.real(0.25))])),
+            item(.call(.likely, [null])),
+            item(.call(.unlikely, [integer(3)])),
+        ]), profile: .f2a),
         Fixture("f2a-date-time", Select([
             item(.call(.date, [.bind(.text("2024-01-02 03:04:05"))])),
             item(.call(.time, [.literal(.text("2024-01-02 03:04:05"))])),

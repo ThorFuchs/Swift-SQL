@@ -193,6 +193,13 @@ struct SQLiteEmitter {
             if distinct && (!function.admitsDistinct || arguments.count != 1) {
                 throw .invalidDistinctFunction(function)
             }
+            if function == .likelihood {
+                guard case .literal(.real(let probability)) = arguments[1].syntax,
+                      probability.isFinite, probability.sign != .minus,
+                      probability >= 0.0, probability <= 1.0 else {
+                    throw .invalidLikelihoodProbability
+                }
+            }
             try write(function.sqlName); try write("(")
             if distinct { try write("DISTINCT ") }
             try expressionList(arguments, depth: depth + 1); try write(")")

@@ -9,6 +9,7 @@ private struct FunctionLedger: Decodable {
         let min: Int
         let max: Int?
         let distinct: Bool
+        let secondArgument: String?
     }
     struct SpecialForm: Decodable {
         let sql: String
@@ -37,6 +38,7 @@ func f2aFunctionSignaturesMatchRegisteredArityAndProfile() throws {
         "sqliteCompileOptionGet": .sqliteCompileOptionGet, "sqliteCompileOptionUsed": .sqliteCompileOptionUsed,
         "date": .date, "time": .time, "dateTime": .dateTime, "julianDay": .julianDay,
         "unixEpoch": .unixEpoch, "strftime": .strftime, "timeDiff": .timeDiff,
+        "likelihood": .likelihood, "likely": .likely, "unlikely": .unlikely,
     ]
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
@@ -53,6 +55,11 @@ func f2aFunctionSignaturesMatchRegisteredArityAndProfile() throws {
             continue
         }
         #expect(!entry.distinct)
+        if entry.case == "likelihood" {
+            #expect(entry.secondArgument == "nonnegative finite REAL literal from 0.0 through 1.0")
+        } else {
+            #expect(entry.secondArgument == nil)
+        }
         #expect(function.sqlName == entry.sql)
         var counts = Set([0, 1, 2, 3, 4, entry.min])
         if entry.min > 0 { counts.insert(entry.min - 1) }
@@ -64,12 +71,15 @@ func f2aFunctionSignaturesMatchRegisteredArityAndProfile() throws {
             counts.insert(SyntaxLimits.maximumClauseItems)
         }
         for count in counts.sorted() {
-            let args = Array(repeating: one, count: count)
+            var args = Array(repeating: one, count: count)
+            if entry.case == "likelihood" && count >= 2 { args[1] = .literal(.real(0.5)) }
             let valid = count >= entry.min && (entry.max == nil || count <= entry.max!)
             let query = Select([.expression(.call(function, args), alias: nil)])
             #expect(throws: SQLError.unsupportedFeature(.scalarFunctions)) { try query.emit() }
             if valid {
-                let expected = Array(repeating: "1", count: count).joined(separator: ", ")
+                var spellings = Array(repeating: "1", count: count)
+                if entry.case == "likelihood" && count >= 2 { spellings[1] = "0.5" }
+                let expected = spellings.joined(separator: ", ")
                 #expect(try query.emit(profile: .f2a).sql == "SELECT \(entry.sql)(\(expected))")
                 let distinct = Select([.expression(.call(function, args, distinct: true), alias: nil)])
                 #expect(throws: SQLError.invalidDistinctFunction(function)) { try distinct.emit(profile: .f2a) }

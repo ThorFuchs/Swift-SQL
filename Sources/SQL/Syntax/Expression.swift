@@ -165,6 +165,12 @@ public enum SQLFunction: Sendable, Equatable {
     case strftime
     /// SQLite timediff with exactly two arguments; admitted by the F2A profile.
     case timeDiff
+    /// SQLite likelihood with a constant probability; admitted by the F2A profile.
+    case likelihood
+    /// SQLite likely with one argument; admitted by the F2A profile.
+    case likely
+    /// SQLite unlikely with one argument; admitted by the F2A profile.
+    case unlikely
 
     /// The exact lowercase SQL spelling admitted by F1.
     public var sqlName: String {
@@ -219,6 +225,9 @@ public enum SQLFunction: Sendable, Equatable {
         case .unixEpoch: "unixepoch"
         case .strftime: "strftime"
         case .timeDiff: "timediff"
+        case .likelihood: "likelihood"
+        case .likely: "likely"
+        case .unlikely: "unlikely"
         }
     }
 
@@ -226,7 +235,7 @@ public enum SQLFunction: Sendable, Equatable {
         switch self {
         case .minimum, .maximum: count >= 1
         case .coalesce: count >= 2
-        case .nullIf, .ifNull, .instr: count == 2
+        case .nullIf, .ifNull, .instr, .likelihood: count == 2
         case .replace: count == 3
         case .substring: count == 2 || count == 3
         case .trim, .leftTrim, .rightTrim, .unhex: count == 1 || count == 2
@@ -256,7 +265,8 @@ public enum SQLFunction: Sendable, Equatable {
              .character, .format, .concat, .concatWS, .round, .sign, .iif, .ifFunction,
              .randomValue, .randomBlob, .zeroBlob, .changes, .totalChanges, .lastInsertRowID,
              .sqliteVersion, .sqliteSourceID, .sqliteCompileOptionGet, .sqliteCompileOptionUsed,
-             .date, .time, .dateTime, .julianDay, .unixEpoch, .strftime, .timeDiff: true
+             .date, .time, .dateTime, .julianDay, .unixEpoch, .strftime, .timeDiff,
+             .likelihood, .likely, .unlikely: true
         default: false
         }
     }

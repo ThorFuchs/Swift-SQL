@@ -22,11 +22,17 @@ func f2aExpressionsExecuteThroughThePinnedAdapter() async throws {
             Expression.call(.sign, [.bind(.integer(-5))])
             Expression.call(.length, [.call(.zeroBlob, [.bind(.integer(2))])])
             Expression.call(.unixEpoch, [.bind(.text("1970-01-01"))])
+            Expression.call(.likelihood, [.bind(.integer(7)), .literal(.real(0.25))])
         }.emit(profile: .f2a))
         let rows = try await db.read { transaction throws(SQLiteError) in
             try query.query(in: transaction)
         }
-        #expect(rows.map(\.values) == [[.integer(2), .integer(1), .integer(1), .integer(1), .integer(1), .integer(7), .integer(12), .integer(1), .integer(2), .blob([65, 66]), .text([97, 98]), .integer(-1), .integer(2), .integer(0)]])
+        let expected: [SQLiteRawValue] = [
+            .integer(2), .integer(1), .integer(1), .integer(1), .integer(1),
+            .integer(7), .integer(12), .integer(1), .integer(2), .blob([65, 66]),
+            .text([97, 98]), .integer(-1), .integer(2), .integer(0), .integer(7),
+        ]
+        #expect(rows.map(\.values) == [expected])
         await db.close()
     } catch { await db.close(); throw error }
 }

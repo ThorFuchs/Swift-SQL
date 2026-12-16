@@ -33,6 +33,9 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-likelihood": (
+            "SELECT likelihood(?,0.25), likely(NULL), unlikely(3)", [7], [(7, None, 3)],
+        ),
         "f2a-date-time": (
             "SELECT date(?), time('2024-01-02 03:04:05'), datetime('2024-01-02 03:04:05'), "
             "julianday('2000-01-01'), unixepoch('1970-01-01'), strftime('%Y-%m-%d','2024-01-02'), "
@@ -351,6 +354,19 @@ def main():
         else:
             raise RuntimeError("unknown quoted identifier was accepted; oracle is invalid")
         setup(connection)
+
+        # Native preparation requires a REAL probability literal, not an integer
+        # token or a bound parameter, even when their values are in range.
+        for control_sql, control_bindings in (("SELECT likelihood(5, 1)", ()),
+                                              ("SELECT likelihood(5, ?)", (0.5,))):
+            try:
+                connection.execute(control_sql, control_bindings).fetchall()
+            except sqlite3.OperationalError as error:
+                if "second argument to likelihood() must be a constant" not in str(error):
+                    raise RuntimeError("unexpected likelihood negative-control error") from error
+            else:
+                raise RuntimeError("likelihood negative control unexpectedly succeeded")
+        report["likelihoodNegativeControls"] = "PASS: integer token and bound probability rejected natively"
 
         for fixture in document["fixtures"]:
             result = {"id": fixture["id"], "status": "FAIL"}

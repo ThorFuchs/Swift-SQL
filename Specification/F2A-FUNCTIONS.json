@@ -6,6 +6,8 @@
   "sqliteProfileVersion": "3.54.1",
   "source": "https://www.sqlite.org/lang_corefunc.html",
   "sourceSHA256": "e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509",
+  "dateTimeSource": "https://www.sqlite.org/lang_datefunc.html",
+  "dateTimeSourceSHA256": "d2a367f77d19a6381880bfd14f23d74c45d95c330d18a2aa8584a43d00c9eebc",
   "sourceAccessDate": "2026-12-16",
   "functions": [
     {"case":"ifNull", "sql":"ifnull", "min":2, "max":2, "distinct":false},
@@ -43,6 +45,9 @@
     {"case":"julianDay", "sql":"julianday", "min":0, "max":null, "distinct":false},
     {"case":"unixEpoch", "sql":"unixepoch", "min":0, "max":null, "distinct":false},
     {"case":"strftime", "sql":"strftime", "min":0, "max":null, "distinct":false},
-    {"case":"timeDiff", "sql":"timediff", "min":2, "max":2, "distinct":false}
+    {"case":"timeDiff", "sql":"timediff", "min":2, "max":2, "distinct":false},
+    {"case":"likelihood", "sql":"likelihood", "min":2, "max":2, "distinct":false, "secondArgument":"nonnegative finite REAL literal from 0.0 through 1.0"},
+    {"case":"likely", "sql":"likely", "min":1, "max":1, "distinct":false},
+    {"case":"unlikely", "sql":"unlikely", "min":1, "max":1, "distinct":false}
   ]
 }

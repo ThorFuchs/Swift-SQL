@@ -166,6 +166,20 @@ F2A also admits `round`, `sign`, `iif`, and `if` with checked argument counts.
 `iif` and `if` are SQL function calls evaluated by SQLite; they do not execute
 Swift branching during query construction.
 
+`likelihood`, `likely`, and `unlikely` express SQLite planner hints. For
+`likelihood`, the second argument must be a nonnegative finite REAL literal
+from 0.0 to 1.0. SQLite does not accept a bound probability or an integer
+token for that role. The query builder rejects those forms before emission.
+
+```swift
+import SQL
+
+let expression = Expression.call(.likelihood, [.bind(.integer(7)), .literal(.real(0.25))])
+let result = try Select { expression }.emit(profile: .f2a)
+precondition(result.sql == "SELECT likelihood(?1, 0.25)")
+precondition(result.bindings == [.integer(7)])
+```
+
 SQLite utility calls such as `random`, `zeroblob`, `changes` and
 `sqlite_version` are also explicit F2A syntax. Their results can depend on
 the connection, runtime build or nondeterministic state; admission does not

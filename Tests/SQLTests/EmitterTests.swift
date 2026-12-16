@@ -2,6 +2,27 @@ import SQL
 import Testing
 
 @Test
+func likelihoodRequiresNativeCompatibleProbabilityLiteral() throws {
+    let value = Expression.bind(.integer(7))
+    for probability in [0.0, 0.5, 1.0] {
+        let query = Select { Expression.call(.likelihood, [value, .literal(.real(probability))]) }
+        #expect(try query.emit(profile: .f2a).bindings == [.integer(7)])
+        #expect(throws: SQLError.unsupportedFeature(.scalarFunctions)) { try query.emit() }
+    }
+    let invalid: [Expression] = [
+        .literal(.integer(0)), .literal(.integer(1)), .bind(.real(0.5)),
+        .literal(.real(-0.0)), .literal(.real(-0.1)), .literal(.real(1.1)),
+        .literal(.real(.nan)), .literal(.text("0.5")),
+        .unary(.plus, .literal(.real(0.5))),
+    ]
+    for probability in invalid {
+        let query = Select { Expression.call(.likelihood, [value, probability]) }
+        #expect(throws: SQLError.invalidLikelihoodProbability) { try query.emit(profile: .f2a) }
+    }
+    #expect(!SQLError.invalidLikelihoodProbability.description.contains("0.5"))
+}
+
+@Test
 func f2aJSONOperatorsRequireProfileAndPreserveBindings() throws {
     let document = Bind(.text("{\"a\":\"x\"}"))
     let query = Select {

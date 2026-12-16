@@ -111,6 +111,9 @@ precondition(zeroBlob.bindings == [.integer(2)])
 let epoch = try Select { Expression.call(.unixEpoch, [.bind(.text("1970-01-01"))]) }.emit(profile: .f2a)
 precondition(epoch.sql == "SELECT unixepoch(?1)")
 precondition(epoch.bindings == [.text("1970-01-01")])
+let hint = try Select { Expression.call(.likelihood, [.bind(.integer(7)), .literal(.real(0.25))]) }.emit(profile: .f2a)
+precondition(hint.sql == "SELECT likelihood(?1, 0.25)")
+precondition(hint.bindings == [.integer(7)])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

@@ -202,7 +202,7 @@ def main():
             oracle_environment["LD_LIBRARY_PATH"] = str(args.sqlite_library_dir.resolve()) + os.pathsep + oracle_environment.get("LD_LIBRARY_PATH", "")
         oracle = json.loads(run("sqlite-oracle", oracle_command, env=oracle_environment).stdout)
         report["nativeOracle"] = {key: oracle[key] for key in (
-            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "fixtureSHA256"
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "fixtureSHA256"
         ) if key in oracle}
         if source_hashes() != report["sourceSHA256"]:
             raise RuntimeError("source changed during qualification; rerun against a stable tree")
