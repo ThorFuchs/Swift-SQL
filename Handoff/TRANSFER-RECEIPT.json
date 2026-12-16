@@ -1,0 +1,42 @@
+{
+  "briefingSHA256": {
+    "Handoff/CODEX-PROMPT.md": "b9bc29cc5916e0d631526ea9f443046447490b125f11a60f28bca014e2574197",
+    "Handoff/FAMILY-LEDGER.json": "7957086e2c4cc9ea339359822999f458e35348986272dd15138c57b38f8ab3fe",
+    "Handoff/QUALIFICATION.md": "bcdc4fabd4ffdf2e5918e1dd79e80e7bd625afae152c17bfbe1a959c2d528c45",
+    "Handoff/README.md": "271629149446e62d920844ede84a7bbc9fa98bc9cff4acc254f91d075dd7080f",
+    "Handoff/RETURN-TEMPLATE.md": "9c19c8d5ea54dbabe80cf71cb3a4bf4ef17427198e2de688e3875d41492a06c2",
+    "Handoff/validate_handoff.py": "340f6b611510ca756b34bd249b3b86460d7a1764139e1ba765d92ea106c094de"
+  },
+  "currentFamilyCount": 132,
+  "currentHistoricalSourceMismatches": [],
+  "familyStatus": {
+    "DEFERRED": 6,
+    "EXCLUDED": 4,
+    "OWNER": 6,
+    "UNREVIEWED": 116
+  },
+  "frozenCommit": "7dc117815bebca2935e3be987ae00b82da47e415",
+  "frozenHashChecks": 63,
+  "frozenTree": "beda48339bfa710da3a945958306c755c2aa8df8",
+  "head": "7dc117815bebca2935e3be987ae00b82da47e415",
+  "historicalReceipts": 3,
+  "originalFamilyCount": 132,
+  "scope": "handoff custody, source receipt, original ID and ledger schema checks; no new SQL/engine/feature admission",
+  "scopeNote": "Documentation-only transfer; no new native SQL, compiler or platform qualification was run. Existing tested-source input bytes match the frozen receipts.",
+  "status": "PASS",
+  "upstreamInventoryByteComparison": "PASS",
+  "workPackages": {
+    "EXCLUDED": 4,
+    "F2A": 16,
+    "F2B": 15,
+    "F2C": 7,
+    "F2D": 12,
+    "F3A": 12,
+    "F3B": 15,
+    "F3C": 2,
+    "G-EXT": 12,
+    "H0": 25,
+    "LATER": 6,
+    "OWNER": 6
+  }
+}

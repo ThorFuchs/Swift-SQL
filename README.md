@@ -119,6 +119,13 @@ errors; the qualification also checks public symbol documentation, rule IDs,
 local specification links and exact example results. No documentation plugin
 or executable artifact is committed to the shipping package.
 
+## Engineering implementation handoff
+
+See [Handoff/README.md](Handoff/README.md) for the frozen F1b baseline and
+remaining implementation waves, [CODEX-PROMPT.md](Handoff/CODEX-PROMPT.md)
+for the dedicated session launch prompt, and [FAMILY-LEDGER.json](Handoff/FAMILY-LEDGER.json)
+for the 132 original grammar-family scope and coverage register.
+
 ## Architecture and evidence
 
 - [Architecture](Documentation/ARCHITECTURE.md)

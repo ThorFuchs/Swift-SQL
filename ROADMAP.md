@@ -2,6 +2,12 @@
 
 Architecture baseline R2 and executable F1 candidate, 2026-12-16. No release commitment.
 
+## Codex execution handoff
+
+The detailed implementation work queue, complete 132-family scoped register,
+reproduction protocol, and checkpoint template are in [Handoff/README.md](Handoff/README.md).
+Start with H0; the roadmap below remains the architectural wave overview.
+
 ## Current implementation
 
 F1a now has an executable candidate: dependency-free SQL module, bounded concrete

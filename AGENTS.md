@@ -3,6 +3,11 @@
 Read `Documentation/ARCHITECTURE.md`, `Documentation/F1-IMPLEMENTATION.md` and
 `ROADMAP.md` before extending the surface. The API is experimental.
 
+For the dedicated implementation session, start with [Handoff/README.md](Handoff/README.md),
+then [Handoff/QUALIFICATION.md](Handoff/QUALIFICATION.md) and the original-family
+coverage ledger. H0 fixes the tested baseline; later waves extend the language
+and its evidence together. Follow the branch/release authority in this file.
+
 ## Boundaries
 
 - SQL module is an engine-independent value syntax + emitter library. No database
