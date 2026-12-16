@@ -1,0 +1,287 @@
+{
+  "compiler": "Swift version 6.2.1 (swift-6.2.1-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "scope": "one host, three process wall-time samples per shape; includes compiler startup; no warm/cold build isolation; fixed flat heterogeneous lists; no SQL AST or SQL execution",
+  "provenance": "Transcribed actual final native run; source SHA256 computed locally before upload.",
+  "source_sha256": {
+    "BuilderWitness.swift": "f63108a3e65ee0675a9b3fd50d6b3be50ca8007b878ccc27eff4b879daaff7f0",
+    "TypedSurfaceWitness.swift": "fab23cf0e48ca4e95d32ae3ffe8313fb352cec6012e69f19ca110e1ba965c2ec",
+    "benchmark.py": "1b715dd773066d735d298159aa4635092b14080d1aa04fdc9c279a77dee49942"
+  },
+  "positive": [
+    {
+      "witness": "BuilderWitness",
+      "status": "PASS",
+      "fixtures": 4
+    },
+    {
+      "witness": "TypedSurfaceWitness",
+      "status": "PASS"
+    }
+  ],
+  "negative": [
+    {
+      "witness": "BuilderWitness",
+      "exit": 1,
+      "reason": "Ordering does not conform to ProjectionContent"
+    },
+    {
+      "witness": "TypedSurfaceWitness",
+      "exit": 1,
+      "reason": "type of expression is ambiguous without a type annotation"
+    }
+  ],
+  "results": [
+    {
+      "builder": "list",
+      "children": 1,
+      "runs": [
+        {
+          "wall_s": 0.246,
+          "peak_kib": 52128,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.184,
+          "peak_kib": 52124,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.115,
+          "peak_kib": 52128,
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "builder": "pack",
+      "children": 1,
+      "runs": [
+        {
+          "wall_s": 0.108,
+          "peak_kib": 51900,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.104,
+          "peak_kib": 52000,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.119,
+          "peak_kib": 52000,
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "builder": "partial",
+      "children": 1,
+      "runs": [
+        {
+          "wall_s": 0.175,
+          "peak_kib": 52128,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.156,
+          "peak_kib": 52028,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.119,
+          "peak_kib": 52028,
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "builder": "list",
+      "children": 20,
+      "runs": [
+        {
+          "wall_s": 0.136,
+          "peak_kib": 52508,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.142,
+          "peak_kib": 52508,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.172,
+          "peak_kib": 52512,
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "builder": "pack",
+      "children": 20,
+      "runs": [
+        {
+          "wall_s": 0.176,
+          "peak_kib": 52380,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.125,
+          "peak_kib": 52384,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.14,
+          "peak_kib": 52380,
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "builder": "partial",
+      "children": 20,
+      "runs": [
+        {
+          "wall_s": 0.137,
+          "peak_kib": 52664,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.139,
+          "peak_kib": 52664,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.119,
+          "peak_kib": 52764,
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "builder": "list",
+      "children": 100,
+      "runs": [
+        {
+          "wall_s": 0.15,
+          "peak_kib": 54800,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.206,
+          "peak_kib": 54852,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.153,
+          "peak_kib": 54724,
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "builder": "pack",
+      "children": 100,
+      "runs": [
+        {
+          "wall_s": 0.137,
+          "peak_kib": 53924,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.232,
+          "peak_kib": 53920,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.138,
+          "peak_kib": 53832,
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "builder": "partial",
+      "children": 100,
+      "runs": [
+        {
+          "wall_s": 0.25,
+          "peak_kib": 56028,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.243,
+          "peak_kib": 56044,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.231,
+          "peak_kib": 55940,
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "builder": "list",
+      "children": 500,
+      "runs": [
+        {
+          "wall_s": 1.165,
+          "peak_kib": 64856,
+          "exit": 0
+        },
+        {
+          "wall_s": 1.09,
+          "peak_kib": 64816,
+          "exit": 0
+        },
+        {
+          "wall_s": 1.243,
+          "peak_kib": 64880,
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "builder": "pack",
+      "children": 500,
+      "runs": [
+        {
+          "wall_s": 0.589,
+          "peak_kib": 61228,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.484,
+          "peak_kib": 61228,
+          "exit": 0
+        },
+        {
+          "wall_s": 0.532,
+          "peak_kib": 61232,
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "builder": "partial",
+      "children": 500,
+      "runs": [
+        {
+          "wall_s": 3.033,
+          "peak_kib": 71572,
+          "exit": 0
+        },
+        {
+          "wall_s": 2.638,
+          "peak_kib": 71768,
+          "exit": 0
+        },
+        {
+          "wall_s": 2.958,
+          "peak_kib": 71764,
+          "exit": 0
+        }
+      ]
+    }
+  ]
+}
