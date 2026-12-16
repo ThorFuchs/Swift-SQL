@@ -2,6 +2,27 @@ import SQL
 import Testing
 
 @Test
+func f2bCompoundOrderingAndLimitApplyToWholeStatement() throws {
+    let query = CompoundSelect(Select { Bind(.integer(1)) }).appending(.unionAll, Select { Bind(.integer(2)) })
+        .orderBy([OrderingTerm(.ordinal(1), direction: .descending)])
+        .limit(.bind(.integer(1)), offset: .bind(.integer(0)))
+    let output = try query.emit(profile: .f2b, limits: SQLLimits(nodes: 10, clauseItems: 2))
+    #expect(output.sql == "SELECT ?1 UNION ALL SELECT ?2 ORDER BY 1 DESC LIMIT ?3 OFFSET ?4")
+    #expect(output.bindings == [.integer(1), .integer(2), .integer(1), .integer(0)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2b, limits: SQLLimits(nodes: 9)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2b, limits: SQLLimits(bindings: 3)) }
+    #expect(throws: SQLError.duplicateClause(.orderBy)) {
+        try query.orderBy([OrderingTerm(.ordinal(1))]).emit(profile: .f2b)
+    }
+    #expect(throws: SQLError.duplicateClause(.limit)) { try query.limit(.literal(.integer(1))).emit(profile: .f2b) }
+    let badOrdinal = CompoundSelect(Select { Literal(.integer(1)) }).appending(.union, Select { Literal(.integer(2)) })
+        .orderBy([OrderingTerm(.ordinal(2))])
+    #expect(throws: SQLError.invalidOrderOrdinal) { try badOrdinal.emit(profile: .f2b) }
+    let empty = CompoundSelect(Select { Literal(.integer(1)) }).appending(.union, Select { Literal(.integer(2)) }).orderBy([])
+    #expect(throws: SQLError.emptyClause(.orderBy)) { try empty.emit(profile: .f2b) }
+}
+
+@Test
 func f2bCompoundSelectPreservesOrderAndSharedBudgets() throws {
     let first = Select { Bind(.integer(1)) }
     let second = Select { Bind(.integer(2)) }

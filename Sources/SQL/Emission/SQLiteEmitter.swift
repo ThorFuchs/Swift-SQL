@@ -44,6 +44,36 @@ struct SQLiteEmitter {
             try write(" "); try write(term.operation.rawValue); try write(" ")
             try select(term.select, expressionDepth: 1)
         }
+        if let ordering = compound.ordering {
+            guard !ordering.isEmpty else { throw .emptyClause(.orderBy) }
+            try listSize(ordering.count)
+            try write(" ORDER BY ")
+            let hasWildcard = first.projection.contains { item in
+                if case .wildcard = item { return true }
+                return false
+            }
+            for (index, term) in ordering.enumerated() {
+                if index != 0 { try write(", ") }
+                try visit()
+                switch term.target {
+                case .expression(let value): try expression(value)
+                case .ordinal(let ordinal):
+                    guard ordinal > 0, hasWildcard || ordinal <= first.projection.count else {
+                        throw .invalidOrderOrdinal
+                    }
+                    try write(String(ordinal))
+                }
+                if let direction = term.direction { try write(" "); try write(direction.rawValue) }
+                if let nulls = term.nulls {
+                    guard profile.admits(.nullsOrdering) else { throw .unsupportedFeature(.nullsOrdering) }
+                    try write(" NULLS "); try write(nulls.rawValue)
+                }
+            }
+        }
+        if let limit = compound.rowLimit {
+            try write(" LIMIT "); try expression(limit.count)
+            if let offset = limit.offset { try write(" OFFSET "); try expression(offset) }
+        }
         return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 

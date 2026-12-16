@@ -210,6 +210,12 @@ let compound = try CompoundSelect(Select { Bind(.integer(1)) })
     .appending(.unionAll, Select { Bind(.integer(2)) }).emit(profile: .f2b)
 precondition(compound.sql == "SELECT ?1 UNION ALL SELECT ?2")
 precondition(compound.bindings == [.integer(1), .integer(2)])
+let compoundLimit = try CompoundSelect(Select { Bind(.integer(1)) })
+    .appending(.unionAll, Select { Bind(.integer(2)) })
+    .orderBy([OrderingTerm(.ordinal(1), direction: .descending)])
+    .limit(.bind(.integer(1))).emit(profile: .f2b)
+precondition(compoundLimit.sql == "SELECT ?1 UNION ALL SELECT ?2 ORDER BY 1 DESC LIMIT ?3")
+precondition(compoundLimit.bindings == [.integer(1), .integer(2), .integer(1)])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

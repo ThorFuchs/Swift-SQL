@@ -1199,11 +1199,11 @@
       "status": "PARTIAL",
       "note": "F2B admits ordered top-level compounds of Select terms without term-local ORDER BY or LIMIT; native SQLite determines duplicate/NULL and width semantics.",
       "admittedSubforms": [
-        "Top-level UNION, UNION ALL, INTERSECT and EXCEPT over at least two structured Select terms with shared budgets"
+        "Top-level UNION, UNION ALL, INTERSECT and EXCEPT over at least two structured Select terms with shared budgets",
+        "Optional compound-wide ORDER BY, LIMIT and OFFSET after all terms with native expression matching"
       ],
       "remainingSubforms": [
-        "Compound ORDER BY and LIMIT placement",
-        "VALUES terms, nested compound queries and additional collation/affinity cases"
+        "VALUES terms, nested compound queries and additional ordering, collation and affinity cases"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1213,7 +1213,10 @@
         "Specification/Swift-SQL-F2B.html#F2B-Q08",
         "Specification/F2B-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:f2bCompoundSelectPreservesOrderAndSharedBudgets",
-        "Tools/sqlite_oracle.py:f2b-union,f2b-union-all,f2b-intersect,f2b-except,f2b-compound-order,f2b-compound-null,f2b-compound-wrong-width"
+        "Tools/sqlite_oracle.py:f2b-union,f2b-union-all,f2b-intersect,f2b-except,f2b-compound-order,f2b-compound-null,f2b-compound-wrong-width",
+        "Specification/Swift-SQL-F2B.html#F2B-Q09",
+        "Tests/SQLTests/EmitterTests.swift:f2bCompoundOrderingAndLimitApplyToWholeStatement",
+        "Tools/sqlite_oracle.py:f2b-compound-order-limit,f2b-compound-invalid-order"
       ]
     },
     {

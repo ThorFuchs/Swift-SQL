@@ -19,12 +19,16 @@ public struct CompoundTerm: Sendable {
 }
 
 /// A bounded, ordered top-level compound of SELECT terms.
-/// Local ORDER BY and LIMIT are outside this subset and diagnose on emission.
+/// Local ORDER BY and LIMIT diagnose; compound-wide clauses are explicit.
 public struct CompoundSelect: Sendable {
     /// The first SELECT term, absent when its construction failed.
     public private(set) var first: Select? = nil
     /// Subsequent SELECT terms, in source order.
     public private(set) var terms: [CompoundTerm] = []
+    /// The optional compound-wide ordering terms.
+    public private(set) var ordering: [OrderingTerm]?
+    /// The optional compound-wide LIMIT and OFFSET.
+    public private(set) var rowLimit: RowLimit?
     private var constructionError: SQLError?
     private var retainedNodeCount = 1
 
@@ -55,6 +59,46 @@ public struct CompoundSelect: Sendable {
         copy.retainedNodeCount += select.nodeCount
         copy.terms.append(CompoundTerm(operation: operation, select: select))
         return copy
+    }
+
+    /// Adds a compound-wide ORDER BY list; repeated clauses diagnose.
+    public func orderBy(_ terms: [OrderingTerm]) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.ordering == nil else { copy.constructionError = .duplicateClause(.orderBy); return copy }
+        guard terms.count <= SyntaxLimits.maximumClauseItems else {
+            copy.constructionError = .limitExceeded(.clauseItems); return copy
+        }
+        for term in terms {
+            guard copy.admit(1) else { return copy }
+            if case .expression(let expression) = term.target, !copy.admit(expression) { return copy }
+        }
+        copy.ordering = terms
+        return copy
+    }
+
+    /// Adds a compound-wide LIMIT and optional OFFSET; repetition diagnoses.
+    public func limit(_ count: Expression, offset: Expression? = nil) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.rowLimit == nil else { copy.constructionError = .duplicateClause(.limit); return copy }
+        guard copy.admit(count) else { return copy }
+        if let offset, !copy.admit(offset) { return copy }
+        copy.rowLimit = RowLimit(count, offset: offset)
+        return copy
+    }
+
+    private mutating func admit(_ count: Int) -> Bool {
+        guard count <= SyntaxLimits.maximumNodes - retainedNodeCount else {
+            constructionError = .limitExceeded(.nodes); return false
+        }
+        retainedNodeCount += count
+        return true
+    }
+
+    private mutating func admit(_ expression: Expression) -> Bool {
+        if case .invalid(let error) = expression.syntax { constructionError = error; return false }
+        return admit(expression.nodeCount)
     }
 
     /// Emits one compound SQL statement and separate ordered bindings.

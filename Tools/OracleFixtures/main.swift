@@ -112,6 +112,13 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-compound-order-limit", CompoundSelect(Select([item(.bind(.integer(1)))]))
+            .appending(.unionAll, Select([item(.bind(.integer(2)))]))
+            .orderBy([OrderingTerm(.ordinal(1), direction: .descending)])
+            .limit(.bind(.integer(1)), offset: .bind(.integer(0)))),
+        Fixture("f2b-compound-invalid-order", CompoundSelect(Select([item(integer(1))]))
+            .appending(.unionAll, Select([item(integer(2))]))
+            .orderBy([OrderingTerm(.expression(.binary(integer(1), .add, integer(1))))])),
         Fixture("f2b-union", CompoundSelect(Select([item(.bind(.integer(1)))])).appending(.union, Select([item(.bind(.integer(1)))]))),
         Fixture("f2b-union-all", CompoundSelect(Select([item(.bind(.integer(1)))])).appending(.unionAll, Select([item(.bind(.integer(1)))]))),
         Fixture("f2b-intersect", CompoundSelect(Select([item(.bind(.integer(1)))])).appending(.intersect, Select([item(.bind(.integer(1)))]))),

@@ -11,6 +11,11 @@ func f2bCompoundSelectExecutesThroughAdapter() async throws {
         let query = SQLiteQuery(try compound.emit(profile: .f2b))
         let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
         #expect(rows.map(\.values) == [[.integer(1)], [.integer(1)]])
+        let limited = CompoundSelect(Select { Bind(.integer(1)) }).appending(.unionAll, Select { Bind(.integer(2)) })
+            .orderBy([OrderingTerm(.ordinal(1), direction: .descending)]).limit(.bind(.integer(1)))
+        let limitedQuery = SQLiteQuery(try limited.emit(profile: .f2b))
+        let limitedRows = try await db.read { tx throws(SQLiteError) in try limitedQuery.query(in: tx) }
+        #expect(limitedRows.map(\.values) == [[.integer(2)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

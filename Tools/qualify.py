@@ -135,7 +135,8 @@ def main():
         declared_compounds = re.findall(r'^\s*case\s+\w+\s*=\s*"([^"]+)"', compound_source, re.M)
         expected_compounds = ["UNION", "UNION ALL", "INTERSECT", "EXCEPT"]
         if (compound["feature"] != "compoundSelect" or compound["operators"] != expected_compounds
-                or declared_compounds != expected_compounds or compound["rule"] != "F2B-Q08"):
+                or declared_compounds != expected_compounds or compound["rule"] != "F2B-Q08"
+                or compound["orderingRule"] != "F2B-Q09"):
             raise RuntimeError("F2B compound ledger differs from its declared vocabulary")
         report["f2bFeatures"] = {"tableIndexForms": f2b["tableIndex"]["forms"], "extendedJoinForms": expected_joins,
                                  "expressionSubqueries": subqueries["forms"],
