@@ -127,6 +127,21 @@ public enum SQLFunction: Sendable, Equatable {
     }
 }
 
+/// A SQLite keyword expression admitted by the explicit F2A profile.
+/// SQLite may resolve TRUE and FALSE as identifiers when schema names shadow them.
+public enum SQLKeyword: String, Sendable {
+    /// The TRUE spelling; native name resolution may shadow it.
+    case trueLiteral = "TRUE"
+    /// The FALSE spelling; native name resolution may shadow it.
+    case falseLiteral = "FALSE"
+    /// SQLite CURRENT_DATE.
+    case currentDate = "CURRENT_DATE"
+    /// SQLite CURRENT_TIME.
+    case currentTime = "CURRENT_TIME"
+    /// SQLite CURRENT_TIMESTAMP.
+    case currentTimestamp = "CURRENT_TIMESTAMP"
+}
+
 /// A concrete, inspectable expression value. Factories bound recursive structure
 /// before retaining it. No algebra, affinity, collation or NULL rewrite occurs.
 public struct Expression: Sendable {
@@ -138,6 +153,8 @@ public struct Expression: Sendable {
         case bind(SQLValue)
         /// A value emitted directly as SQL literal syntax.
         case literal(SQLValue)
+        /// A closed F2A keyword expression; native SQLite resolves its meaning.
+        case keyword(SQLKeyword)
         /// A unary operator and its operand.
         case unary(UnaryOperator, Expression)
         /// Left operand, binary operator, and right operand.
@@ -210,6 +227,8 @@ public struct Expression: Sendable {
     public static func bind(_ value: SQLValue) -> Self { Self(.bind(value)) }
     /// Creates an explicit SQL literal, validated on emission.
     public static func literal(_ value: SQLValue) -> Self { Self(.literal(value)) }
+    /// Creates an F2A keyword expression without converting it to a Swift value.
+    public static func keyword(_ keyword: SQLKeyword) -> Self { Self(.keyword(keyword)) }
     /// Forms a unary expression, checking retained structure limits.
     public static func unary(_ op: UnaryOperator, _ value: Self) -> Self {
         make([value]) { .unary(op, value) }

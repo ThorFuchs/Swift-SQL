@@ -106,6 +106,15 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-keywords", Select([
+            item(.keyword(.trueLiteral)), item(.keyword(.falseLiteral)),
+            item(.call(.typeOf, [.keyword(.currentDate)])),
+            item(.call(.typeOf, [.keyword(.currentTime)])),
+            item(.call(.typeOf, [.keyword(.currentTimestamp)])),
+        ]), profile: .f2a),
+        Fixture("f2a-keyword-shadowing", Select([
+            item(.keyword(.trueLiteral)), item(.keyword(.falseLiteral)),
+        ]).from(table("keyword_shadow")), profile: .f2a),
         Fixture("f2a-glob", Select([
             item(.glob(.bind(.text("abc")), pattern: .bind(.text("a*")))),
             item(.glob(.literal(.text("ABC")), pattern: .literal(.text("a*")))),

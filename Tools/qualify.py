@@ -124,6 +124,17 @@ def main():
             raise RuntimeError("F2A LIKE feature ledger differs from its declared vocabulary")
         if features["globFeature"] != "globExpression" or features["globForms"] != ["GLOB", "NOT GLOB"]:
             raise RuntimeError("F2A GLOB feature ledger differs from its declared vocabulary")
+        keyword_enum = source.split("public enum SQLKeyword:", 1)[1].split("/// A concrete, inspectable expression", 1)[0]
+        keyword_lines = [line.strip() for line in keyword_enum.splitlines() if line.strip().startswith("case ")]
+        keyword_matches = [re.fullmatch(r'case\s+(\w+)\s*=\s*"([^"]+)"', line) for line in keyword_lines]
+        if not keyword_lines or any(case is None for case in keyword_matches):
+            raise RuntimeError("SQLKeyword declaration changed; update the feature ledger validator")
+        keyword_cases = {case.group(1): case.group(2) for case in keyword_matches}
+        keywords = features["keywords"]
+        keyword_expected = {item["case"]: item["sql"] for item in keywords}
+        if (len(keywords) != len(keyword_expected) or keyword_expected != keyword_cases
+                or features["keywordFeature"] != "keywordExpressions"):
+            raise RuntimeError("F2A keyword ledger differs from its declared vocabulary")
         report["f2aFeatures"] = {"registeredOperators": len(operators) + len(comparison), "scope": features["scope"]}
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])

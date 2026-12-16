@@ -60,6 +60,13 @@ do {
     _ = try Select { Bind(.text("a")).notGlob(Bind(.text("b"))) }.emit()
     fatalError("Expected F1 GLOB rejection")
 } catch SQLError.unsupportedFeature(.globExpression) {}
+let keywords = try Select { Expression.keyword(.trueLiteral); Expression.keyword(.currentDate) }.emit(profile: .f2a)
+precondition(keywords.sql == "SELECT TRUE, CURRENT_DATE")
+precondition(keywords.bindings.isEmpty)
+do {
+    _ = try Select { Expression.keyword(.falseLiteral) }.emit()
+    fatalError("Expected F1 keyword rejection")
+} catch SQLError.unsupportedFeature(.keywordExpressions) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

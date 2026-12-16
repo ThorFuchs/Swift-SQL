@@ -121,6 +121,9 @@ struct SQLiteEmitter {
         case .column(let name): try qualified(name, role: .column)
         case .bind(let value): try bind(value)
         case .literal(let value): try literal(value)
+        case .keyword(let keyword):
+            guard profile.admits(.keywordExpressions) else { throw .unsupportedFeature(.keywordExpressions) }
+            try write(keyword.rawValue)
         case .unary(let op, let child):
             try write("("); try write(op.rawValue); try write(" ")
             try expression(child, depth: depth + 1)

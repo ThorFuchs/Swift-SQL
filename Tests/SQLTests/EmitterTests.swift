@@ -2,6 +2,28 @@ import SQL
 import Testing
 
 @Test
+func f2aKeywordsRequireExplicitProfileAndPreserveSpelling() throws {
+    let query = Select {
+        Expression.keyword(.trueLiteral)
+        Expression.keyword(.falseLiteral)
+        Expression.keyword(.currentDate)
+        Expression.keyword(.currentTime)
+        Expression.keyword(.currentTimestamp)
+    }
+    #expect(throws: SQLError.unsupportedFeature(.keywordExpressions)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.keywordExpressions)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let result = try query.emit(profile: .f2a)
+    #expect(result.sql == "SELECT TRUE, FALSE, CURRENT_DATE, CURRENT_TIME, CURRENT_TIMESTAMP")
+    #expect(result.bindings.isEmpty)
+    #expect(throws: SQLError.limitExceeded(.sqlBytes)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(sqlBytes: result.sql.utf8.count - 1))
+    }
+    #expect(try query.emit(profile: .f2a, limits: SQLLimits(sqlBytes: result.sql.utf8.count)) == result)
+}
+
+@Test
 func f2aGlobPreservesPatternAndBindingOrder() throws {
     let query = Select {
         Bind(.text("abc")).glob(Bind(.text("a*")))

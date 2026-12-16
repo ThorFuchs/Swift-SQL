@@ -12,11 +12,12 @@ func f2aExpressionsExecuteThroughThePinnedAdapter() async throws {
             Bind(.null).isDistinctFrom(Bind(.integer(1)))
             Bind(.text("a_b")).like(Bind(.text("a!_b")), escape: Bind(.text("!")))
             Bind(.text("abc")).glob(Bind(.text("a*")))
+            Expression.keyword(.trueLiteral)
         }.emit(profile: .f2a))
         let rows = try await db.read { transaction throws(SQLiteError) in
             try query.query(in: transaction)
         }
-        #expect(rows.map(\.values) == [[.integer(2), .integer(1), .integer(1), .integer(1)]])
+        #expect(rows.map(\.values) == [[.integer(2), .integer(1), .integer(1), .integer(1), .integer(1)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

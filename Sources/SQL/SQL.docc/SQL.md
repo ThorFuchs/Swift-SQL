@@ -49,6 +49,7 @@ preparation still checks actual schema, affinity, extensions and permissions.
 - ``UnaryOperator``
 - ``BinaryOperator``
 - ``SQLFunction``
+- ``SQLKeyword``
 - ``SQLValue``
 - ``Bind``
 - ``Literal``

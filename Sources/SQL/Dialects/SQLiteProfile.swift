@@ -32,6 +32,8 @@ public enum SQLiteFeature: String, Sendable {
     case likeExpression
     /// GLOB and NOT GLOB in the F2A profile.
     case globExpression
+    /// TRUE, FALSE and CURRENT_* keyword expressions in the F2A profile.
+    case keywordExpressions
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -63,6 +65,7 @@ public struct SQLiteProfile: Sendable {
         case .distinctComparison: f2aEnabled
         case .likeExpression: f2aEnabled
         case .globExpression: f2aEnabled
+        case .keywordExpressions: f2aEnabled
         }
     }
 }

@@ -33,6 +33,13 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-keywords": (
+            "SELECT TRUE, FALSE, typeof(CURRENT_DATE), typeof(CURRENT_TIME), typeof(CURRENT_TIMESTAMP)",
+            [], [(1, 0, "text", "text", "text")],
+        ),
+        "f2a-keyword-shadowing": (
+            "SELECT TRUE, FALSE FROM keyword_shadow", [], [(7, 9)],
+        ),
         "f2a-glob": (
             "SELECT ? GLOB ?, 'ABC' GLOB 'a*', 'abc' NOT GLOB 'a?c', NULL GLOB '*'",
             ["abc", "a*"], [(1, 0, 0, None)],
@@ -140,6 +147,8 @@ def reference_cases():
 def setup(connection):
     connection.executescript('''
         CREATE TABLE typed(a INTEGER);
+        CREATE TABLE keyword_shadow("TRUE" INTEGER, "FALSE" INTEGER);
+        INSERT INTO keyword_shadow VALUES(7,9);
         INSERT INTO typed VALUES(2),(1),(NULL);
         CREATE TABLE sort_numbers(n INTEGER);
         INSERT INTO sort_numbers VALUES(2),(1);

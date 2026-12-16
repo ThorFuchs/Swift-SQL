@@ -82,6 +82,18 @@ precondition(result.sql == "SELECT (?1 GLOB ?2)")
 precondition(result.bindings == [.text("abc"), .text("a*")])
 ```
 
+Explicit F2A keyword expressions preserve their SQLite spelling. `TRUE` and
+`FALSE` can resolve to columns when schema names shadow them; current-time
+keywords are evaluated by SQLite rather than substituted by Swift.
+
+```swift
+import SQL
+
+let result = try Select { Expression.keyword(.trueLiteral); Expression.keyword(.currentDate) }.emit(profile: .f2a)
+precondition(result.sql == "SELECT TRUE, CURRENT_DATE")
+precondition(result.bindings.isEmpty)
+```
+
 ## Functions
 
 Construct a call through `Expression.call`. F1 admits this closed vocabulary:
