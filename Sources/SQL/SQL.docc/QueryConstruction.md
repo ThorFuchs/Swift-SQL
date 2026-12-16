@@ -228,11 +228,13 @@ precondition(result.bindings == [.integer(1), .integer(2)])
 
 ## Common table expressions
 
-``WithSelect`` prefixes a SELECT with ordered structured CTEs. Each CTE can
+``WithSelect`` prefixes a SELECT, compound or VALUES query with ordered structured CTEs. Each CTE can
 contain a Select, CompoundSelect, ValuesQuery or WithSelect, optional column names and an
 explicit materialization hint. SQLite determines name resolution, recursive
 legality and termination; library syntax limits do not impose execution budgets.
-WITH SELECT can itself be used in admitted ``Query`` roles and nested CTE bodies.
+WITH queries can themselves be used in admitted ``Query`` roles and nested CTE bodies.
+Directly consecutive WITH prefixes are rejected; place a nested WITH in an
+explicit query position instead.
 
 ```swift
 import SQL
@@ -255,6 +257,15 @@ let inner = WithSelect([cte], body: Select { Expression.column(QualifiedName("n"
 let result = try Select { Expression.scalarSubquery(.withSelect(inner)) }.emit(profile: .f2b)
 precondition(result.sql == "SELECT (WITH \"x\" (\"n\") AS (VALUES (?1)) SELECT \"n\" FROM \"x\")")
 precondition(result.bindings == [.integer(7)])
+```
+
+```swift
+import SQL
+
+let cte = CommonTableExpression(Identifier("x"), body: .values(ValuesQuery([[.bind(.integer(1))]])))
+let result = try WithSelect([cte], body: .values(ValuesQuery([[.bind(.integer(2))]]))).emit(profile: .f2b)
+precondition(result.sql == "WITH \"x\" AS (VALUES (?1)) VALUES (?2)")
+precondition(result.bindings == [.integer(1), .integer(2)])
 ```
 
 ## Projection and order

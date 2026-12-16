@@ -70,6 +70,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case emptyCTEList
     /// An explicit CTE column list cannot be empty.
     case emptyCTEColumns
+    /// A WITH main query cannot itself begin with another WITH prefix in this form.
+    case invalidWithMain
     /// A join constraint is incompatible with its kind or has empty USING.
     case invalidJoinConstraint
     /// A CASE expression requires at least one WHEN/THEN pair.
@@ -112,6 +114,7 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .mismatchedValuesWidth: "VALUES rows must have equal width"
         case .emptyCTEList: "WITH requires at least one common table expression"
         case .emptyCTEColumns: "A CTE column list cannot be empty"
+        case .invalidWithMain: "A WITH main query cannot begin with another WITH prefix"
         case .invalidJoinConstraint: "JOIN constraint does not match the admitted grammar"
         case .emptyCase: "CASE requires at least one WHEN/THEN pair"
         case .invalidRowArity: "A row value requires at least two elements"

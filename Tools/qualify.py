@@ -49,7 +49,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A expressions and F2B index, join, structured-query, compound, VALUES and WITH SELECT forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A expressions and F2B index, join, structured-query, compound, VALUES and WITH forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -146,12 +146,12 @@ def main():
         with_select = f2b["withSelect"]
         if (with_select["feature"] != "withSelect" or with_select["rule"] != "F2B-Q14"
                 or with_select["forms"] != ["WITH", "WITH RECURSIVE", "MATERIALIZED", "NOT MATERIALIZED"]
-                or with_select["bodyShapes"] != ["SELECT", "compound", "VALUES", "WITH SELECT"]
-                or with_select["mainShape"] != "SELECT"
-                or with_select["nativeCases"] != ["f2b-recursive-cte", "f2b-cte-materialization"]):
+                or with_select["bodyShapes"] != ["SELECT", "compound", "VALUES", "WITH query"]
+                or with_select["mainShapes"] != ["SELECT", "compound", "VALUES"] or with_select["mainRule"] != "F2B-Q17"
+                or with_select["nativeCases"] != ["f2b-recursive-cte", "f2b-cte-materialization", "f2b-with-compound-main", "f2b-with-values-main"]):
             raise RuntimeError("F2B WITH ledger differs from its admitted scope")
         common = f2b["commonQuery"]
-        if (common["rule"] != "F2B-Q15" or common["withRule"] != "F2B-Q16" or common["forms"] != ["SELECT", "compound", "VALUES", "WITH SELECT"]
+        if (common["rule"] != "F2B-Q15" or common["withRule"] != "F2B-Q16" or common["forms"] != ["SELECT", "compound", "VALUES", "WITH query"]
                 or common["roles"] != ["scalar", "EXISTS", "IN", "row IN", "FROM", "JOIN", "CTE body"]
                 or common["nativeCases"] != ["f2b-query-compound-in", "f2b-query-compound-scalar", "f2b-query-compound-from", "f2b-query-compound-join", "f2b-nested-with-scalar", "f2b-nested-with-from"]):
             raise RuntimeError("F2B common-query ledger differs from its admitted scope")

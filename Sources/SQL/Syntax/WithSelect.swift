@@ -14,7 +14,7 @@ public indirect enum Query: Sendable {
     case compound(CompoundSelect)
     /// Structured VALUES rows.
     case values(ValuesQuery)
-    /// A structured WITH-prefixed SELECT.
+    /// A structured WITH-prefixed query.
     case withSelect(WithSelect)
 
     var diagnostic: SQLError? {
@@ -102,26 +102,33 @@ public struct CommonTableExpression: Sendable {
     }
 }
 
-/// A bounded WITH or WITH RECURSIVE prefix and SELECT body.
+/// A bounded WITH or WITH RECURSIVE prefix and structured query body.
 public struct WithSelect: Sendable {
     /// The retained ordered CTEs, or an empty list after failure.
     public let ctes: [CommonTableExpression]
     /// Whether RECURSIVE is explicitly emitted.
     public let recursive: Bool
-    /// The main SELECT, or nil after construction failure.
+    /// The main SELECT supplied directly, or nil for a Query body or failure.
     public let body: Select?
+    /// The main query supplied through the Query overload, or nil otherwise.
+    public let queryBody: Query?
     /// The first construction diagnostic, if any.
     public let diagnostic: SQLError?
     let nodeCount: Int
     let embeddedDepth: Int
 
     private init(error: SQLError, recursive: Bool) {
-        self.ctes = []; self.recursive = recursive; self.body = nil; self.diagnostic = error
+        self.ctes = []; self.recursive = recursive; self.body = nil; self.queryBody = nil; self.diagnostic = error
         self.nodeCount = 1; self.embeddedDepth = 1
     }
 
     private init(ctes: [CommonTableExpression], recursive: Bool, body: Select, nodes: Int, depth: Int) {
-        self.ctes = ctes; self.recursive = recursive; self.body = body; self.diagnostic = nil
+        self.ctes = ctes; self.recursive = recursive; self.body = body; self.queryBody = nil; self.diagnostic = nil
+        self.nodeCount = nodes; self.embeddedDepth = depth
+    }
+
+    private init(ctes: [CommonTableExpression], recursive: Bool, queryBody: Query, nodes: Int, depth: Int) {
+        self.ctes = ctes; self.recursive = recursive; self.body = nil; self.queryBody = queryBody; self.diagnostic = nil
         self.nodeCount = nodes; self.embeddedDepth = depth
     }
 
@@ -148,7 +155,31 @@ public struct WithSelect: Sendable {
         self.init(ctes: ctes, recursive: recursive, body: body, nodes: nodes + body.nodeCount, depth: depth)
     }
 
-    /// Emits the WITH-prefixed SELECT and separate ordered bindings.
+    /// Creates a WITH prefix whose main query is a SELECT, compound or VALUES query.
+    public init(_ ctes: [CommonTableExpression], recursive: Bool = false, body: Query) {
+        guard !ctes.isEmpty else { self.init(error: .emptyCTEList, recursive: recursive); return }
+        guard ctes.count <= SyntaxLimits.maximumClauseItems else {
+            self.init(error: .limitExceeded(.clauseItems), recursive: recursive); return
+        }
+        var nodes = 1
+        var depth = body.embeddedDepth
+        for cte in ctes {
+            if let error = cte.diagnostic { self.init(error: error, recursive: recursive); return }
+            guard cte.nodeCount <= SyntaxLimits.maximumNodes - nodes else {
+                self.init(error: .limitExceeded(.nodes), recursive: recursive); return
+            }
+            nodes += cte.nodeCount
+            depth = max(depth, cte.embeddedDepth + 1)
+        }
+        if let error = body.diagnostic { self.init(error: error, recursive: recursive); return }
+        if case .withSelect = body { self.init(error: .invalidWithMain, recursive: recursive); return }
+        guard body.nodeCount <= SyntaxLimits.maximumNodes - nodes else {
+            self.init(error: .limitExceeded(.nodes), recursive: recursive); return
+        }
+        self.init(ctes: ctes, recursive: recursive, queryBody: body, nodes: nodes + body.nodeCount, depth: depth)
+    }
+
+    /// Emits the WITH-prefixed query and separate ordered bindings.
     public func emit(profile: SQLiteProfile = .baseline, limits: SQLLimits = .default) throws(SQLError) -> RenderedSQL {
         var emitter = SQLiteEmitter(profile: profile, limits: limits)
         return try emitter.emit(self)

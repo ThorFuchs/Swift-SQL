@@ -1269,10 +1269,11 @@
       "note": "Top-level WITH SELECT admits ordered CTEs with Select/compound/VALUES bodies and explicit materialization hints; native SQLite resolves names.",
       "admittedSubforms": [
         "Top-level WITH before SELECT, optional nonempty column names, MATERIALIZED and NOT MATERIALIZED hints",
-        "WITH SELECT in admitted structured Query roles and nested CTE bodies with shared graph limits"
+        "WITH SELECT in admitted structured Query roles and nested CTE bodies with shared graph limits",
+        "WITH prefix with structured compound or VALUES main query; directly consecutive WITH main prefixes diagnose"
       ],
       "remainingSubforms": [
-        "WITH before compound/VALUES main body or DML; additional name/scope/materialization cases"
+        "WITH before DML and additional name/scope/materialization cases"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1286,7 +1287,10 @@
         "https://www.sqlite.org/lang_with.html (accessed 2026-12-16; SHA256 d3d4c329bb80bc53adb30334af712a4b5583e4c548ab401b2887bb43728792f7)",
         "Specification/Swift-SQL-F2B.html#F2B-Q16",
         "Tests/SQLTests/EmitterTests.swift:f2bNestedWithQuerySharesMixedGraphLimits",
-        "Tools/sqlite_oracle.py:f2b-nested-with-scalar,f2b-nested-with-from"
+        "Tools/sqlite_oracle.py:f2b-nested-with-scalar,f2b-nested-with-from",
+        "Specification/Swift-SQL-F2B.html#F2B-Q17",
+        "Tests/SQLTests/EmitterTests.swift:f2bWithAcceptsCompoundAndValuesMainQueries",
+        "Tools/sqlite_oracle.py:f2b-with-compound-main,f2b-with-values-main"
       ]
     },
     {
@@ -1298,7 +1302,8 @@
       "note": "Explicit top-level WITH RECURSIVE SELECT is admitted; bounded native recursion is tested, while SQLite validates recursion semantics.",
       "admittedSubforms": [
         "WITH RECURSIVE SELECT with a structured recursive compound CTE and explicit columns",
-        "WITH RECURSIVE SELECT as nested Query or CTE body"
+        "WITH RECURSIVE SELECT as nested Query or CTE body",
+        "WITH prefix with structured compound or VALUES main query; directly consecutive WITH main prefixes diagnose"
       ],
       "remainingSubforms": [
         "Other recursive shapes, native limits, CTE scope cases and DML contexts"
@@ -1315,7 +1320,10 @@
         "https://www.sqlite.org/lang_with.html (accessed 2026-12-16; SHA256 d3d4c329bb80bc53adb30334af712a4b5583e4c548ab401b2887bb43728792f7)",
         "Specification/Swift-SQL-F2B.html#F2B-Q16",
         "Tests/SQLTests/EmitterTests.swift:f2bNestedWithQuerySharesMixedGraphLimits",
-        "Tools/sqlite_oracle.py:f2b-nested-with-scalar,f2b-nested-with-from"
+        "Tools/sqlite_oracle.py:f2b-nested-with-scalar,f2b-nested-with-from",
+        "Specification/Swift-SQL-F2B.html#F2B-Q17",
+        "Tests/SQLTests/EmitterTests.swift:f2bWithAcceptsCompoundAndValuesMainQueries",
+        "Tools/sqlite_oracle.py:f2b-with-compound-main,f2b-with-values-main"
       ]
     },
     {

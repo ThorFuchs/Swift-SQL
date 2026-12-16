@@ -66,7 +66,7 @@ public enum SQLiteFeature: String, Sendable {
     case compoundSelect
     /// VALUES queries with structured rows.
     case valuesQuery
-    /// Top-level structured WITH and WITH RECURSIVE SELECTs.
+    /// Structured WITH and WITH RECURSIVE queries.
     case withSelect
 }
 

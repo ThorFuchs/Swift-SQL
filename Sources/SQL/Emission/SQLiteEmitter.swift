@@ -114,7 +114,7 @@ struct SQLiteEmitter {
     private mutating func withQuery(_ statement: WithSelect, expressionDepth: Int) throws(SQLError) {
         if let error = statement.diagnostic { throw error }
         guard profile.admits(.withSelect) else { throw .unsupportedFeature(.withSelect) }
-        guard let body = statement.body else { throw .emptyCTEList }
+        guard statement.body != nil || statement.queryBody != nil else { throw .emptyCTEList }
         try visit(); try listSize(statement.ctes.count)
         try write(statement.recursive ? "WITH RECURSIVE " : "WITH ")
         for (index, cte) in statement.ctes.enumerated() {
@@ -136,7 +136,9 @@ struct SQLiteEmitter {
             try queryBody(query, expressionDepth: expressionDepth + 1)
             try write(")")
         }
-        try write(" "); try select(body, expressionDepth: expressionDepth)
+        try write(" ")
+        if let body = statement.body { try select(body, expressionDepth: expressionDepth) }
+        else if let body = statement.queryBody { try queryBody(body, expressionDepth: expressionDepth) }
     }
 
     private mutating func valuesQuery(_ values: ValuesQuery, expressionDepth: Int) throws(SQLError) {

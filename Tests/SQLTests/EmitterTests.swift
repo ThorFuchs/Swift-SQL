@@ -2,6 +2,26 @@ import SQL
 import Testing
 
 @Test
+func f2bWithAcceptsCompoundAndValuesMainQueries() throws {
+    let cte = CommonTableExpression(Identifier("x"), columns: [Identifier("n")],
+        body: .values(ValuesQuery([[.bind(.integer(1))]])))
+    let n = Expression.column(QualifiedName("n"))
+    let compound = CompoundSelect(Select { n }.from(TableReference(QualifiedName("x"))))
+        .appending(.unionAll, Select { Bind(.integer(2)) })
+    let query = WithSelect([cte], body: .compound(compound))
+    let output = try query.emit(profile: .f2b, limits: SQLLimits(nodes: 13, depth: 2))
+    #expect(output.sql == "WITH \"x\" (\"n\") AS (VALUES (?1)) SELECT \"n\" FROM \"x\" UNION ALL SELECT ?2")
+    #expect(output.bindings == [.integer(1), .integer(2)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2b, limits: SQLLimits(nodes: 12)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2b, limits: SQLLimits(depth: 1)) }
+    let values = WithSelect([cte], body: .values(ValuesQuery([[.bind(.integer(2))]])))
+    #expect(try values.emit(profile: .f2b).sql == "WITH \"x\" (\"n\") AS (VALUES (?1)) VALUES (?2)")
+    let nested = WithSelect([cte], body: .withSelect(WithSelect([cte], body: Select { Literal(.integer(1)) })))
+    #expect(throws: SQLError.invalidWithMain) { try nested.emit(profile: .f2b) }
+    #expect(throws: SQLError.unsupportedFeature(.withSelect)) { try query.emit(profile: .f2a) }
+}
+
+@Test
 func f2bNestedWithQuerySharesMixedGraphLimits() throws {
     let cte = CommonTableExpression(Identifier("x"), columns: [Identifier("n")],
         body: .values(ValuesQuery([[.bind(.integer(7))]])))
