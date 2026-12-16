@@ -27,7 +27,7 @@ COMPILER_STRICT = ["-swift-version", "6", "-strict-concurrency=complete", "-stri
 
 
 def source_hashes():
-    paths = [ROOT / "Package.swift"]
+    paths = [ROOT / "Package.swift", ROOT / "Tests/CompileFail/manifest.json"]
     for folder in ("Sources", "Tests", "Tools"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
@@ -101,12 +101,13 @@ def main():
             control = Path(temp) / "Positive.swift"
             control.write_text("import SQL\nlet query = Select { Bind(.integer(1)) }\nlet _: RenderedSQL = try query.emit()\n")
             run("compile-positive", [compiler, *COMPILER_STRICT, "-typecheck", "-I", str(module_path), str(control)])
-            expected = {
-                "OrderingInProjection.swift": "ProjectionContent",
-                "UnknownField.swift": "has no dynamic member",
-                "ExpressionInOrdering.swift": "OrderingContent",
-                "WildcardInGrouping.swift": "ExpressionContent",
-            }
+            manifest_path = ROOT / "Tests/CompileFail/manifest.json"
+            expected = json.loads(manifest_path.read_text())
+            if not isinstance(expected, dict) or not expected:
+                raise RuntimeError("compile-negative manifest must be a nonempty object")
+            actual = {p.name for p in (ROOT / "Tests/CompileFail").glob("*.swift")}
+            if set(expected) != actual or any(not isinstance(v, str) or not v for v in expected.values()):
+                raise RuntimeError("compile-negative manifest must register every Swift witness with a diagnostic")
             negative = []
             for name, diagnostic in expected.items():
                 result = run("compile-negative-" + Path(name).stem,

@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "Sources/SQL/SQL.docc"
 SPEC = ROOT / "Specification/Swift-SQL-F1.html"
+SPEC_ASSERTIONS = ROOT / "Specification/example-assertions.json"
 STRICT = ["-Xswiftc", "-strict-concurrency=complete", "-Xswiftc", "-strict-memory-safety",
           "-Xswiftc", "-Werror", "-Xswiftc", "StrictMemorySafety"]
 
@@ -25,6 +26,7 @@ class SpecParser(HTMLParser):
         self.links = []
         self.pre = []
         self.current = None
+        self.current_id = None
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -35,6 +37,7 @@ class SpecParser(HTMLParser):
             self.links.append(attrs["href"])
         if tag == "pre":
             self.current = []
+            self.current_id = attrs.get("id")
 
     def handle_data(self, data):
         if self.current is not None:
@@ -42,8 +45,9 @@ class SpecParser(HTMLParser):
 
     def handle_endtag(self, tag):
         if tag == "pre":
-            self.pre.append("".join(self.current))
+            self.pre.append((self.current_id, "".join(self.current)))
             self.current = None
+            self.current_id = None
 
 
 def main():
@@ -56,7 +60,7 @@ def main():
     swift = os.path.abspath(args.swift)
     tools = Path(swift).parent
     receipt = {"format": "swift-sql-documentation-v1", "status": "FAIL", "steps": []}
-    tracked = [*CATALOG.glob("*.md"), SPEC, ROOT / "Tools/build_documentation.py",
+    tracked = [*CATALOG.glob("*.md"), SPEC, SPEC_ASSERTIONS, ROOT / "Tools/build_documentation.py",
                *(ROOT / "Sources/SQL").rglob("*.swift")]
     receipt["sourceSHA256"] = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
                                for p in sorted(tracked)}
@@ -117,7 +121,7 @@ def main():
                 assert (SPEC.parent / parsed.path).exists(), f"Missing spec link: {link}"
             elif parsed.fragment:
                 assert parsed.fragment in spec.ids, f"Unresolved fragment: {link}"
-        rules = sorted(x for x in spec.ids if re.fullmatch(r"F1-[A-Z][0-9]{2}", x))
+        rules = sorted(x for x in spec.ids if re.fullmatch(r"[A-Z][A-Z0-9]*-[A-Z][0-9]{2}", x))
         for rule in rules:
             # One self-link in the normative paragraph and one in the evidence table.
             assert spec.links.count("#" + rule) >= 2, f"Rule lacks evidence link: {rule}"
@@ -129,11 +133,15 @@ def main():
             for index, code in enumerate(re.findall(r"^\x60{3}swift\s*\n(.*?)^\x60{3}\s*$",
                                                      article.read_text(), re.M | re.S), start=1):
                 examples.append((f"{article.stem}-{index}", code))
-        for index, code in enumerate(x for x in spec.pre if x.startswith("import SQL")):
-            # The prose example also claims exact output; assert that claim.
-            examples.append((f"Specification-{index+1}", code +
-                             '\nprecondition(r.sql == "SELECT \\"items\\".\\"name\\" FROM \\"items\\" WHERE (\\"items\\".\\"name\\" = ?1)")\n'
-                             'precondition(r.bindings == [.text("research")])\n'))
+        assertions = json.loads(SPEC_ASSERTIONS.read_text())
+        spec_examples = [(name, code) for name, code in spec.pre if code.lstrip().startswith("import SQL")]
+        assert spec_examples and all(name for name, _ in spec_examples), "Every Swift spec example needs an ID"
+        assert len({name for name, _ in spec_examples}) == len(spec_examples), "Duplicate spec example ID"
+        assert set(assertions) == {name for name, _ in spec_examples}, "Register assertions for every spec example"
+        for name, code in spec_examples:
+            check = assertions[name]
+            assert isinstance(check, str) and check.strip(), f"Missing assertion: {name}"
+            examples.append((name, code + "\n" + check + "\n"))
         assert examples and all(code.startswith("import SQL") for _, code in examples)
         package = output / "consumer"
         package.mkdir(exist_ok=True)
@@ -141,10 +149,10 @@ def main():
         manifest = '''// swift-tools-version: 6.4
 import PackageDescription
 let package = Package(name: "DocExamples", dependencies: [.package(path: ROOT_PATH)],
-targets: [.executableTarget(name: "DocExamples", dependencies: [.product(name: "SQL", package: "Swift-SQL")])],
+targets: [.executableTarget(name: "DocExamples", dependencies: [.product(name: "SQL", package: PACKAGE_ID)])],
 swiftLanguageModes: [.v6])
 '''
-        (package / "Package.swift").write_text(manifest.replace("ROOT_PATH", json.dumps(str(ROOT))))
+        (package / "Package.swift").write_text(manifest.replace("ROOT_PATH", json.dumps(str(ROOT))).replace("PACKAGE_ID", json.dumps(ROOT.name.lower())))
         source = package / "Sources/DocExamples"
         source.mkdir(parents=True, exist_ok=True)
         program = ["import SQL"]
