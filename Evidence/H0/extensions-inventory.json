@@ -1,0 +1,32 @@
+{
+  "status": "PARTIAL",
+  "scope": "Remaining extension and function families compared with F1 closed vocabulary; external README snapshots identify candidate projects only, not qualified providers",
+  "baselineCommit": "0c506f4",
+  "reviewedFamilies": [
+    "FN03",
+    "FN04",
+    "FN07",
+    "FN08",
+    "FN09",
+    "T01",
+    "T02",
+    "T03",
+    "T04",
+    "V01",
+    "V02",
+    "V03",
+    "V04",
+    "V05",
+    "V06",
+    "V07",
+    "V08",
+    "X01",
+    "X02"
+  ],
+  "ledgerSHA256": "8ff25c2b21e75a6ce400156abd4425a93d6dd58eaa991a56fa0c6bf01e563853",
+  "limitations": [
+    "Listed families remain HOLD pending implementation and qualification",
+    "Vector provider, exact revision, license, platform and native semantics remain unresolved",
+    "H0 and remaining implementation waves remain incomplete"
+  ]
+}

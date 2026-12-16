@@ -1762,22 +1762,35 @@
       "form": "Storage/utilities: random, randomblob, zeroblob, changes, total_changes, last_insert_rowid, sqlite_version/source_id/compileoption_*",
       "originalStage": "F2/G",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F2A; runtime capability and execution/operational ownership are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "random, randomblob and zeroblob",
+        "changes, total_changes, last_insert_rowid and SQLite version/compile-option functions"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)"
+      ]
     },
     {
       "id": "FN04",
       "form": "Date/time: date,time,datetime,julianday,unixepoch,strftime,timediff",
       "originalStage": "F2/G",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F2A; runtime capability and execution/operational ownership are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "date, time, datetime, julianday, unixepoch, strftime and timediff; modifiers and time-value rules"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/lang_datefunc.html (accessed 2026-12-16; SHA256 d2a367f77d19a6381880bfd14f23d74c45d95c330d18a2aa8584a43d00c9eebc)"
+      ]
     },
     {
       "id": "FN05",
@@ -1827,33 +1840,53 @@
       "form": "Math and percentile/median",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Optional math functions",
+        "Percentile/median aggregates gated by actual engine and build capabilities"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/lang_mathfunc.html (accessed 2026-12-16; SHA256 0abb3bb0063244255ea833450cdaf3123c905995c37a506e91c4334e74359a4f)",
+        "https://www.sqlite.org/percentile.html (accessed 2026-12-16; SHA256 7c60c851656982f2480f5f24a112057362585b44d188dd64512a7ff585b8ae82)"
+      ]
     },
     {
       "id": "FN08",
       "form": "Custom scalar/aggregate/window function",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Registered scalar, aggregate and window functions with checked metadata and explicit name ownership"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/vtab.html (accessed 2026-12-16; SHA256 e77ba7205504c72268e08bdea35e29e56f3242bd6bc96c6afc6d783cffa903c1)"
+      ]
     },
     {
       "id": "FN09",
       "form": "Table-valued functions incl. pragma_*",
       "originalStage": "F2/G",
       "workPackage": "F2B",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F2B; runtime capability and execution/operational ownership are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Table-valued functions including pragma_* with structured relation roles and capability checks"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/vtab.html (accessed 2026-12-16; SHA256 e77ba7205504c72268e08bdea35e29e56f3242bd6bc96c6afc6d783cffa903c1)"
+      ]
     },
     {
       "id": "J01",
@@ -2041,44 +2074,69 @@
       "form": "CREATE VIRTUAL TABLE … USING fts5(columns,options)",
       "originalStage": "G",
       "workPackage": "F3C",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F3C; runtime capability and execution/operational ownership are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "FTS5 virtual-table DDL, validated columns and options"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
+      ]
     },
     {
       "id": "T02",
       "form": "table MATCH query / column MATCH query",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F2D; runtime capability and execution/operational ownership are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Table MATCH and column MATCH with explicit query-language semantics"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
+      ]
     },
     {
       "id": "T03",
       "form": "FTS5 table-valued query / equality form",
       "originalStage": "G",
       "workPackage": "F2D",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F2D; runtime capability and execution/operational ownership are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "FTS5 table-valued query and equality forms"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
+      ]
     },
     {
       "id": "T04",
       "form": "bm25(table, weights…), rank, highlight, snippet, fts5_get_locale",
       "originalStage": "G",
       "workPackage": "F2D",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F2D; runtime capability and execution/operational ownership are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "bm25 and rank",
+        "highlight, snippet and fts5_get_locale with checked signatures and version gates"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
+      ]
     },
     {
       "id": "T05",
@@ -2107,88 +2165,136 @@
       "form": "SQLite-Vector vector_init(table,column,options)",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "UNREVIEWED",
-      "note": "Operational initialization is not execution authority; establish explicit provider and ownership first.",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "SQLite-Vector vector_init operational ownership and exact versioned signature"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+      ]
     },
     {
       "id": "V02",
       "form": "vector_quantize / vector_quantize_preload",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "UNREVIEWED",
-      "note": "Quantization/preload may be consumer-owned; establish explicit provider and ownership first.",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "SQLite-Vector vector_quantize and vector_quantize_preload operational ownership and versioned signatures"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+      ]
     },
     {
       "id": "V03",
       "form": "vector_full_scan(table,column,query,k)",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "SQLite-Vector vector_full_scan structured table-valued form and exact provider semantics"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+      ]
     },
     {
       "id": "V04",
       "form": "vector_quantize_scan(table,column,query,k)",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "SQLite-Vector vector_quantize_scan structured table-valued form and exact provider semantics"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+      ]
     },
     {
       "id": "V05",
       "form": "sqlite-vec CREATE VIRTUAL TABLE USING vec0(… float/int8/bit[dim] …)",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "UNREVIEWED",
-      "note": "Alternate provider, not interchangeable with SQLite-Vector.",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "sqlite-vec vec0 virtual-table grammar, dimensions and vector storage types"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/asg017/sqlite-vec/main/README.md (accessed 2026-12-16; SHA256 9116ef6e0b78eb0caf5c6bb6419ccf4f8c6523967eef2045928c33dc66053d64)"
+      ]
     },
     {
       "id": "V06",
       "form": "vec0 embedding MATCH … AND k = … ORDER BY distance",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "UNREVIEWED",
-      "note": "Alternate provider, not interchangeable with SQLite-Vector.",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "sqlite-vec vec0 MATCH, k constraint and distance ordering"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/asg017/sqlite-vec/main/README.md (accessed 2026-12-16; SHA256 9116ef6e0b78eb0caf5c6bb6419ccf4f8c6523967eef2045928c33dc66053d64)"
+      ]
     },
     {
       "id": "V07",
       "form": "vec_quantize_int8, vec_quantize_binary, vec_distance_cosine",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "UNREVIEWED",
-      "note": "Alternate provider, not interchangeable with SQLite-Vector.",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "sqlite-vec quantization and distance function signatures"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/asg017/sqlite-vec/main/README.md (accessed 2026-12-16; SHA256 9116ef6e0b78eb0caf5c6bb6419ccf4f8c6523967eef2045928c33dc66053d64)"
+      ]
     },
     {
       "id": "V08",
       "form": "Hybrid rank fusion: CTE, FTS bm25, vector TVF, row_number, UNION ALL, SUM",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "UNREVIEWED",
-      "note": "Depends on independently admitted FTS, vector, CTE, compound and window features.",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Hybrid rank fusion only after independent CTE, FTS, window and selected vector-provider qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+      ]
     },
     {
       "id": "V09",
@@ -2206,22 +2312,35 @@
       "form": "RTree / RTree_i32 and geometry functions",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "RTree and RTree_i32 virtual tables",
+        "Geometry functions and actual engine compile/runtime capabilities"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/rtree.html (accessed 2026-12-16; SHA256 de560a2eda272b455958d5e08cc2aebc0cd7d60b0a5edb3582f022812294cd55)"
+      ]
     },
     {
       "id": "X02",
       "form": "Other virtual tables / dbstat / series / optional functions",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Other virtual tables, dbstat, generate_series and optional functions under individually verified signatures"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/vtab.html (accessed 2026-12-16; SHA256 e77ba7205504c72268e08bdea35e29e56f3242bd6bc96c6afc6d783cffa903c1)"
+      ]
     },
     {
       "id": "X03",
