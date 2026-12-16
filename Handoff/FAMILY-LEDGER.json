@@ -434,11 +434,21 @@
       "form": "Function call, variadic / star / DISTINCT arguments",
       "originalStage": "F1/F2",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "F1 has a closed limited function set and checked DISTINCT/count(*); design richer signatures.",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "Closed F1 built-in calls with checked arity, one-argument DISTINCT where admitted and count(*)"
+      ],
+      "remainingSubforms": [
+        "Arbitrary and registered functions, other star/DISTINCT/ORDER/FILTER forms and complete signature metadata are not admitted"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Sources/SQL/Syntax/Expression.swift:SQLFunction",
+        "Tools/sqlite_oracle.py:scalar-functions,aggregate-functions",
+        "Tests/SQLTests/EmitterTests.swift:functionsHaveCheckedArityAndDistinctForms",
+        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)"
+      ]
     },
     {
       "id": "E28",
@@ -1308,22 +1318,42 @@
       "form": "Scalar text/bytes: length, octet_length, substr, instr, replace, trim variants, upper/lower, unicode, char, hex/unhex, quote, format, concat/concat_ws",
       "originalStage": "F1/F2/G",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "F1 partial: length, lower, upper, hex.",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "length, lower, upper and hex with one argument"
+      ],
+      "remainingSubforms": [
+        "octet_length, substr, instr, replace, trim variants, unicode, char, unhex, quote, format, concat and concat_ws are absent; Unicode/collation and bytes need further qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Sources/SQL/Syntax/Expression.swift:SQLFunction",
+        "Tools/sqlite_oracle.py:scalar-functions,unicode-text,empty-blob",
+        "Tests/SQLTests/EmitterTests.swift:functionsHaveCheckedArityAndDistinctForms",
+        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)"
+      ]
     },
     {
       "id": "FN02",
       "form": "Numeric/NULL/control: abs, round, min/max scalar, coalesce, ifnull, nullif, iif/if, sign, typeof, likelihood/likely/unlikely",
       "originalStage": "F1/F2/G",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "F1 partial: abs, min/max, coalesce, nullif, typeof.",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "abs, coalesce, nullif, typeof and one-or-more argument min/max"
+      ],
+      "remainingSubforms": [
+        "round, ifnull, iif/if, sign, likelihood and other signatures are absent; errors, NULL and numeric edge cases need additional evidence"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Sources/SQL/Syntax/Expression.swift:SQLFunction",
+        "Tools/sqlite_oracle.py:scalar-functions",
+        "Tests/SQLTests/EmitterTests.swift:functionsHaveCheckedArityAndDistinctForms",
+        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)"
+      ]
     },
     {
       "id": "FN03",
@@ -1352,11 +1382,21 @@
       "form": "Aggregates: count,sum,total,avg,min,max,group_concat,string_agg",
       "originalStage": "F1/F2/G",
       "workPackage": "F2C",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "F1 partial: count, sum, total, avg, min/max; additional signatures and modifiers remain open.",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "count(*), count(expr), sum, total, avg, min and max; one-argument DISTINCT admitted for listed aggregate functions"
+      ],
+      "remainingSubforms": [
+        "group_concat, string_agg, FILTER, aggregate ORDER BY, empty input and further DISTINCT cases remain open"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Sources/SQL/Syntax/Expression.swift:SQLFunction",
+        "Tools/sqlite_oracle.py:aggregate-functions",
+        "Tests/SQLTests/EmitterTests.swift:functionsHaveCheckedArityAndDistinctForms",
+        "https://www.sqlite.org/lang_aggfunc.html (accessed 2026-12-16; SHA256 e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577)"
+      ]
     },
     {
       "id": "FN06",

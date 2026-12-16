@@ -106,6 +106,23 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("scalar-functions", Select([
+            item(.call(.length, [.literal(.text("abc"))])),
+            item(.call(.lower, [.literal(.text("ABC"))])),
+            item(.call(.upper, [.literal(.text("abc"))])),
+            item(.call(.absolute, [integer(-7)])),
+            item(.call(.coalesce, [null, integer(4), integer(5)])),
+            item(.call(.nullIf, [integer(4), integer(4)])),
+            item(.call(.typeOf, [integer(4)])),
+            item(.call(.minimum, [integer(3), integer(2)])),
+            item(.call(.maximum, [integer(3), integer(2)])),
+        ])),
+        Fixture("aggregate-functions", Select([
+            item(.countAll()), item(.call(.count, [a], distinct: true)),
+            item(.call(.sum, [a])), item(.call(.total, [a])),
+            item(.call(.average, [a])), item(.call(.minimum, [a])),
+            item(.call(.maximum, [a])),
+        ]).from(table("typed"))),
         Fixture("comparison-null-logic", Select([
             item(.binary(integer(2), .equal, integer(2))),
             item(.binary(integer(2), .notEqual, integer(3))),

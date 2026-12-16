@@ -33,6 +33,15 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "scalar-functions": (
+            "SELECT length('abc'), lower('ABC'), upper('abc'), abs(-7), "
+            "coalesce(NULL, 4, 5), nullif(4,4), typeof(4), min(3,2), max(3,2)",
+            [], [(3, "abc", "ABC", 7, 4, None, "integer", 2, 3)],
+        ),
+        "aggregate-functions": (
+            "SELECT count(*), count(DISTINCT a), sum(a), total(a), avg(a), min(a), max(a) FROM typed",
+            [], [(3, 2, 3, 3.0, 1.5, 1, 2)],
+        ),
         "comparison-null-logic": (
             "SELECT 2=2, 2<>3, 2<3, 3<=3, 3>2, 3>=3, NULL IS NULL, NULL IS NOT NULL, "
             "NULL IS NOT NULL, NOT NULL, NULL AND 0, NULL OR 1",
