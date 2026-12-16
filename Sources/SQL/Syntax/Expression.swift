@@ -131,6 +131,26 @@ public enum SQLFunction: Sendable, Equatable {
     case iif
     /// SQLite if with at least two arguments; admitted by the F2A profile.
     case ifFunction
+    /// SQLite random with no arguments; admitted by the F2A profile.
+    case randomValue
+    /// SQLite randomblob with one argument; admitted by the F2A profile.
+    case randomBlob
+    /// SQLite zeroblob with one argument; admitted by the F2A profile.
+    case zeroBlob
+    /// SQLite changes with no arguments; result is connection-dependent.
+    case changes
+    /// SQLite total_changes with no arguments; result is connection-dependent.
+    case totalChanges
+    /// SQLite last_insert_rowid with no arguments; result is connection-dependent.
+    case lastInsertRowID
+    /// SQLite sqlite_version with no arguments; result is runtime-dependent.
+    case sqliteVersion
+    /// SQLite sqlite_source_id with no arguments; result is runtime-dependent.
+    case sqliteSourceID
+    /// SQLite sqlite_compileoption_get with one argument; runtime build options apply.
+    case sqliteCompileOptionGet
+    /// SQLite sqlite_compileoption_used with one argument; runtime build options apply.
+    case sqliteCompileOptionUsed
 
     /// The exact lowercase SQL spelling admitted by F1.
     public var sqlName: String {
@@ -168,6 +188,16 @@ public enum SQLFunction: Sendable, Equatable {
         case .sign: "sign"
         case .iif: "iif"
         case .ifFunction: "if"
+        case .randomValue: "random"
+        case .randomBlob: "randomblob"
+        case .zeroBlob: "zeroblob"
+        case .changes: "changes"
+        case .totalChanges: "total_changes"
+        case .lastInsertRowID: "last_insert_rowid"
+        case .sqliteVersion: "sqlite_version"
+        case .sqliteSourceID: "sqlite_source_id"
+        case .sqliteCompileOptionGet: "sqlite_compileoption_get"
+        case .sqliteCompileOptionUsed: "sqlite_compileoption_used"
         }
     }
 
@@ -184,6 +214,7 @@ public enum SQLFunction: Sendable, Equatable {
         case .concatWS: count >= 2
         case .round: count == 1 || count == 2
         case .iif, .ifFunction: count >= 2
+        case .randomValue, .changes, .totalChanges, .lastInsertRowID, .sqliteVersion, .sqliteSourceID: count == 0
         default: count == 1
         }
     }
@@ -199,7 +230,9 @@ public enum SQLFunction: Sendable, Equatable {
         switch self {
         case .ifNull, .substring, .octetLength, .instr, .replace, .trim,
              .leftTrim, .rightTrim, .unicode, .unhex, .quote,
-             .character, .format, .concat, .concatWS, .round, .sign, .iif, .ifFunction: true
+             .character, .format, .concat, .concatWS, .round, .sign, .iif, .ifFunction,
+             .randomValue, .randomBlob, .zeroBlob, .changes, .totalChanges, .lastInsertRowID,
+             .sqliteVersion, .sqliteSourceID, .sqliteCompileOptionGet, .sqliteCompileOptionUsed: true
         default: false
         }
     }

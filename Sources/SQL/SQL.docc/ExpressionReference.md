@@ -166,6 +166,20 @@ F2A also admits `round`, `sign`, `iif`, and `if` with checked argument counts.
 `iif` and `if` are SQL function calls evaluated by SQLite; they do not execute
 Swift branching during query construction.
 
+SQLite utility calls such as `random`, `zeroblob`, `changes` and
+`sqlite_version` are also explicit F2A syntax. Their results can depend on
+the connection, runtime build or nondeterministic state; admission does not
+inspect or authorize a connection.
+
+```swift
+import SQL
+
+let expression = Expression.call(.zeroBlob, [.bind(.integer(2))])
+let result = try Select { expression }.emit(profile: .f2a)
+precondition(result.sql == "SELECT zeroblob(?1)")
+precondition(result.bindings == [.integer(2)])
+```
+
 ```swift
 import SQL
 

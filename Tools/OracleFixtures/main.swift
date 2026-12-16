@@ -106,6 +106,18 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-sqlite-utilities", Select([
+            item(.call(.typeOf, [.call(.randomValue, [])])),
+            item(.call(.length, [.call(.randomBlob, [.bind(.integer(4))])])),
+            item(.call(.hex, [.call(.zeroBlob, [integer(2)])])),
+            item(.call(.typeOf, [.call(.changes, [])])),
+            item(.call(.typeOf, [.call(.totalChanges, [])])),
+            item(.call(.typeOf, [.call(.lastInsertRowID, [])])),
+            item(.call(.typeOf, [.call(.sqliteVersion, [])])),
+            item(.call(.typeOf, [.call(.sqliteSourceID, [])])),
+            item(.call(.sqliteCompileOptionGet, [integer(-1)])),
+            item(.call(.sqliteCompileOptionUsed, [null])),
+        ]), profile: .f2a),
         Fixture("f2a-numeric-conditional", Select([
             item(.call(.round, [.bind(.real(2.345)), integer(2)])),
             item(.call(.sign, [integer(-5)])),

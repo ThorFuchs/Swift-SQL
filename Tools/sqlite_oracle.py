@@ -33,6 +33,12 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-sqlite-utilities": (
+            "SELECT typeof(random()), length(randomblob(?)), hex(zeroblob(2)), "
+            "typeof(changes()), typeof(total_changes()), typeof(last_insert_rowid()), "
+            "typeof(sqlite_version()), typeof(sqlite_source_id()), sqlite_compileoption_get(-1), sqlite_compileoption_used(NULL)",
+            [4], [("integer", 4, "0000", "integer", "integer", "integer", "text", "text", None, None)],
+        ),
         "f2a-numeric-conditional": (
             "SELECT round(?,2), sign(-5), sign('not-a-number'), iif(0,'first',1,?,'fallback'), "
             "if(0,'unused'), iif(1,7,abs(-9223372036854775808))",

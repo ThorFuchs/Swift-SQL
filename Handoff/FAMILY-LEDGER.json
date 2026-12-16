@@ -591,7 +591,8 @@
         "F2A ifnull, substr and octet_length with explicit checked arities and profile admission",
         "F2A instr, replace, trim variants, unicode, unhex and quote with explicit checked arities and profile admission",
         "F2A char, format, concat and concat_ws with checked variadic minimum arities and profile admission",
-        "F2A round, sign and iif/if with explicit checked arities and profile admission"
+        "F2A round, sign and iif/if with explicit checked arities and profile admission",
+        "F2A SQLite utility calls with checked arity and profile admission"
       ],
       "remainingSubforms": [
         "Arbitrary and registered functions, other star/DISTINCT/ORDER/FILTER forms and complete signature metadata are not admitted"
@@ -620,6 +621,11 @@
         "Specification/Swift-SQL-F2A.html#F2A-E12",
         "Specification/F2A-FUNCTIONS.json",
         "Tools/sqlite_oracle.py:f2a-numeric-conditional",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E13",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-sqlite-utilities",
         "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
         "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
       ]
@@ -1880,17 +1886,23 @@
       "form": "Storage/utilities: random, randomblob, zeroblob, changes, total_changes, last_insert_rowid, sqlite_version/source_id/compileoption_*",
       "originalStage": "F2/G",
       "workPackage": "F2A",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F2A; runtime capability and execution/operational ownership are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "Explicit F2A admits listed utility spellings with checked arity. Runtime availability, nondeterminism, build options and connection state remain separate.",
+      "admittedSubforms": [
+        "random, randomblob, zeroblob, changes, total_changes, last_insert_rowid, sqlite_version, sqlite_source_id, sqlite_compileoption_get and sqlite_compileoption_used"
+      ],
       "remainingSubforms": [
-        "random, randomblob and zeroblob",
-        "changes, total_changes, last_insert_rowid and SQLite version/compile-option functions"
+        "Connection-state transitions, omitted compile-option diagnostics, runtime build variants, limits and earlier SQLite versions require further qualification"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)"
+        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)",
+        "Specification/Swift-SQL-F2A.html#F2A-E13",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-sqlite-utilities",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
       ]
     },
     {

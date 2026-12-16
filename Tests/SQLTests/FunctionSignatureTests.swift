@@ -31,6 +31,10 @@ func f2aFunctionSignaturesMatchRegisteredArityAndProfile() throws {
         "rightTrim": .rightTrim, "unicode": .unicode, "unhex": .unhex, "quote": .quote,
         "character": .character, "format": .format, "concat": .concat, "concatWS": .concatWS,
         "round": .round, "sign": .sign, "iif": .iif, "ifFunction": .ifFunction,
+        "randomValue": .randomValue, "randomBlob": .randomBlob, "zeroBlob": .zeroBlob,
+        "changes": .changes, "totalChanges": .totalChanges, "lastInsertRowID": .lastInsertRowID,
+        "sqliteVersion": .sqliteVersion, "sqliteSourceID": .sqliteSourceID,
+        "sqliteCompileOptionGet": .sqliteCompileOptionGet, "sqliteCompileOptionUsed": .sqliteCompileOptionUsed,
     ]
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()

@@ -105,6 +105,9 @@ precondition(concat.bindings == [.text("a"), .text("b")])
 let conditional = try Select { Expression.call(.iif, [.bind(.integer(1)), .bind(.text("yes")), .bind(.text("no"))]) }.emit(profile: .f2a)
 precondition(conditional.sql == "SELECT iif(?1, ?2, ?3)")
 precondition(conditional.bindings == [.integer(1), .text("yes"), .text("no")])
+let zeroBlob = try Select { Expression.call(.zeroBlob, [.bind(.integer(2))]) }.emit(profile: .f2a)
+precondition(zeroBlob.sql == "SELECT zeroblob(?1)")
+precondition(zeroBlob.bindings == [.integer(2)])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {
