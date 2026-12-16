@@ -51,6 +51,7 @@ def reference_cases():
             "SELECT 7+3, 7-3, 7*3, 7/3, 7%3, +7, -7, 'a'||'b'",
             [], [(10, 4, 21, 2, 1, 7, -7, "ab")],
         ),
+        "bitwise-not": ("SELECT ~0, ~(-1), ~NULL", [], [(-1, 0, None)]),
         "cross-join": ("SELECT count(*) FROM sort_numbers CROSS JOIN typed", [], [(6,)]),
         "inner-using": ("SELECT count(*) FROM sort_numbers s INNER JOIN sort_numbers r USING(n)", [], [(2,)]),
         "left-using": ("SELECT count(*), count(r.n) FROM sort_numbers s LEFT JOIN join_numbers r USING(n)", [], [(2, 1)]),

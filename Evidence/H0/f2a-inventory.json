@@ -1,0 +1,88 @@
+{
+  "status": "PARTIAL",
+  "scope": "F1 unary bitwise NOT oracle and explicit missing F2A scalar subforms; no F2A implementation or release admission",
+  "baselineCommit": "9b716fe9f4967d6eb5b9876a33c149565233d98c",
+  "reviewedFamilies": [
+    "E05",
+    "E12",
+    "E18",
+    "E19",
+    "E20",
+    "E21",
+    "E22",
+    "E23",
+    "E26"
+  ],
+  "swift": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "debug": "Test run with 39 tests in 0 suites passed after 0.086 seconds.",
+  "release": "Test run with 39 tests in 0 suites passed after 0.019 seconds.",
+  "negative": [
+    {
+      "file": "OrderingInProjection.swift",
+      "status": "PASS",
+      "diagnosticContains": "ProjectionContent"
+    },
+    {
+      "file": "UnknownField.swift",
+      "status": "PASS",
+      "diagnosticContains": "has no dynamic member"
+    },
+    {
+      "file": "ExpressionInOrdering.swift",
+      "status": "PASS",
+      "diagnosticContains": "OrderingContent"
+    },
+    {
+      "file": "WildcardInGrouping.swift",
+      "status": "PASS",
+      "diagnosticContains": "ExpressionContent"
+    }
+  ],
+  "oracle": {
+    "status": "PASS",
+    "sqliteVersion": "3.54.1",
+    "consumerProfileVersionMatched": true,
+    "passed": 28,
+    "failed": 0,
+    "fixtureSHA256": "e7e8449fff651452e7ad5e1f3198b8be3cbf6e058ed7721e418929eaacba6491"
+  },
+  "newCase": "bitwise-not",
+  "sourceSHA256": {
+    "Package.swift": "65eb1d9beed1ca72ec1d63db38a2054cfaa9a2b0bef2ccc158a607e7df060afe",
+    "Sources/SQL/DSL/Expressions.swift": "272abebfc35f66a8fa97400be7c25ac7fe3081003d7ee8bc33ed9d694b9b0b4a",
+    "Sources/SQL/DSL/SQLBuilder.swift": "867ddc872f00ad8271be773070431fb9b068e44d9d16da79b40816d9c2e8709c",
+    "Sources/SQL/DSL/Schema.swift": "27f3965584df3df9e7a6632aa3b187bfa6d212cd03029579c61c8075282a80fc",
+    "Sources/SQL/Dialects/SQLiteProfile.swift": "f9c8f6379350404ca1e8be3d9d6f766f821329243a72e7ca027849f02ff3128d",
+    "Sources/SQL/Emission/SQLiteEmitter.swift": "1e36bfc3fa70b341e0da514aefcb209b51fe02dce85b3a2f13e855c23e06fe06",
+    "Sources/SQL/Syntax/Diagnostics.swift": "9daf78e52fcab1d4b876e27b2ddf89df4a5c419560f19d0c0889f0eaf78fab35",
+    "Sources/SQL/Syntax/Expression.swift": "28e046869dfefea823c0e8b2f2f2b791de01d4e15d8173dcaf59561fb0c8ef67",
+    "Sources/SQL/Syntax/Select.swift": "7fcd088564e95bfdea2cf51c22d0cb016d12c3113ac85557b6130b06b93802b6",
+    "Sources/SQL/Syntax/Values.swift": "e1755ea1675795bbdab0557aab1f1505c6711fe27eb9cfe0a655fef6a7775b2d",
+    "Specification/F1-FUNCTIONS.json": "6498f3d5a7ef1efe24c3bef03310b2abb359c690990f0662746d2a1d161a4577",
+    "Tests/CompileFail/ExpressionInOrdering.swift": "fdcba4aef4d2f84cea0223e5ca2949cde9dce6ed7afc0d27d898ed00606d11a3",
+    "Tests/CompileFail/OrderingInProjection.swift": "79ddc7a6b6d4548bce15b72ffeace0839999c0d4871f802475d54607f81d9e48",
+    "Tests/CompileFail/UnknownField.swift": "6001a6bdeebe81fec97cf403733f1829c5dcab80c5e1867b491fca34c51a2df2",
+    "Tests/CompileFail/WildcardInGrouping.swift": "f4e0d72622ce2a53b41243b01a6a5f2a6040ec72e14ead21c25f98e88ba1528c",
+    "Tests/CompileFail/manifest.json": "d02c3d5dbf672b78e1fea0f4c8eab7b7cc3710e7255a2ef0473370a8bf49a1b7",
+    "Tests/SQLTests/BuilderComparisonTests.swift": "fea91a467d5a858bceed35777b6223399ca6a3dd5aad7ecd392b7e497430c455",
+    "Tests/SQLTests/ConstructionTests.swift": "e8fb66c032be0fef524f727a2fd08117fb460669ff4a4fc14b1306251b328e86",
+    "Tests/SQLTests/DSLTests.swift": "563d61b0027b22817f11781b3af3289766de66c2c410a3b5e1776ea1023a004f",
+    "Tests/SQLTests/EmitterTests.swift": "63ee0d4c7a0843844cda71d017a6db6895c317ba766331bf3b6aec406cc26bf4",
+    "Tests/SQLTests/FunctionSignatureTests.swift": "4a4acfd40ff400b04ccf29bb5cd4d647f5329b133de0bebef873711f70e31348",
+    "Tests/SQLTests/LimitsTests.swift": "d5052b203813b54e26f24899ac62212f071eb6447a5bdd17b2847d6824963a1d",
+    "Tests/SQLTests/ReferenceProjectionBuilders.swift": "9725b2b5e5ea5e8173de91c45ebb65232161482157755f50e65ed25e89dca14a",
+    "Tools/ConsumerWitness/Package.swift": "c60200ce582fbed9b0e4dbfc1d19e69342f97c7140f277a804205c089372b4e6",
+    "Tools/ConsumerWitness/Sources/SQLConsumerWitness/main.swift": "5cd513263e185f7f9a42ed9fe3e829bf0cc40770125b8a30f587f1ff81803b58",
+    "Tools/OracleFixtures/main.swift": "cfe7e418ee59b5dd6c7caf471ad1bd85177b60187557639aabd04b9ace7bcefa",
+    "Tools/build_documentation.py": "cdf857d80dded2d8d2e9faddb54585d74ae614779fb9e55b48b03a4617ef8c57",
+    "Tools/builder_benchmark.py": "8be9f75dee64300fc8732eb0623ee6e610714213569e2fe3e4222a82bbcf270e",
+    "Tools/qualify.py": "8bbf3ca914f61a760fa36215eb8952bfb0891149d850ddbbda186b48d97945ea",
+    "Tools/sqlite_oracle.py": "53478119c4c6cda8a483ee59d3cc4baffb85d31d6c206f017e26fa6dd613cb12"
+  },
+  "ledgerSHA256": "9bc46abe9f050cfb8de0babb1ce6eda481017160a35496c662a8dcc859116a8c",
+  "limitations": [
+    "Eight F2A families remain HOLD pending implementation and native qualification",
+    "Binary bitwise operators remain absent",
+    "H0 and remaining implementation waves remain incomplete"
+  ]
+}

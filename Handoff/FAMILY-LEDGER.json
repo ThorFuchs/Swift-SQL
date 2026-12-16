@@ -103,11 +103,18 @@
       "form": "TRUE, FALSE, CURRENT_DATE/TIME/TIMESTAMP",
       "originalStage": "F2",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed expression vocabulary. Implement and qualify the listed F2A forms; no native or profile admission is claimed.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "TRUE and FALSE keyword literals with native shadowing behavior",
+        "CURRENT_DATE, CURRENT_TIME and CURRENT_TIMESTAMP keyword forms"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E06",
@@ -234,11 +241,19 @@
       "form": "&, \\|, <<, >>, ~",
       "originalStage": "F2",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
+      "status": "PARTIAL",
       "note": "F1 has unary ~ only; binary bitwise forms remain open.",
-      "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "admittedSubforms": [
+        "Unary ~ expression"
+      ],
+      "remainingSubforms": [
+        "Binary &, |, << and >> expressions are absent; verify integer coercion and signed shift behavior when implemented"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Tools/sqlite_oracle.py:bitwise-not",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E13",
@@ -335,66 +350,105 @@
       "form": "LIKE, NOT LIKE, ESCAPE",
       "originalStage": "F1/F2",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
-      "note": "Historic F1 label is not implementation evidence; LIKE/ESCAPE are not in the F1 public vocabulary.",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed expression vocabulary. Implement and qualify the listed F2A forms; no native or profile admission is claimed.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "LIKE and NOT LIKE operators",
+        "Optional ESCAPE expression and native function overrides"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E19",
       "form": "GLOB, NOT GLOB",
       "originalStage": "F2",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed expression vocabulary. Implement and qualify the listed F2A forms; no native or profile admission is claimed.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "GLOB and NOT GLOB operators with native function semantics"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E20",
       "form": "MATCH, REGEXP and negated forms",
       "originalStage": "F2/G",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed expression vocabulary. Implement and qualify the listed F2A forms; no native or profile admission is claimed.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "MATCH and NOT MATCH operators with provider/context admission",
+        "REGEXP and NOT REGEXP operators with registered-function availability"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E21",
       "form": "->, ->>",
       "originalStage": "F2",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed expression vocabulary. Implement and qualify the listed F2A forms; no native or profile admission is claimed.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "JSON -> and ->> operators with version and JSON/JSONB value semantics"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E22",
       "form": "CASE WHEN … THEN … ELSE … END (searched/simple)",
       "originalStage": "F2",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed expression vocabulary. Implement and qualify the listed F2A forms; no native or profile admission is claimed.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Searched CASE with ordered WHEN/THEN and optional ELSE",
+        "Simple CASE with base expression, ordered WHEN/THEN and optional ELSE"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E23",
       "form": "CAST(expr AS type)",
       "originalStage": "F1",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
-      "note": "R0 F1 label is not implementation evidence; CAST is absent from F1.",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed expression vocabulary. Implement and qualify the listed F2A forms; no native or profile admission is claimed.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "CAST expression AS structured type name, including native type affinity rules"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E24",
@@ -423,11 +477,17 @@
       "form": "Row values (expr, expr, …)",
       "originalStage": "F2",
       "workPackage": "F2A",
-      "status": "UNREVIEWED",
-      "note": "",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed expression vocabulary. Implement and qualify the listed F2A forms; no native or profile admission is claimed.",
       "admittedSubforms": [],
-      "remainingSubforms": [],
-      "profileEvidence": []
+      "remainingSubforms": [
+        "Row-value constructors with role, arity and context constraints"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
     },
     {
       "id": "E27",

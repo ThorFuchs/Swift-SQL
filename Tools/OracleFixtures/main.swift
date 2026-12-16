@@ -147,6 +147,11 @@ private func fixtures() throws -> [Fixture] {
             item(.unary(.minus, integer(7))),
             item(.binary(.literal(.text("a")), .concatenate, .literal(.text("b")))),
         ])),
+        Fixture("bitwise-not", Select([
+            item(.unary(.bitwiseNot, integer(0))),
+            item(.unary(.bitwiseNot, integer(-1))),
+            item(.unary(.bitwiseNot, null)),
+        ])),
         Fixture("cross-join", Select([item(.countAll())])
             .from(table("sort_numbers", as: "s"))
             .join(Join(.cross, table("typed", as: "t"), constraint: .none))),
