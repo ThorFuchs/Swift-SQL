@@ -41,6 +41,12 @@ private struct Fixture: Encodable {
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
+    init(_ id: String, _ query: CompoundSelect, profile: SQLiteProfile = .f2b) throws {
+        self.id = id
+        let output = try query.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
 }
 
 private struct Document: Encodable {
@@ -106,6 +112,14 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-union", CompoundSelect(Select([item(.bind(.integer(1)))])).appending(.union, Select([item(.bind(.integer(1)))]))),
+        Fixture("f2b-union-all", CompoundSelect(Select([item(.bind(.integer(1)))])).appending(.unionAll, Select([item(.bind(.integer(1)))]))),
+        Fixture("f2b-intersect", CompoundSelect(Select([item(.bind(.integer(1)))])).appending(.intersect, Select([item(.bind(.integer(1)))]))),
+        Fixture("f2b-except", CompoundSelect(Select([item(.bind(.integer(1)))])).appending(.except, Select([item(.bind(.integer(2)))]))),
+        Fixture("f2b-compound-order", CompoundSelect(Select([item(integer(1))])).appending(.union, Select([item(integer(2))])).appending(.except, Select([item(integer(1))]))),
+        Fixture("f2b-compound-null", CompoundSelect(Select([item(null)])).appending(.union, Select([item(null)]))),
+        Fixture("f2b-compound-wrong-width", CompoundSelect(Select([item(integer(1))]))
+            .appending(.union, Select([item(integer(1)), item(integer(2))]))),
         Fixture("f2b-derived-join", Select([item(.bind(.integer(9))), item(column("a", "n")), item(column("q", "n"))])
             .from(table("sort_numbers", as: "a"))
             .join(.left, Select([item(.bind(.integer(2)), as: "n")]), as: Identifier("q"),

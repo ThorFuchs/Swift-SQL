@@ -2,6 +2,33 @@ import SQL
 import Testing
 
 @Test
+func f2bCompoundSelectPreservesOrderAndSharedBudgets() throws {
+    let first = Select { Bind(.integer(1)) }
+    let second = Select { Bind(.integer(2)) }
+    let query = CompoundSelect(first).appending(.unionAll, second)
+    #expect(throws: SQLError.unsupportedFeature(.compoundSelect)) { try query.emit() }
+    let output = try query.emit(profile: .f2b, limits: SQLLimits(nodes: 7, clauseItems: 2))
+    #expect(output.sql == "SELECT ?1 UNION ALL SELECT ?2")
+    #expect(output.bindings == [.integer(1), .integer(2)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2b, limits: SQLLimits(nodes: 6)) }
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try query.emit(profile: .f2b, limits: SQLLimits(clauseItems: 1)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2b, limits: SQLLimits(bindings: 1)) }
+    #expect(throws: SQLError.invalidCompoundSelect) { try CompoundSelect(first).emit(profile: .f2b) }
+    let ordered = first.orderBy([OrderingTerm(.ordinal(1))])
+    #expect(throws: SQLError.invalidCompoundSelect) { try CompoundSelect(ordered).appending(.union, second).emit(profile: .f2b) }
+    #expect(throws: SQLError.invalidCompoundSelect) { try CompoundSelect(first).appending(.union, second.limit(.literal(.integer(1)))).emit(profile: .f2b) }
+    let invalid = first.where(.literal(.integer(1))).where(.literal(.integer(1)))
+    #expect(throws: SQLError.duplicateClause(.where)) { try CompoundSelect(first).appending(.except, invalid).emit(profile: .f2b) }
+    var repeated = CompoundSelect(first)
+    for _ in 0..<5_000 { repeated = repeated.appending(.unionAll, second) }
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try repeated.emit(profile: .f2b) }
+    let heavy = Select(Array(repeating: .expression(.literal(.integer(1)), alias: nil), count: 4_096))
+    var multiplied = CompoundSelect(heavy)
+    for _ in 0..<20 { multiplied = multiplied.appending(.unionAll, heavy) }
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try multiplied.emit(profile: .f2b) }
+}
+
+@Test
 func f2bDerivedJoinsPreserveMixedOrderAndBudgets() throws {
     let a = Expression.column(QualifiedName([Identifier("a"), Identifier("n")]))
     let q = Expression.column(QualifiedName([Identifier("q"), Identifier("n")]))

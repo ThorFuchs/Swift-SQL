@@ -1196,17 +1196,24 @@
       "form": "UNION / UNION ALL / INTERSECT / EXCEPT",
       "originalStage": "F2",
       "workPackage": "F2B",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2B admits ordered top-level compounds of Select terms without term-local ORDER BY or LIMIT; native SQLite determines duplicate/NULL and width semantics.",
+      "admittedSubforms": [
+        "Top-level UNION, UNION ALL, INTERSECT and EXCEPT over at least two structured Select terms with shared budgets"
+      ],
       "remainingSubforms": [
-        "UNION, UNION ALL, INTERSECT and EXCEPT with compound ordering and limit rules"
+        "Compound ORDER BY and LIMIT placement",
+        "VALUES terms, nested compound queries and additional collation/affinity cases"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Select.swift",
         "Sources/SQL/Syntax/Expression.swift",
-        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q08",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bCompoundSelectPreservesOrderAndSharedBudgets",
+        "Tools/sqlite_oracle.py:f2b-union,f2b-union-all,f2b-intersect,f2b-except,f2b-compound-order,f2b-compound-null,f2b-compound-wrong-width"
       ]
     },
     {

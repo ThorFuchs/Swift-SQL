@@ -62,6 +62,8 @@ public enum SQLiteFeature: String, Sendable {
     case expressionSubqueries
     /// Explicitly aliased SELECT subqueries in FROM.
     case derivedSources
+    /// Top-level compound SELECT terms with explicit set operators.
+    case compoundSelect
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -113,6 +115,7 @@ public struct SQLiteProfile: Sendable {
         case .extendedJoins: f2bEnabled
         case .expressionSubqueries: f2bEnabled
         case .derivedSources: f2bEnabled
+        case .compoundSelect: f2bEnabled
         }
     }
 }

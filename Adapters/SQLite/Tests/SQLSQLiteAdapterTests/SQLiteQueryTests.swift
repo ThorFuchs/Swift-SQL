@@ -4,6 +4,18 @@ import SQLSQLiteAdapter
 import Testing
 
 @Test
+func f2bCompoundSelectExecutesThroughAdapter() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        let compound = CompoundSelect(Select { Bind(.integer(1)) }).appending(.unionAll, Select { Bind(.integer(1)) })
+        let query = SQLiteQuery(try compound.emit(profile: .f2b))
+        let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+        #expect(rows.map(\.values) == [[.integer(1)], [.integer(1)]])
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
 func f2aDescribedFunctionDoesNotInstallNativeProvider() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {

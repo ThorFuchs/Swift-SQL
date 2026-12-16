@@ -206,6 +206,10 @@ let derivedJoin = try Select { AllColumns() }.from(TableReference(QualifiedName(
     .emit(profile: .f2b)
 precondition(derivedJoin.sql == "SELECT * FROM \"items\" CROSS JOIN (SELECT ?1 AS \"n\") AS \"q\"")
 precondition(derivedJoin.bindings == [.integer(7)])
+let compound = try CompoundSelect(Select { Bind(.integer(1)) })
+    .appending(.unionAll, Select { Bind(.integer(2)) }).emit(profile: .f2b)
+precondition(compound.sql == "SELECT ?1 UNION ALL SELECT ?2")
+precondition(compound.bindings == [.integer(1), .integer(2)])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

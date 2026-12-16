@@ -60,6 +60,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case duplicateClause(SQLClause)
     /// A JOIN was supplied without a FROM source.
     case joinWithoutFrom
+    /// A compound statement needs another term and this subset forbids term-local ORDER BY or LIMIT.
+    case invalidCompoundSelect
     /// A join constraint is incompatible with its kind or has empty USING.
     case invalidJoinConstraint
     /// A CASE expression requires at least one WHEN/THEN pair.
@@ -97,6 +99,7 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .emptyClause(let clause): "Empty SQL clause: \(clause.rawValue)"
         case .duplicateClause(let clause): "Duplicate SQL clause: \(clause.rawValue)"
         case .joinWithoutFrom: "A JOIN requires a FROM source"
+        case .invalidCompoundSelect: "Invalid compound SELECT structure for the admitted profile"
         case .invalidJoinConstraint: "JOIN constraint does not match the admitted grammar"
         case .emptyCase: "CASE requires at least one WHEN/THEN pair"
         case .invalidRowArity: "A row value requires at least two elements"

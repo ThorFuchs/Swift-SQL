@@ -25,12 +25,33 @@ struct SQLiteEmitter {
     }
 
     mutating func emit(_ statement: Select) throws(SQLError) -> RenderedSQL {
+        try validateLimits()
+        try select(statement, expressionDepth: 1)
+        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    mutating func emit(_ compound: CompoundSelect) throws(SQLError) -> RenderedSQL {
+        try validateLimits()
+        if let error = compound.diagnostic { throw error }
+        guard profile.admits(.compoundSelect) else { throw .unsupportedFeature(.compoundSelect) }
+        guard let first = compound.first, !compound.terms.isEmpty else { throw .invalidCompoundSelect }
+        try listSize(compound.terms.count + 1)
+        try visit()
+        guard first.ordering == nil && first.rowLimit == nil else { throw .invalidCompoundSelect }
+        try select(first, expressionDepth: 1)
+        for term in compound.terms {
+            guard term.select.ordering == nil && term.select.rowLimit == nil else { throw .invalidCompoundSelect }
+            try write(" "); try write(term.operation.rawValue); try write(" ")
+            try select(term.select, expressionDepth: 1)
+        }
+        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    private func validateLimits() throws(SQLError) {
         guard limits.sqlBytes >= 0, limits.nodes >= 0, limits.depth > 0,
               limits.bindings >= 0, limits.bindingBytes >= 0, limits.clauseItems >= 0 else {
             throw .invalidLimits
         }
-        try select(statement, expressionDepth: 1)
-        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
     private mutating func select(_ statement: Select, expressionDepth: Int) throws(SQLError) {

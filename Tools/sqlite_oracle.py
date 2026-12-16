@@ -34,6 +34,13 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2b-union": ("SELECT ? UNION SELECT ?", [1, 1], [(1,)]),
+        "f2b-union-all": ("SELECT ? UNION ALL SELECT ?", [1, 1], [(1,), (1,)]),
+        "f2b-intersect": ("SELECT ? INTERSECT SELECT ?", [1, 1], [(1,)]),
+        "f2b-except": ("SELECT ? EXCEPT SELECT ?", [1, 2], [(1,)]),
+        "f2b-compound-order": ("SELECT 1 UNION SELECT 2 EXCEPT SELECT 1", [], [(2,)]),
+        "f2b-compound-null": ("SELECT NULL UNION SELECT NULL", [], [(None,)]),
+        "f2b-compound-wrong-width": ("SELECT 1 UNION SELECT 1,2", [], {"error": "do not have the same number of result columns"}),
         "f2b-derived-join": (
             "SELECT ?, a.n, q.n FROM sort_numbers AS a LEFT JOIN (SELECT ? AS n) AS q ON a.n=q.n ORDER BY a.n",
             [9, 2], [(9, 1, None), (9, 2, 2)],

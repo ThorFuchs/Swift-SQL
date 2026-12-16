@@ -140,6 +140,22 @@ precondition(result.sql == "SELECT ((?1, ?2) IN (SELECT ?3, ?4))")
 precondition(result.bindings == [.integer(1), .integer(2), .integer(1), .integer(2)])
 ```
 
+## Compound SELECT
+
+``CompoundSelect`` constructs a top-level sequence with explicit UNION,
+UNION ALL, INTERSECT or EXCEPT. Terms share the whole-statement budgets and
+binding order. This initial form rejects ORDER BY and LIMIT in its terms;
+compound ordering and nested compound queries are not yet admitted.
+
+```swift
+import SQL
+
+let result = try CompoundSelect(Select { Bind(.integer(1)) })
+    .appending(.unionAll, Select { Bind(.integer(2)) }).emit(profile: .f2b)
+precondition(result.sql == "SELECT ?1 UNION ALL SELECT ?2")
+precondition(result.bindings == [.integer(1), .integer(2)])
+```
+
 ## Projection and order
 
 Use ``AllColumns`` only for projection. `distinct()` adds SELECT DISTINCT.
