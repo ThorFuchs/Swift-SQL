@@ -115,6 +115,14 @@ public enum SQLFunction: Sendable, Equatable {
     case unhex
     /// SQLite quote with one argument; admitted by the F2A profile.
     case quote
+    /// SQLite char with zero or more arguments; admitted by the F2A profile.
+    case character
+    /// SQLite format with zero or more arguments; admitted by the F2A profile.
+    case format
+    /// SQLite concat with one or more arguments; admitted by the F2A profile.
+    case concat
+    /// SQLite concat_ws with at least two arguments; admitted by the F2A profile.
+    case concatWS
 
     /// The exact lowercase SQL spelling admitted by F1.
     public var sqlName: String {
@@ -144,6 +152,10 @@ public enum SQLFunction: Sendable, Equatable {
         case .unicode: "unicode"
         case .unhex: "unhex"
         case .quote: "quote"
+        case .character: "char"
+        case .format: "format"
+        case .concat: "concat"
+        case .concatWS: "concat_ws"
         }
     }
 
@@ -155,6 +167,9 @@ public enum SQLFunction: Sendable, Equatable {
         case .replace: count == 3
         case .substring: count == 2 || count == 3
         case .trim, .leftTrim, .rightTrim, .unhex: count == 1 || count == 2
+        case .character, .format: true
+        case .concat: count >= 1
+        case .concatWS: count >= 2
         default: count == 1
         }
     }
@@ -169,7 +184,8 @@ public enum SQLFunction: Sendable, Equatable {
     var requiresF2A: Bool {
         switch self {
         case .ifNull, .substring, .octetLength, .instr, .replace, .trim,
-             .leftTrim, .rightTrim, .unicode, .unhex, .quote: true
+             .leftTrim, .rightTrim, .unicode, .unhex, .quote,
+             .character, .format, .concat, .concatWS: true
         default: false
         }
     }

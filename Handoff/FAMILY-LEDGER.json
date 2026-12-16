@@ -589,7 +589,8 @@
       "admittedSubforms": [
         "Closed F1 built-in calls with checked arity, one-argument DISTINCT where admitted and count(*)",
         "F2A ifnull, substr and octet_length with explicit checked arities and profile admission",
-        "F2A instr, replace, trim variants, unicode, unhex and quote with explicit checked arities and profile admission"
+        "F2A instr, replace, trim variants, unicode, unhex and quote with explicit checked arities and profile admission",
+        "F2A char, format, concat and concat_ws with checked variadic minimum arities and profile admission"
       ],
       "remainingSubforms": [
         "Arbitrary and registered functions, other star/DISTINCT/ORDER/FILTER forms and complete signature metadata are not admitted"
@@ -611,7 +612,10 @@
         "Specification/F2A-FUNCTIONS.json",
         "Tools/sqlite_oracle.py:f2a-text-functions",
         "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
-        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E11",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-variadic-text"
       ]
     },
     {
@@ -1801,10 +1805,11 @@
       "admittedSubforms": [
         "length, lower, upper and hex with one argument",
         "F2A substr with two or three arguments and octet_length with one argument",
-        "F2A instr, replace, trim/ltrim/rtrim, unicode, unhex and quote with registered checked arities"
+        "F2A instr, replace, trim/ltrim/rtrim, unicode, unhex and quote with registered checked arities",
+        "F2A char and format with zero or more arguments, concat with one or more, and concat_ws with at least two"
       ],
       "remainingSubforms": [
-        "char, format, concat and concat_ws are absent; Unicode, text/BLOB, collation, invalid input and version cases need further qualification"
+        "Additional Unicode, text/BLOB, collation, invalid input, native limits and earlier-version cases require qualification"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
@@ -1823,7 +1828,10 @@
         "Specification/F2A-FUNCTIONS.json",
         "Tools/sqlite_oracle.py:f2a-text-functions",
         "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
-        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E11",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-variadic-text"
       ]
     },
     {

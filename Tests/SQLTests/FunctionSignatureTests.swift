@@ -29,6 +29,7 @@ func f2aFunctionSignaturesMatchRegisteredArityAndProfile() throws {
         "ifNull": .ifNull, "substring": .substring, "octetLength": .octetLength,
         "instr": .instr, "replace": .replace, "trim": .trim, "leftTrim": .leftTrim,
         "rightTrim": .rightTrim, "unicode": .unicode, "unhex": .unhex, "quote": .quote,
+        "character": .character, "format": .format, "concat": .concat, "concatWS": .concatWS,
     ]
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
@@ -38,16 +39,26 @@ func f2aFunctionSignaturesMatchRegisteredArityAndProfile() throws {
     #expect(entries.count == functions.count)
     let one = SQL.Expression.literal(.integer(1))
     for entry in entries {
-        guard let function = functions[entry.case], let maximum = entry.max,
-              entry.min >= 1, maximum >= entry.min, maximum < SyntaxLimits.maximumClauseItems else {
+        guard let function = functions[entry.case], entry.min >= 0,
+              entry.min < SyntaxLimits.maximumClauseItems,
+              entry.max == nil || (entry.max! >= entry.min && entry.max! < SyntaxLimits.maximumClauseItems) else {
             Issue.record("Invalid F2A function registration: \(entry.case)")
             continue
         }
         #expect(!entry.distinct)
         #expect(function.sqlName == entry.sql)
-        for count in Set([0, 1, 2, 3, 4, entry.min - 1, entry.min, maximum, maximum + 1]).sorted() {
+        var counts = Set([0, 1, 2, 3, 4, entry.min])
+        if entry.min > 0 { counts.insert(entry.min - 1) }
+        if let maximum = entry.max {
+            counts.insert(maximum)
+            counts.insert(maximum + 1)
+        } else {
+            counts.insert(16)
+            counts.insert(SyntaxLimits.maximumClauseItems)
+        }
+        for count in counts.sorted() {
             let args = Array(repeating: one, count: count)
-            let valid = count >= entry.min && count <= maximum
+            let valid = count >= entry.min && (entry.max == nil || count <= entry.max!)
             let query = Select([.expression(.call(function, args), alias: nil)])
             #expect(throws: SQLError.unsupportedFeature(.scalarFunctions)) { try query.emit() }
             if valid {

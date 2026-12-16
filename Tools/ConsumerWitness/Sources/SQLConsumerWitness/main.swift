@@ -99,6 +99,9 @@ do {
 let unhex = try Select { Expression.call(.unhex, [.bind(.text("4142"))]) }.emit(profile: .f2a)
 precondition(unhex.sql == "SELECT unhex(?1)")
 precondition(unhex.bindings == [.text("4142")])
+let concat = try Select { Expression.call(.concat, [.bind(.text("a")), .literal(.null), .bind(.text("b"))]) }.emit(profile: .f2a)
+precondition(concat.sql == "SELECT concat(?1, NULL, ?2)")
+precondition(concat.bindings == [.text("a"), .text("b")])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

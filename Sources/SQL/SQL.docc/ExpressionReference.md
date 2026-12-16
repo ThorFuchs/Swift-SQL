@@ -158,6 +158,19 @@ F2A also admits `instr`, `replace`, `trim`, `ltrim`, `rtrim`, `unicode`,
 For example, `unhex` returns a native SQLite BLOB or NULL; it does not turn
 its result into a Swift value during construction.
 
+The variadic `char`, `format`, `concat`, and `concat_ws` forms have separate
+minimum argument counts. SQLite determines formatting, NULL handling and its
+own runtime argument limits.
+
+```swift
+import SQL
+
+let expression = Expression.call(.concat, [.bind(.text("a")), .literal(.null), .bind(.text("b"))])
+let result = try Select { expression }.emit(profile: .f2a)
+precondition(result.sql == "SELECT concat(?1, NULL, ?2)")
+precondition(result.bindings == [.text("a"), .text("b")])
+```
+
 ```swift
 import SQL
 

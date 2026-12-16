@@ -33,6 +33,11 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-variadic-text": (
+            "SELECT char(65,128512), char(), format('%s-%d',?,7), format(), "
+            "concat('a',NULL,'b'), concat_ws('-', 'a',NULL,'b')",
+            ["x"], [("A\U0001f600", "", "x-7", None, "ab", "a-b")],
+        ),
         "f2a-text-functions": (
             "SELECT instr('abca','bc'), replace('a-b-a','-','/'), trim('..ab..','.'), "
             "ltrim('..ab..','.'), rtrim('..ab..','.'), unicode(?), unhex(?, ' '), unhex('GG'), quote('O''Reilly')",

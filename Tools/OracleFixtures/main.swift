@@ -106,6 +106,14 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-variadic-text", Select([
+            item(.call(.character, [integer(65), integer(128_512)])),
+            item(.call(.character, [])),
+            item(.call(.format, [.literal(.text("%s-%d")), .bind(.text("x")), integer(7)])),
+            item(.call(.format, [])),
+            item(.call(.concat, [.literal(.text("a")), null, .literal(.text("b"))])),
+            item(.call(.concatWS, [.literal(.text("-")), .literal(.text("a")), null, .literal(.text("b"))])),
+        ]), profile: .f2a),
         Fixture("f2a-text-functions", Select([
             item(.call(.instr, [.literal(.text("abca")), .literal(.text("bc"))])),
             item(.call(.replace, [.literal(.text("a-b-a")), .literal(.text("-")), .literal(.text("/"))])),
