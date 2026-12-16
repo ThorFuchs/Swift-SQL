@@ -162,18 +162,24 @@
       "originalStage": "F1/F2",
       "workPackage": "F2A",
       "status": "PARTIAL",
-      "note": "F1 has IS and IS NOT, not the full family.",
+      "note": "F1 admits IS/IS NOT; explicit F2A admits the distinct-comparison spellings without rewriting. Full family edge coverage remains partial.",
       "admittedSubforms": [
-        "IS and IS NOT expression operators"
+        "IS and IS NOT expression operators under F1",
+        "IS DISTINCT FROM and IS NOT DISTINCT FROM under explicit SQLiteProfile.f2a for SQLite 3.54.1"
       ],
       "remainingSubforms": [
-        "IS DISTINCT FROM and IS NOT DISTINCT FROM are absent; additional affinity and NULL cases require qualification"
+        "Broader native affinity, collation, storage-class and earlier SQLite version behavior require further qualification"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E01",
         "Sources/SQL/Syntax/Expression.swift",
         "Tools/sqlite_oracle.py:comparison-null-logic",
-        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E02",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-distinct-comparisons",
+        "Tests/SQLTests/EmitterTests.swift:f2aDistinctComparisonsRequireProfileAndPreserveOccurrences"
       ]
     },
     {

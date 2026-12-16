@@ -48,6 +48,10 @@ public enum BinaryOperator: String, Sendable {
     case `is` = "IS"
     /// SQL IS NOT, with native NULL behavior.
     case isNot = "IS NOT"
+    /// SQL IS DISTINCT FROM; admitted by the F2A profile.
+    case isDistinctFrom = "IS DISTINCT FROM"
+    /// SQL IS NOT DISTINCT FROM; admitted by the F2A profile.
+    case isNotDistinctFrom = "IS NOT DISTINCT FROM"
     /// SQL AND.
     case and = "AND"
     /// SQL OR.

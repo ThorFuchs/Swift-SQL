@@ -26,6 +26,8 @@ public enum SQLiteFeature: String, Sendable {
     case nullsOrdering
     /// Binary bitwise and shift operators in the explicitly selected F2A profile.
     case binaryBitwise
+    /// IS DISTINCT FROM and IS NOT DISTINCT FROM in the F2A profile.
+    case distinctComparison
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -54,6 +56,7 @@ public struct SQLiteProfile: Sendable {
         switch feature {
         case .nullsOrdering: version >= SQLiteVersion(3, 30, 0)
         case .binaryBitwise: f2aEnabled
+        case .distinctComparison: f2aEnabled
         }
     }
 }

@@ -48,7 +48,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A bitwise forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A expression forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -113,7 +113,14 @@ def main():
                 or any(declarations.get(name) != spelling for name, spelling in actual_operators.items())
                 or features["profile"] != "SQLiteProfile.f2a" or features["feature"] != "binaryBitwise"):
             raise RuntimeError("F2A bitwise feature ledger differs from its declared vocabulary")
-        report["f2aFeatures"] = {"registeredOperators": len(operators), "scope": features["scope"]}
+        comparison = features["distinctComparisonOperators"]
+        comparison_expected = {"isDistinctFrom": "IS DISTINCT FROM", "isNotDistinctFrom": "IS NOT DISTINCT FROM"}
+        comparison_actual = {item["case"]: item["sql"] for item in comparison}
+        if (len(comparison) != len(comparison_actual) or comparison_actual != comparison_expected
+                or any(declarations.get(name) != spelling for name, spelling in comparison_actual.items())
+                or features["distinctComparisonFeature"] != "distinctComparison"):
+            raise RuntimeError("F2A distinct-comparison ledger differs from its declared vocabulary")
+        report["f2aFeatures"] = {"registeredOperators": len(operators) + len(comparison), "scope": features["scope"]}
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])
             summary = re.findall(r"Test run with \d+ tests[^\n]*", result.stdout + result.stderr)

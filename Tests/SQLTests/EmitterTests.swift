@@ -2,6 +2,28 @@ import SQL
 import Testing
 
 @Test
+func f2aDistinctComparisonsRequireProfileAndPreserveOccurrences() throws {
+    let lhs = Bind(.null)
+    let query = Select {
+        lhs.isDistinctFrom(Bind(.integer(1)))
+        lhs.isNotDistinctFrom(Bind(.null))
+    }
+    #expect(throws: SQLError.unsupportedFeature(.distinctComparison)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.distinctComparison)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let result = try query.emit(profile: .f2a)
+    #expect(result.sql == "SELECT (?1 IS DISTINCT FROM ?2), (?3 IS NOT DISTINCT FROM ?4)")
+    #expect(result.bindings == [.null, .integer(1), .null, .null])
+    #expect(throws: SQLError.limitExceeded(.depth)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(depth: 1))
+    }
+    #expect(throws: SQLError.limitExceeded(.bindings)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(bindings: 3))
+    }
+}
+
+@Test
 func f2aBitwiseOperatorsRequireExplicitProfileAndPreserveBindings() throws {
     let query = Select {
         Bind(.integer(6)).bitwiseAnd(Bind(.integer(3)))

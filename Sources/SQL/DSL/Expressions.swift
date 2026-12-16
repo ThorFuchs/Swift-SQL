@@ -56,6 +56,16 @@ extension SQLExpressible {
         .binary(sqlExpression, .isNot, other.sqlExpression)
     }
 
+    /// Forms SQL IS DISTINCT FROM; emission requires the F2A profile.
+    public func isDistinctFrom(_ other: some SQLExpressible) -> Expression {
+        .binary(sqlExpression, .isDistinctFrom, other.sqlExpression)
+    }
+
+    /// Forms SQL IS NOT DISTINCT FROM; emission requires the F2A profile.
+    public func isNotDistinctFrom(_ other: some SQLExpressible) -> Expression {
+        .binary(sqlExpression, .isNotDistinctFrom, other.sqlExpression)
+    }
+
     /// Combines two SQL expressions with AND; it is not Swift short-circuit evaluation.
     public func and(_ other: some SQLExpressible) -> Expression {
         .binary(sqlExpression, .and, other.sqlExpression)

@@ -1,6 +1,6 @@
 {
   "format": "swift-sql-f2a-feature-ledger-v1",
-  "scope": "Only explicitly admitted F2A binary bitwise forms; no complete F2A claim",
+  "scope": "Only explicitly admitted F2A binary bitwise and distinct-comparison forms; no complete F2A claim",
   "profile": "SQLiteProfile.f2a",
   "sqliteProfileVersion": "3.54.1",
   "feature": "binaryBitwise",
@@ -10,8 +10,14 @@
     {"case":"shiftLeft", "sql":"<<"},
     {"case":"shiftRight", "sql":">>"}
   ],
-  "nativeCases": ["f2a-bitwise"],
+  "distinctComparisonFeature": "distinctComparison",
+  "distinctComparisonOperators": [
+    {"case":"isDistinctFrom", "sql":"IS DISTINCT FROM"},
+    {"case":"isNotDistinctFrom", "sql":"IS NOT DISTINCT FROM"}
+  ],
+  "nativeCases": ["f2a-bitwise", "f2a-distinct-comparisons"],
   "negativeControl": "Tests/SQLTests/EmitterTests.swift:f2aBitwiseOperatorsRequireExplicitProfileAndPreserveBindings",
+  "distinctNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aDistinctComparisonsRequireProfileAndPreserveOccurrences",
   "specification": "Specification/Swift-SQL-F2A.html",
   "source": "https://www.sqlite.org/lang_expr.html",
   "sourceAccessDate": "2026-12-16",

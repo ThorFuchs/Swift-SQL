@@ -26,7 +26,8 @@ NULL is not equivalent to Swift optional equality. Empty IN lists retain
 SQLite semantics rather than being rewritten into constants.
 
 The experimental `.f2a` profile additionally admits binary bitwise AND, OR,
-and left and right shifts. SQLite determines numeric conversion and shift
+left and right shifts, and explicit `IS DISTINCT FROM` comparisons.
+SQLite determines numeric conversion and shift
 semantics. The F1 baseline rejects these operators.
 
 ```swift
@@ -35,6 +36,14 @@ import SQL
 let result = try Select { Bind(.integer(6)).bitwiseAnd(Bind(.integer(3))) }.emit(profile: .f2a)
 precondition(result.sql == "SELECT (?1 & ?2)")
 precondition(result.bindings == [.integer(6), .integer(3)])
+```
+
+```swift
+import SQL
+
+let result = try Select { Bind(.null).isDistinctFrom(Bind(.integer(1))) }.emit(profile: .f2a)
+precondition(result.sql == "SELECT (?1 IS DISTINCT FROM ?2)")
+precondition(result.bindings == [.null, .integer(1)])
 ```
 
 ```swift

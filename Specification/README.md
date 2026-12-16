@@ -17,5 +17,5 @@ public Swift vocabulary and exercises argument counts and DISTINCT behavior.
 It is a limited authoring-profile ledger, not a complete SQLite function
 catalogue or proof of native function availability.
 
-The separate [F2A bitwise draft](Swift-SQL-F2A.html) specifies the explicitly
+The separate [F2A expression draft](Swift-SQL-F2A.html) specifies the explicitly
 selected experimental profile. It does not alter F1 or complete F2A.

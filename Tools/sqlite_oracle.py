@@ -33,6 +33,11 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-distinct-comparisons": (
+            "SELECT NULL IS DISTINCT FROM NULL, NULL IS NOT DISTINCT FROM NULL, "
+            "NULL IS DISTINCT FROM 1, 1 IS NOT DISTINCT FROM 1, ? IS DISTINCT FROM 1",
+            ["1"], [(0, 1, 1, 1, 1)],
+        ),
         "f2a-bitwise": ("SELECT ? & ?, 6 | 3, 1 << 3, -8 >> 2, 8 << -1, NULL & 1", [6, 3], [(2, 7, 8, -2, 4, None)]),
         "scalar-functions": (
             "SELECT length('abc'), lower('ABC'), upper('abc'), abs(-7), "

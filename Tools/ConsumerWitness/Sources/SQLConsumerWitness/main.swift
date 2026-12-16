@@ -39,6 +39,13 @@ do {
     _ = try Select { Literal(.integer(1)).shiftedLeft(by: Literal(.integer(2))) }.emit()
     fatalError("Expected F1 profile rejection")
 } catch SQLError.unsupportedFeature(.binaryBitwise) {}
+let distinct = try Select { Bind(.null).isNotDistinctFrom(Bind(.null)) }.emit(profile: .f2a)
+precondition(distinct.sql == "SELECT (?1 IS NOT DISTINCT FROM ?2)")
+precondition(distinct.bindings == [.null, .null])
+do {
+    _ = try Select { Bind(.null).isDistinctFrom(Bind(.null)) }.emit()
+    fatalError("Expected F1 distinct-comparison rejection")
+} catch SQLError.unsupportedFeature(.distinctComparison) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

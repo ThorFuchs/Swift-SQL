@@ -106,6 +106,13 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-distinct-comparisons", Select([
+            item(.binary(null, .isDistinctFrom, null)),
+            item(.binary(null, .isNotDistinctFrom, null)),
+            item(.binary(null, .isDistinctFrom, integer(1))),
+            item(.binary(integer(1), .isNotDistinctFrom, integer(1))),
+            item(.binary(.bind(.text("1")), .isDistinctFrom, integer(1))),
+        ]), profile: .f2a),
         Fixture("f2a-bitwise", Select([
             item(.binary(.bind(.integer(6)), .bitwiseAnd, .bind(.integer(3)))),
             item(.binary(integer(6), .bitwiseOr, integer(3))),

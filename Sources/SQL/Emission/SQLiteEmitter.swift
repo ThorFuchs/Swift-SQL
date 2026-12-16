@@ -129,6 +129,8 @@ struct SQLiteEmitter {
             switch op {
             case .bitwiseAnd, .bitwiseOr, .shiftLeft, .shiftRight:
                 guard profile.admits(.binaryBitwise) else { throw .unsupportedFeature(.binaryBitwise) }
+            case .isDistinctFrom, .isNotDistinctFrom:
+                guard profile.admits(.distinctComparison) else { throw .unsupportedFeature(.distinctComparison) }
             default: break
             }
             try write("("); try expression(lhs, depth: depth + 1)
