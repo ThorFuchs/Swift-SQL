@@ -143,6 +143,7 @@ struct SQLiteEmitter {
             switch contribution {
             case .table(let join): kind = join.kind; constraint = join.constraint
             case .subquery(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            case .values(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             }
             switch kind {
             case .inner, .left, .cross: break
@@ -166,6 +167,11 @@ struct SQLiteEmitter {
                 guard profile.admits(.derivedSources) else { throw .unsupportedFeature(.derivedSources) }
                 guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
                 try visit(); try write("("); try select(query, expressionDepth: expressionDepth + 1)
+                try write(") AS "); try identifier(alias)
+            case .values(_, let values, let alias, _):
+                guard profile.admits(.derivedSources) else { throw .unsupportedFeature(.derivedSources) }
+                guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
+                try visit(); try write("("); try valuesQuery(values, expressionDepth: expressionDepth + 1)
                 try write(") AS "); try identifier(alias)
             }
             switch constraint {

@@ -875,7 +875,8 @@
       "admittedSubforms": [
         "FROM (structured SELECT) AS quoted alias; subsequent admitted named-table JOINs",
         "JOIN structured SELECT AS quoted alias with admitted join kinds and constraints",
-        "FROM structured VALUES AS quoted alias with shared budgets"
+        "FROM structured VALUES AS quoted alias with shared budgets",
+        "JOIN structured VALUES AS quoted alias with admitted join kinds and constraints"
       ],
       "remainingSubforms": [
         "FROM table-valued function with checked signature",
@@ -895,7 +896,10 @@
         "Tools/sqlite_oracle.py:f2b-derived-join",
         "Specification/Swift-SQL-F2B.html#F2B-Q11",
         "Tests/SQLTests/EmitterTests.swift:f2bValuesFromSourceSharesBudgetsAndBindings",
-        "Tools/sqlite_oracle.py:f2b-values-from"
+        "Tools/sqlite_oracle.py:f2b-values-from",
+        "Specification/Swift-SQL-F2B.html#F2B-Q12",
+        "Tests/SQLTests/EmitterTests.swift:f2bValuesJoinSharesOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f2b-values-join"
       ]
     },
     {
@@ -1185,10 +1189,11 @@
       "note": "F2B admits bounded top-level VALUES with nonempty equal-width rows; SQLite determines native evaluation and configured limits.",
       "admittedSubforms": [
         "Top-level single and multi-row VALUES of structured expressions with equal-width validation",
-        "FROM structured VALUES AS quoted alias"
+        "FROM structured VALUES AS quoted alias",
+        "JOIN structured VALUES AS quoted alias"
       ],
       "remainingSubforms": [
-        "VALUES as JOIN source or compound term and additional native limits/affinity cases"
+        "VALUES as compound term and additional native limits/affinity cases"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1201,7 +1206,10 @@
         "Tools/sqlite_oracle.py:f2b-values,f2b-values-null",
         "Specification/Swift-SQL-F2B.html#F2B-Q11",
         "Tests/SQLTests/EmitterTests.swift:f2bValuesFromSourceSharesBudgetsAndBindings",
-        "Tools/sqlite_oracle.py:f2b-values-from"
+        "Tools/sqlite_oracle.py:f2b-values-from",
+        "Specification/Swift-SQL-F2B.html#F2B-Q12",
+        "Tests/SQLTests/EmitterTests.swift:f2bValuesJoinSharesOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f2b-values-join"
       ]
     },
     {

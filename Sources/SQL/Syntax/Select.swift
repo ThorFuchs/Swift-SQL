@@ -100,6 +100,8 @@ public indirect enum JoinContribution: Sendable {
     case table(Join)
     /// A JOIN to an aliased structured SELECT.
     case subquery(JoinKind, Select, alias: Identifier, constraint: JoinConstraint)
+    /// A JOIN to aliased structured VALUES rows.
+    case values(JoinKind, ValuesQuery, alias: Identifier, constraint: JoinConstraint)
 }
 
 /// An explicit direction for an ORDER BY term.
@@ -301,6 +303,29 @@ public struct Select: Sendable {
         if case .on(let expression) = constraint, !copy.admit(expression) { return copy }
         copy.retainedExpressionDepth = max(copy.retainedExpressionDepth, query.embeddedDepth)
         copy.joinContributions.append(.subquery(kind, query, alias: alias, constraint: constraint))
+        return copy
+    }
+
+    /// Appends a JOIN to explicitly aliased structured VALUES rows.
+    public func join(
+        _ kind: JoinKind, _ values: ValuesQuery, as alias: Identifier, constraint: JoinConstraint
+    ) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.joinContributions.count < SyntaxLimits.maximumClauseItems else {
+            copy.record(.limitExceeded(.clauseItems)); return copy
+        }
+        if case .using(let columns) = constraint, columns.count > SyntaxLimits.maximumClauseItems {
+            copy.record(.limitExceeded(.clauseItems)); return copy
+        }
+        if let error = values.diagnostic { copy.record(error); return copy }
+        guard values.embeddedDepth <= SyntaxLimits.maximumDepth else {
+            copy.record(.limitExceeded(.depth)); return copy
+        }
+        guard copy.admit(1), copy.admit(1), copy.admit(values.nodeCount) else { return copy }
+        if case .on(let expression) = constraint, !copy.admit(expression) { return copy }
+        copy.retainedExpressionDepth = max(copy.retainedExpressionDepth, values.embeddedDepth)
+        copy.joinContributions.append(.values(kind, values, alias: alias, constraint: constraint))
         return copy
     }
 

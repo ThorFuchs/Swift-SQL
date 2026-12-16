@@ -2,6 +2,25 @@ import SQL
 import Testing
 
 @Test
+func f2bValuesJoinSharesOrderAndBudgets() throws {
+    let a = Expression.column(QualifiedName([Identifier("a"), Identifier("n")]))
+    let v = Expression.column(QualifiedName([Identifier("v"), Identifier("column1")]))
+    let values = ValuesQuery([[.bind(.integer(2))], [.bind(.integer(3))]])
+    let query = Select { a; v }.from(TableReference(QualifiedName("numbers"), alias: Identifier("a")))
+        .join(.left, values, as: Identifier("v"), constraint: .on(a.eq(v)))
+    #expect(throws: SQLError.unsupportedFeature(.derivedSources)) { try query.emit(profile: .f2a) }
+    let output = try query.emit(profile: .f2b, limits: SQLLimits(nodes: 16, depth: 2))
+    #expect(output.sql == "SELECT \"a\".\"n\", \"v\".\"column1\" FROM \"numbers\" AS \"a\" LEFT JOIN (VALUES (?1), (?2)) AS \"v\" ON (\"a\".\"n\" = \"v\".\"column1\")")
+    #expect(output.bindings == [.integer(2), .integer(3)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2b, limits: SQLLimits(nodes: 15)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2b, limits: SQLLimits(depth: 1)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2b, limits: SQLLimits(bindings: 1)) }
+    let invalid = Select { AllColumns() }.from(TableReference(QualifiedName("a")))
+        .join(.cross, ValuesQuery([]), as: Identifier("v"), constraint: .none)
+    #expect(throws: SQLError.emptyValues) { try invalid.emit(profile: .f2b) }
+}
+
+@Test
 func f2bValuesFromSourceSharesBudgetsAndBindings() throws {
     let values = ValuesQuery([[.bind(.integer(1)), .bind(.text("x"))], [.bind(.integer(2)), .bind(.text("y"))]])
     let column = Expression.column(QualifiedName([Identifier("v"), Identifier("column1")]))

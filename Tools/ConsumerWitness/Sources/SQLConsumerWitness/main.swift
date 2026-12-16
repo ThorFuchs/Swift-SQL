@@ -223,6 +223,10 @@ let valuesSource = try Select { AllColumns() }
     .from(ValuesQuery([[.bind(.integer(1))]]), as: Identifier("v")).emit(profile: .f2b)
 precondition(valuesSource.sql == "SELECT * FROM (VALUES (?1)) AS \"v\"")
 precondition(valuesSource.bindings == [.integer(1)])
+let valuesJoin = try Select { AllColumns() }.from(TableReference(QualifiedName("items")))
+    .join(.cross, ValuesQuery([[.bind(.integer(1))]]), as: Identifier("v"), constraint: .none).emit(profile: .f2b)
+precondition(valuesJoin.sql == "SELECT * FROM \"items\" CROSS JOIN (VALUES (?1)) AS \"v\"")
+precondition(valuesJoin.bindings == [.integer(1)])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

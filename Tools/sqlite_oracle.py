@@ -34,6 +34,10 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2b-values-join": (
+            "SELECT a.n, v.column1 FROM sort_numbers AS a LEFT JOIN (VALUES (?),(?)) AS v ON a.n=v.column1 ORDER BY a.n",
+            [2, 3], [(1, None), (2, 2)],
+        ),
         "f2b-values-from": (
             "SELECT ?, v.column1, v.column2 FROM (VALUES (?,?),(?,?)) AS v ORDER BY v.column1",
             [9, 1, "x", 2, "y"], [(9, 1, "x"), (9, 2, "y")],

@@ -143,7 +143,7 @@ precondition(result.bindings == [.integer(1), .integer(2), .integer(1), .integer
 ## VALUES statements
 
 ``ValuesQuery`` represents VALUES with one or more equally sized nonempty rows,
-either as a top-level statement or as an explicitly aliased FROM source. It preserves expression order and bindings;
+as a top-level statement or an explicitly aliased FROM or JOIN source. It preserves expression order and bindings;
 SQLite determines result storage classes and configured native limits.
 
 ```swift
@@ -163,6 +163,16 @@ let column = Expression.column(QualifiedName([Identifier("v"), Identifier("colum
 let result = try Select { column }.from(values, as: Identifier("v")).emit(profile: .f2b)
 precondition(result.sql == "SELECT \"v\".\"column1\" FROM (VALUES (?1), (?2)) AS \"v\"")
 precondition(result.bindings == [.integer(1), .integer(2)])
+```
+
+```swift
+import SQL
+
+let result = try Select { AllColumns() }.from(TableReference(QualifiedName("items")))
+    .join(.cross, ValuesQuery([[.bind(.integer(1))]]), as: Identifier("v"), constraint: .none)
+    .emit(profile: .f2b)
+precondition(result.sql == "SELECT * FROM \"items\" CROSS JOIN (VALUES (?1)) AS \"v\"")
+precondition(result.bindings == [.integer(1)])
 ```
 
 ## Compound SELECT

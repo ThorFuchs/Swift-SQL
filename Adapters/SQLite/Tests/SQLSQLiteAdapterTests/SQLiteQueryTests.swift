@@ -17,6 +17,11 @@ func f2bValuesExecuteThroughAdapter() async throws {
             .orderBy([OrderingTerm(.expression(column))]).emit(profile: .f2b))
         let derivedRows = try await db.read { tx throws(SQLiteError) in try derived.query(in: tx) }
         #expect(derivedRows.map(\.values) == [[.integer(3)], [.integer(4)]])
+        let joined = SQLiteQuery(try Select { column }.from(Select { Literal(.integer(1)) }, as: Identifier("base"))
+            .join(.cross, source, as: Identifier("v"), constraint: .none)
+            .orderBy([OrderingTerm(.expression(column))]).emit(profile: .f2b))
+        let joinedRows = try await db.read { tx throws(SQLiteError) in try joined.query(in: tx) }
+        #expect(joinedRows.map(\.values) == [[.integer(3)], [.integer(4)]])
         await db.close()
     } catch { await db.close(); throw error }
 }
