@@ -124,6 +124,21 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2c-aggregate-filter", Select([
+            item(AggregateCall.countAll().filter(SQL.Expression.binary(column("category"), .equal, .bind(.text("work"))))),
+            item(AggregateCall(.sum, column("size")).filter(SQL.Expression.binary(column("category"), .equal, .bind(.text("work"))))),
+            item(AggregateCall(.count, column("owner_id"), distinct: true).filter(SQL.Expression.binary(column("category"), .equal, .bind(.text("work"))))),
+            item(AggregateCall(.sum, column("size")).filter(integer(0))),
+            item(AggregateCall.countAll().filter(null)),
+        ]).from(table("documents")), profile: .f2c),
+        Fixture("f2c-aggregate-filter-signatures", Select([
+            item(AggregateCall(.count, column("size")).filter(SQL.Expression.binary(column("category"), .equal, .literal(.text("work"))))),
+            item(AggregateCall(.sum, column("size")).filter(SQL.Expression.binary(column("category"), .equal, .literal(.text("work"))))),
+            item(AggregateCall(.total, column("size")).filter(SQL.Expression.binary(column("category"), .equal, .literal(.text("work"))))),
+            item(AggregateCall(.average, column("size")).filter(SQL.Expression.binary(column("category"), .equal, .literal(.text("work"))))),
+            item(AggregateCall(.minimum, column("size")).filter(SQL.Expression.binary(column("category"), .equal, .literal(.text("work"))))),
+            item(AggregateCall(.maximum, column("size")).filter(SQL.Expression.binary(column("category"), .equal, .literal(.text("work"))))),
+        ]).from(table("documents")), profile: .f2c),
         Fixture("f2b-with-compound-main", WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n")], body: .values(ValuesQuery([[.bind(.integer(1))]]))),
         ], body: .compound(CompoundSelect(Select([item(column("n"))]).from(table("x")))

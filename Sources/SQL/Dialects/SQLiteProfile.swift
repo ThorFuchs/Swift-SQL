@@ -68,6 +68,8 @@ public enum SQLiteFeature: String, Sendable {
     case valuesQuery
     /// Structured WITH and WITH RECURSIVE queries.
     case withSelect
+    /// FILTER clauses on the explicitly admitted aggregate-call role.
+    case aggregateFilter
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -77,14 +79,16 @@ public struct SQLiteProfile: Sendable {
     public let version: SQLiteVersion
     private let f2aEnabled: Bool
     private let f2bEnabled: Bool
+    private let f2cEnabled: Bool
 
     /// Creates a syntax profile without inspecting a runtime.
-    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false; self.f2bEnabled = false }
+    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false; self.f2bEnabled = false; self.f2cEnabled = false }
 
-    private init(version: SQLiteVersion, f2aEnabled: Bool, f2bEnabled: Bool = false) {
+    private init(version: SQLiteVersion, f2aEnabled: Bool, f2bEnabled: Bool = false, f2cEnabled: Bool = false) {
         self.version = version
         self.f2aEnabled = f2aEnabled
         self.f2bEnabled = f2bEnabled
+        self.f2cEnabled = f2cEnabled
     }
 
     /// The F1 syntax baseline, SQLite 3.54.1.
@@ -95,6 +99,9 @@ public struct SQLiteProfile: Sendable {
 
     /// The experimental F2B subset plus F2A, without a runtime capability claim.
     public static let f2b = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true, f2bEnabled: true)
+
+    /// The experimental F2C subset plus F2A/F2B; runtime capabilities are separate.
+    public static let f2c = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true, f2bEnabled: true, f2cEnabled: true)
 
     /// Reports syntax admission for the requested feature; this is not runtime detection.
     public func admits(_ feature: SQLiteFeature) -> Bool {
@@ -122,6 +129,7 @@ public struct SQLiteProfile: Sendable {
         case .compoundSelect: f2bEnabled
         case .valuesQuery: f2bEnabled
         case .withSelect: f2bEnabled
+        case .aggregateFilter: f2cEnabled
         }
     }
 }

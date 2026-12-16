@@ -2,6 +2,31 @@ import SQL
 import Testing
 
 @Test
+func f2cAggregateFilterIsRoleSafeAndPreservesBudgets() throws {
+    let condition = Expression.binary(.column(QualifiedName("kind")), .equal, .bind(.text("work")))
+    let query = Select { AggregateCall.countAll().filter(condition) }
+    #expect(throws: SQLError.unsupportedFeature(.aggregateFilter)) { try query.emit(profile: .f2b) }
+    let output = try query.emit(profile: .f2c, limits: SQLLimits(nodes: 7, depth: 3))
+    #expect(output.sql == "SELECT (count(*) FILTER (WHERE (\"kind\" = ?1)))")
+    #expect(output.bindings == [.text("work")])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2c, limits: SQLLimits(nodes: 6)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2c, limits: SQLLimits(depth: 2)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2c, limits: SQLLimits(bindings: 0)) }
+    let distinct = AggregateCall(.count, .column(QualifiedName("id")), distinct: true).filter(condition)
+    #expect(try Select { distinct }.emit(profile: .f2c).sql == "SELECT (count(DISTINCT \"id\") FILTER (WHERE (\"kind\" = ?1)))")
+    let invalid = Expression.column(QualifiedName([]))
+    #expect(throws: SQLError.invalidQualification(.column, components: 0)) {
+        try Select { AggregateCall(.sum, invalid).filter(condition) }.emit(profile: .f2c)
+    }
+    let signatures: [(AggregateFunction, String)] = [(.count, "count"), (.sum, "sum"), (.total, "total"),
+                                                       (.average, "avg"), (.minimum, "min"), (.maximum, "max")]
+    for (function, name) in signatures {
+        let result = try Select { AggregateCall(function, .literal(.integer(1))).filter(Literal(.integer(1))) }.emit(profile: .f2c)
+        #expect(result.sql == "SELECT (\(name)(1) FILTER (WHERE 1))")
+    }
+}
+
+@Test
 func f2bWithAcceptsCompoundAndValuesMainQueries() throws {
     let cte = CommonTableExpression(Identifier("x"), columns: [Identifier("n")],
         body: .values(ValuesQuery([[.bind(.integer(1))]])))

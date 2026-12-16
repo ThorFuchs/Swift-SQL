@@ -270,6 +270,13 @@ extension Expression: SQLExpressible {
     public var sqlExpression: Expression { self }
 }
 
+extension AggregateCall {
+    /// Adds an explicit FILTER (WHERE ...) predicate to this aggregate.
+    public func filter(_ predicate: some SQLExpressible) -> Expression {
+        .aggregateFilter(self, predicate: predicate.sqlExpression)
+    }
+}
+
 extension CaseArm {
     /// Creates a CASE arm from authoring values without evaluating SQL.
     public init(_ condition: some SQLExpressible, then result: some SQLExpressible) {

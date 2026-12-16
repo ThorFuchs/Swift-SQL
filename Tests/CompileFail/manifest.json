@@ -3,5 +3,6 @@
   "UnknownField.swift": "has no dynamic member",
   "ExpressionInOrdering.swift": "OrderingContent",
   "WildcardInGrouping.swift": "ExpressionContent",
-  "RowValueInProjection.swift": "ProjectionContent"
+  "RowValueInProjection.swift": "ProjectionContent",
+  "ScalarAggregateFilter.swift": "AggregateCall"
 }

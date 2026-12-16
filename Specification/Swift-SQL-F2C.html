@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Swift-SQL F2C analytic draft</title></head><body>
+<h1>Swift-SQL F2C analytics — Editor's Draft</h1>
+<p>This independent project draft specifies only explicitly admitted analytic forms under the experimental SQLite 3.54.1 F2C profile. It does not claim complete F2C or SQL conformance.</p>
+<p id="F2C-A01"><a href="#F2C-A01">F2C-A01</a> The F2C profile MUST admit a structured FILTER (WHERE predicate) applied to count, sum, total, avg, min or max with one expression argument and optional DISTINCT, or to count(*) without DISTINCT. The aggregate role MUST NOT accept arbitrary scalar expressions as aggregate calls. Emission MUST preserve the aggregate, predicate and ordered binding occurrences; construction and emission MUST share existing node, depth, list and byte limits. Other profiles MUST reject the FILTER form. SQLite determines aggregate placement, filtering, NULL, DISTINCT and result semantics. Aggregate argument ORDER BY, windows and other function shapes remain outside this form.</p>
+<h2>Evidence</h2>
+<p><a href="#F2C-A01">F2C-A01</a>: <a href="../Tests/SQLTests/EmitterTests.swift">profile, signature and budget tests</a>, <a href="../Tests/CompileFail/ScalarAggregateFilter.swift">role-negative control</a> and <a href="../Tools/sqlite_oracle.py">native filter, signature and NULL fixtures</a>.</p>
+</body></html>

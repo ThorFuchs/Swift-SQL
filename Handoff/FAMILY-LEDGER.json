@@ -745,18 +745,25 @@
       "form": "FILTER (WHERE …), aggregate ORDER BY",
       "originalStage": "F2",
       "workPackage": "F2C",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax; implement and qualify in F2C. Native capabilities, side effects and execution policy remain separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2C admits FILTER on the explicitly typed aggregate-call subset; SQLite validates context and runtime semantics.",
+      "admittedSubforms": [
+        "FILTER WHERE on one-argument count, sum, total, avg, min and max with optional DISTINCT, and count(*)"
+      ],
       "remainingSubforms": [
-        "Aggregate FILTER (WHERE expression)",
-        "Aggregate argument ORDER BY with placement and signature rules"
+        "Aggregate argument ORDER BY and additional aggregate/provider signatures and window contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)"
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)",
+        "Specification/Swift-SQL-F2C.html#F2C-A01",
+        "Specification/F2C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2cAggregateFilterIsRoleSafeAndPreservesBudgets",
+        "Tests/CompileFail/ScalarAggregateFilter.swift",
+        "Tools/sqlite_oracle.py:f2c-aggregate-filter,f2c-aggregate-filter-signatures",
+        "https://www.sqlite.org/lang_aggfunc.html (accessed 2026-12-16; SHA256 e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577)"
       ]
     },
     {

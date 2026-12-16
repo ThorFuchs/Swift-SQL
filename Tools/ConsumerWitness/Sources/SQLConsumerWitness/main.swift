@@ -244,6 +244,13 @@ precondition(nestedWith.bindings == [.integer(1)])
 let withValues = try WithSelect([witnessCTE], body: .values(ValuesQuery([[.bind(.integer(2))]]))).emit(profile: .f2b)
 precondition(withValues.sql == "WITH \"one\" (\"n\") AS (VALUES (?1)) VALUES (?2)")
 precondition(withValues.bindings == [.integer(1), .integer(2)])
+let filteredAggregate = try Select { AggregateCall.countAll().filter(Bind(.integer(1))) }.emit(profile: .f2c)
+precondition(filteredAggregate.sql == "SELECT (count(*) FILTER (WHERE ?1))")
+precondition(filteredAggregate.bindings == [.integer(1)])
+do {
+    _ = try Select { AggregateCall.countAll().filter(Bind(.integer(1))) }.emit(profile: .f2b)
+    fatalError("Expected F2B aggregate FILTER rejection")
+} catch SQLError.unsupportedFeature(.aggregateFilter) {}
 let commonQuery: Query = .compound(CompoundSelect(Select { Bind(.integer(1)) })
     .appending(.unionAll, Select { Bind(.integer(2)) }))
 let nestedCompound = try Select { Bind(.integer(2)).inSubquery(commonQuery) }.emit(profile: .f2b)

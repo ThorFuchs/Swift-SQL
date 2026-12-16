@@ -1,0 +1,24 @@
+{
+  "format": "swift-sql-f2c-feature-v1",
+  "profile": "SQLiteProfile.f2c",
+  "sqliteProfileVersion": "3.54.1",
+  "scope": "Only FILTER on the six named one-argument aggregate calls and count(*); no complete F2C or window claim",
+  "aggregateFilter": {
+    "feature": "aggregateFilter",
+    "functions": [
+      {"case": "count", "sql": "count"},
+      {"case": "sum", "sql": "sum"},
+      {"case": "total", "sql": "total"},
+      {"case": "average", "sql": "avg"},
+      {"case": "minimum", "sql": "min"},
+      {"case": "maximum", "sql": "max"}
+    ],
+    "shape": "one argument with optional DISTINCT; count(*) without DISTINCT; structured FILTER WHERE predicate",
+    "rule": "F2C-A01",
+    "nativeCases": ["f2c-aggregate-filter", "f2c-aggregate-filter-signatures"],
+    "negativeControl": "Tests/CompileFail/ScalarAggregateFilter.swift",
+    "source": "https://www.sqlite.org/lang_aggfunc.html",
+    "sourceSHA256": "e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577",
+    "sourceAccessDate": "2026-12-16"
+  }
+}

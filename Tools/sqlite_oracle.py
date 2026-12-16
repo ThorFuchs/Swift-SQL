@@ -34,6 +34,17 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2c-aggregate-filter": (
+            "SELECT count(*) FILTER (WHERE category=?), sum(size) FILTER (WHERE category=?), "
+            "count(DISTINCT owner_id) FILTER (WHERE category=?), sum(size) FILTER (WHERE 0), count(*) FILTER (WHERE NULL) FROM documents",
+            ["work", "work", "work"], [(4, 135, 2, None, 0)],
+        ),
+        "f2c-aggregate-filter-signatures": (
+            "SELECT count(size) FILTER (WHERE category='work'), sum(size) FILTER (WHERE category='work'), "
+            "total(size) FILTER (WHERE category='work'), avg(size) FILTER (WHERE category='work'), "
+            "min(size) FILTER (WHERE category='work'), max(size) FILTER (WHERE category='work') FROM documents",
+            [], [(4, 135, 135.0, 33.75, 5, 80)],
+        ),
         "f2b-with-compound-main": ("WITH x(n) AS (VALUES (?)) SELECT n FROM x UNION ALL SELECT ? ORDER BY 1 DESC", [1, 2], [(2,), (1,)]),
         "f2b-with-values-main": ("WITH x(n) AS (VALUES (?)) VALUES (?)", [1, 2], [(2,)]),
         "f2b-nested-with-scalar": ("SELECT ?, (WITH x(n) AS (VALUES (?)) SELECT n FROM x)", [9, 7], [(9, 7)]),

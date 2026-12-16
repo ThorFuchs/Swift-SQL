@@ -30,7 +30,8 @@ def source_hashes():
     paths = [ROOT / "Package.swift", ROOT / "Tests/CompileFail/manifest.json",
              ROOT / "Specification/F1-FUNCTIONS.json", ROOT / "Specification/F2A-FUNCTIONS.json", ROOT / "Specification/F2A-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2A.html", ROOT / "Specification/F2B-FEATURES.json",
-             ROOT / "Specification/Swift-SQL-F2B.html"]
+             ROOT / "Specification/Swift-SQL-F2B.html", ROOT / "Specification/F2C-FEATURES.json",
+             ROOT / "Specification/Swift-SQL-F2C.html"]
     for folder in ("Sources", "Tests", "Tools"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
@@ -49,7 +50,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A expressions and F2B index, join, structured-query, compound, VALUES and WITH forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A/F2B forms and F2C aggregate FILTER; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -163,6 +164,20 @@ def main():
                                  "withForms": with_select["forms"],
                                  "commonQueryRoles": common["roles"],
                                  "scope": f2b["scope"]}
+        f2c = json.loads((ROOT / "Specification/F2C-FEATURES.json").read_text())
+        aggregate = f2c["aggregateFilter"]
+        aggregate_enum = source.split("public enum AggregateFunction:", 1)[1].split("/// A bounded aggregate-call role", 1)[0]
+        aggregate_cases = re.findall(r'^\s*case\s+(\w+)\s*$', aggregate_enum, re.M)
+        registered_aggregates = aggregate["functions"]
+        expected_aggregates = [{"case": "count", "sql": "count"}, {"case": "sum", "sql": "sum"},
+                               {"case": "total", "sql": "total"}, {"case": "average", "sql": "avg"},
+                               {"case": "minimum", "sql": "min"}, {"case": "maximum", "sql": "max"}]
+        if (f2c["profile"] != "SQLiteProfile.f2c" or f2c["sqliteProfileVersion"] != "3.54.1"
+                or aggregate["feature"] != "aggregateFilter" or aggregate["rule"] != "F2C-A01"
+                or registered_aggregates != expected_aggregates
+                or aggregate_cases != [entry["case"] for entry in expected_aggregates]):
+            raise RuntimeError("F2C aggregate FILTER ledger differs from its declared vocabulary")
+        report["f2cFeatures"] = {"aggregateFilterFunctions": expected_aggregates, "scope": f2c["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

@@ -4,6 +4,23 @@ import SQLSQLiteAdapter
 import Testing
 
 @Test
+func f2cAggregateFilterExecutesThroughAdapter() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        try await db.write { tx throws(SQLiteError) in
+            _ = try tx.execute("CREATE TABLE filter_items (flag INTEGER)")
+            _ = try tx.execute("INSERT INTO filter_items VALUES (1),(1),(0),(NULL)")
+        }
+        let flag = Expression.column(QualifiedName("flag"))
+        let query = SQLiteQuery(try Select { AggregateCall.countAll().filter(flag.eq(Bind(.integer(1)))) }
+            .from(TableReference(QualifiedName("filter_items"))).emit(profile: .f2c))
+        let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+        #expect(rows.map(\.values) == [[.integer(2)]])
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
 func f2bRecursiveCTEExecutesThroughAdapter() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {

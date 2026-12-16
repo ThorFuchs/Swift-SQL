@@ -280,6 +280,48 @@ public enum SQLFunction: Sendable, Equatable {
     }
 }
 
+/// Aggregate functions admitted with one expression argument.
+public enum AggregateFunction: Sendable {
+    /// count(expression).
+    case count
+    /// sum(expression).
+    case sum
+    /// total(expression).
+    case total
+    /// avg(expression).
+    case average
+    /// min(expression), the aggregate one-argument form.
+    case minimum
+    /// max(expression), the aggregate one-argument form.
+    case maximum
+
+    var sqlFunction: SQLFunction {
+        switch self {
+        case .count: .count
+        case .sum: .sum
+        case .total: .total
+        case .average: .average
+        case .minimum: .minimum
+        case .maximum: .maximum
+        }
+    }
+}
+
+/// A bounded aggregate-call role for structured aggregate clauses.
+public struct AggregateCall: Sendable {
+    let expression: Expression
+
+    /// Creates a one-argument aggregate with optional explicit DISTINCT.
+    public init(_ function: AggregateFunction, _ argument: Expression, distinct: Bool = false) {
+        self.expression = .call(function.sqlFunction, [argument], distinct: distinct)
+    }
+
+    private init(expression: Expression) { self.expression = expression }
+
+    /// Creates the aggregate count(*) form.
+    public static func countAll() -> Self { Self(expression: .countAll()) }
+}
+
 /// Caller-supplied scalar function metadata. It does not register or verify a native function.
 public struct RegisteredScalarFunction: Sendable {
     /// The single function identifier, emitted with identifier quoting.
@@ -518,6 +560,8 @@ public struct Expression: Sendable {
         case function(SQLFunction, [Expression], distinct: Bool)
         /// A caller-described scalar function and ordered argument expressions.
         case registeredFunction(RegisteredScalarFunction, [Expression])
+        /// An aggregate-call role with an explicit FILTER predicate.
+        case aggregateFilter(Expression, predicate: Expression)
         /// The special count(*) form.
         case countAll
         /// A retained explicit parenthesis group.
@@ -801,6 +845,10 @@ public struct Expression: Sendable {
             return Self(.invalid(.limitExceeded(.clauseItems)))
         }
         return make(arguments) { .registeredFunction(function, arguments) }
+    }
+    /// Forms an aggregate FILTER with a structured predicate and shared limits.
+    public static func aggregateFilter(_ aggregate: AggregateCall, predicate: Self) -> Self {
+        make([aggregate.expression, predicate]) { .aggregateFilter(aggregate.expression, predicate: predicate) }
     }
     /// Creates the special count(*) expression.
     public static func countAll() -> Self { Self(.countAll) }

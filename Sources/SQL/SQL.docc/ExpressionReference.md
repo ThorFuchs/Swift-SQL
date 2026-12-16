@@ -1,5 +1,20 @@
 # Expression reference
 
+## Aggregate FILTER
+
+``AggregateCall`` restricts FILTER to the admitted aggregate role. The F2C
+profile supports one-argument count, sum, total, avg, min and max with optional
+DISTINCT, plus count(*). SQLite determines aggregate placement and NULL behavior.
+
+```swift
+import SQL
+
+let predicate = Expression.column(QualifiedName("kind")).eq(Bind(.text("work")))
+let result = try Select { AggregateCall.countAll().filter(predicate) }.emit(profile: .f2c)
+precondition(result.sql == "SELECT (count(*) FILTER (WHERE (\"kind\" = ?1)))")
+precondition(result.bindings == [.text("work")])
+```
+
 ## Caller-described scalar functions
 
 ``RegisteredScalarFunction`` describes the name and argument counts of a
