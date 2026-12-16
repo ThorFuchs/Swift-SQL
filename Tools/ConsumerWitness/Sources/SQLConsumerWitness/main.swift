@@ -75,6 +75,13 @@ do {
     _ = try Select { branch }.emit()
     fatalError("Expected F1 CASE rejection")
 } catch SQLError.unsupportedFeature(.caseExpression) {}
+let cast = try Select { Bind(.text("12.9")).cast(as: .integer) }.emit(profile: .f2a)
+precondition(cast.sql == "SELECT CAST(?1 AS INTEGER)")
+precondition(cast.bindings == [.text("12.9")])
+do {
+    _ = try Select { Bind(.text("1")).cast(as: .integer) }.emit()
+    fatalError("Expected F1 CAST rejection")
+} catch SQLError.unsupportedFeature(.castExpression) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

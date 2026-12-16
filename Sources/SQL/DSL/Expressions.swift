@@ -191,6 +191,11 @@ extension SQLExpressible {
         .glob(sqlExpression, pattern: pattern.sqlExpression, negated: true)
     }
 
+    /// Forms an explicit SQL CAST; SQLite performs the conversion.
+    public func cast(as type: SQLCastType) -> Expression {
+        .cast(sqlExpression, as: type)
+    }
+
     /// Applies a named SQL collation. Its existence and behavior are native questions.
     public func collated(_ collation: String) -> Expression {
         .collate(sqlExpression, Identifier(collation))

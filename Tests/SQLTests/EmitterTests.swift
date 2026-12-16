@@ -2,6 +2,30 @@ import SQL
 import Testing
 
 @Test
+func f2aCastUsesClosedTypesAndPreservesBindings() throws {
+    let query = Select {
+        Bind(.text("12.9")).cast(as: .integer)
+        Expression.cast(.bind(.text("7")), as: .real)
+        Literal(.integer(1)).cast(as: .text)
+        Literal(.text("abc")).cast(as: .blob)
+        Literal(.text("123")).cast(as: .numeric)
+    }
+    #expect(throws: SQLError.unsupportedFeature(.castExpression)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.castExpression)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let output = try query.emit(profile: .f2a)
+    #expect(output.sql == "SELECT CAST(?1 AS INTEGER), CAST(?2 AS REAL), CAST(1 AS TEXT), CAST('abc' AS BLOB), CAST('123' AS NUMERIC)")
+    #expect(output.bindings == [.text("12.9"), .text("7")])
+    #expect(throws: SQLError.limitExceeded(.depth)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(depth: 1))
+    }
+    #expect(throws: SQLError.limitExceeded(.bindings)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(bindings: 1))
+    }
+}
+
+@Test
 func f2aCasePreservesArmsAndBindingOrder() throws {
     let value = Expression.caseExpression(
         base: .bind(.integer(2)),

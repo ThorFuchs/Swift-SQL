@@ -108,6 +108,18 @@ precondition(result.sql == "SELECT (CASE WHEN ?1 THEN 'yes' END)")
 precondition(result.bindings == [.integer(1)])
 ```
 
+Explicit `CAST` uses a closed set of type names. SQLite applies its own
+conversion and affinity rules; constructing the expression does not convert
+the bound value in Swift.
+
+```swift
+import SQL
+
+let result = try Select { Bind(.text("12.9")).cast(as: .integer) }.emit(profile: .f2a)
+precondition(result.sql == "SELECT CAST(?1 AS INTEGER)")
+precondition(result.bindings == [.text("12.9")])
+```
+
 ## Functions
 
 Construct a call through `Expression.call`. F1 admits this closed vocabulary:

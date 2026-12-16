@@ -106,6 +106,15 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-cast", Select([
+            item(.cast(.bind(.text("12.9")), as: .integer)),
+            item(.cast(.bind(.text("7")), as: .real)),
+            item(.call(.typeOf, [.cast(integer(1), as: .text)])),
+            item(.call(.hex, [.cast(.literal(.text("abc")), as: .blob)])),
+            item(.cast(.literal(.text("123")), as: .numeric)),
+            item(.cast(null, as: .integer)),
+            item(.cast(.literal(.text("abc")), as: .integer)),
+        ]), profile: .f2a),
         Fixture("f2a-case", Select([
             item(.caseExpression(base: .bind(.integer(2)), arms: [
                 CaseArm(.bind(.integer(1)), then: .bind(.text("first"))),

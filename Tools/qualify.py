@@ -124,7 +124,7 @@ def main():
             raise RuntimeError("F2A LIKE feature ledger differs from its declared vocabulary")
         if features["globFeature"] != "globExpression" or features["globForms"] != ["GLOB", "NOT GLOB"]:
             raise RuntimeError("F2A GLOB feature ledger differs from its declared vocabulary")
-        keyword_enum = source.split("public enum SQLKeyword:", 1)[1].split("/// A concrete, inspectable expression", 1)[0]
+        keyword_enum = source.split("public enum SQLKeyword:", 1)[1].split("/// A closed set of SQLite CAST type names", 1)[0]
         keyword_lines = [line.strip() for line in keyword_enum.splitlines() if line.strip().startswith("case ")]
         keyword_matches = [re.fullmatch(r'case\s+(\w+)\s*=\s*"([^"]+)"', line) for line in keyword_lines]
         if not keyword_lines or any(case is None for case in keyword_matches):
@@ -137,6 +137,17 @@ def main():
             raise RuntimeError("F2A keyword ledger differs from its declared vocabulary")
         if features["caseFeature"] != "caseExpression" or features["caseForms"] != ["searched", "simple", "else-optional"]:
             raise RuntimeError("F2A CASE feature ledger differs from its declared vocabulary")
+        cast_enum = source.split("public enum SQLCastType:", 1)[1].split("/// One ordered WHEN/THEN pair", 1)[0]
+        cast_lines = [line.strip() for line in cast_enum.splitlines() if line.strip().startswith("case ")]
+        cast_matches = [re.fullmatch(r'case\s+(\w+)\s*=\s*"([^"]+)"', line) for line in cast_lines]
+        if not cast_lines or any(case is None for case in cast_matches):
+            raise RuntimeError("SQLCastType declaration changed; update the feature ledger validator")
+        cast_cases = {case.group(1): case.group(2) for case in cast_matches}
+        cast_types = features["castTypes"]
+        cast_expected = {item["case"]: item["sql"] for item in cast_types}
+        if (len(cast_types) != len(cast_expected) or cast_expected != cast_cases
+                or features["castFeature"] != "castExpression"):
+            raise RuntimeError("F2A CAST type ledger differs from its declared vocabulary")
         report["f2aFeatures"] = {"registeredOperators": len(operators) + len(comparison), "scope": features["scope"]}
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])

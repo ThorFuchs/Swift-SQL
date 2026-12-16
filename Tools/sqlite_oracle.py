@@ -33,6 +33,11 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-cast": (
+            "SELECT CAST(? AS INTEGER), CAST(? AS REAL), typeof(CAST(1 AS TEXT)), "
+            "hex(CAST('abc' AS BLOB)), CAST('123' AS NUMERIC), CAST(NULL AS INTEGER), CAST('abc' AS INTEGER)",
+            ["12.9", "7"], [(12, 7.0, "text", "616263", 123, None, 0)],
+        ),
         "f2a-case": (
             "SELECT CASE ? WHEN ? THEN ? WHEN ? THEN ? ELSE ? END, "
             "CASE WHEN NULL THEN 10 WHEN 1 THEN 20 ELSE 30 END, "

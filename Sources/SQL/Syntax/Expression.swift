@@ -142,6 +142,20 @@ public enum SQLKeyword: String, Sendable {
     case currentTimestamp = "CURRENT_TIMESTAMP"
 }
 
+/// A closed set of SQLite CAST type names admitted by the F2A profile.
+public enum SQLCastType: String, Sendable {
+    /// INTEGER affinity.
+    case integer = "INTEGER"
+    /// REAL affinity.
+    case real = "REAL"
+    /// TEXT affinity.
+    case text = "TEXT"
+    /// BLOB affinity.
+    case blob = "BLOB"
+    /// NUMERIC affinity.
+    case numeric = "NUMERIC"
+}
+
 /// One ordered WHEN/THEN pair in a structured SQL CASE expression.
 public struct CaseArm: Sendable {
     /// The WHEN condition, or comparison value in a simple CASE.
@@ -185,6 +199,8 @@ public struct Expression: Sendable {
         case glob(Expression, pattern: Expression, negated: Bool)
         /// A searched or simple CASE with ordered arms and optional ELSE.
         case caseExpression(base: Expression?, arms: [CaseArm], otherwise: Expression?)
+        /// Explicit CAST of an expression to a closed declared type name.
+        case cast(Expression, SQLCastType)
         /// An operand with an explicit named collation.
         case collate(Expression, Identifier)
         /// A named built-in F1 function, its ordered arguments and DISTINCT flag.
@@ -302,6 +318,10 @@ public struct Expression: Sendable {
         return make(children, additionalNodes: arms.count) {
             .caseExpression(base: base, arms: arms, otherwise: otherwise)
         }
+    }
+    /// Forms an explicit CAST without converting the value in Swift.
+    public static func cast(_ value: Self, as type: SQLCastType) -> Self {
+        make([value]) { .cast(value, type) }
     }
     /// Applies one explicitly named collation.
     public static func collate(_ value: Self, _ collation: Identifier) -> Self {

@@ -2,6 +2,24 @@ import SQL
 import Testing
 
 @Test
+func castConstructionRejectsInvalidAndOverdeepChildren() {
+    let invalid = Expression.column(QualifiedName([]))
+    let rejected = Expression.cast(invalid, as: .integer)
+    if case .invalid(.invalidQualification(.column, components: 0)) = rejected.syntax {} else {
+        Issue.record("Expected the invalid CAST operand diagnostic")
+    }
+    #expect(rejected.nodeCount == 1)
+    #expect(rejected.depth == 1)
+    var deep = Expression.literal(.integer(1))
+    for _ in 1..<SyntaxLimits.maximumDepth { deep = .grouped(deep) }
+    let tooDeep = Expression.cast(deep, as: .text)
+    if case .invalid(.limitExceeded(.depth)) = tooDeep.syntax {} else {
+        Issue.record("Expected CAST construction depth diagnostic")
+    }
+    #expect(tooDeep.nodeCount == 1)
+}
+
+@Test
 func caseConstructionBoundsArmsAndRejectsInvalidChildren() {
     let one = Expression.literal(.integer(1))
     let invalid = Expression.column(QualifiedName([]))

@@ -176,6 +176,10 @@ struct SQLiteEmitter {
             }
             if let otherwise { try write(" ELSE "); try expression(otherwise, depth: depth + 1) }
             try write(" END)")
+        case .cast(let child, let type):
+            guard profile.admits(.castExpression) else { throw .unsupportedFeature(.castExpression) }
+            try write("CAST("); try expression(child, depth: depth + 1)
+            try write(" AS "); try write(type.rawValue); try write(")")
         case .collate(let child, let collation):
             try write("("); try expression(child, depth: depth + 1)
             try write(" COLLATE "); try identifier(collation); try write(")")
