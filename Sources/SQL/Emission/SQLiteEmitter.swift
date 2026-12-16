@@ -34,31 +34,49 @@ struct SQLiteEmitter {
         try validateLimits()
         if let error = compound.diagnostic { throw error }
         guard profile.admits(.compoundSelect) else { throw .unsupportedFeature(.compoundSelect) }
-        guard let first = compound.first, !compound.terms.isEmpty else { throw .invalidCompoundSelect }
-        try listSize(compound.terms.count + 1)
+        guard !compound.contributions.isEmpty else { throw .invalidCompoundSelect }
+        try listSize(compound.contributions.count + 1)
         try visit()
-        guard first.ordering == nil && first.rowLimit == nil else { throw .invalidCompoundSelect }
-        try select(first, expressionDepth: 1)
-        for term in compound.terms {
-            guard term.select.ordering == nil && term.select.rowLimit == nil else { throw .invalidCompoundSelect }
-            try write(" "); try write(term.operation.rawValue); try write(" ")
-            try select(term.select, expressionDepth: 1)
+        let firstWidth: Int
+        let hasWildcard: Bool
+        if let first = compound.first {
+            guard first.ordering == nil && first.rowLimit == nil else { throw .invalidCompoundSelect }
+            firstWidth = first.projection.count
+            hasWildcard = first.projection.contains { item in
+                if case .wildcard = item { return true }
+                return false
+            }
+            try select(first, expressionDepth: 1)
+        } else if let values = compound.firstValues {
+            firstWidth = values.columnCount; hasWildcard = false
+            try valuesQuery(values, expressionDepth: 1)
+        } else { throw .invalidCompoundSelect }
+        for contribution in compound.contributions {
+            switch contribution {
+            case .select(let term):
+                guard term.select.ordering == nil && term.select.rowLimit == nil else { throw .invalidCompoundSelect }
+                try write(" "); try write(term.operation.rawValue); try write(" ")
+                try select(term.select, expressionDepth: 1)
+            case .values(let operation, let values):
+                try write(" "); try write(operation.rawValue); try write(" ")
+                try valuesQuery(values, expressionDepth: 1)
+            }
+        }
+        if case .values = compound.contributions.last,
+           compound.ordering != nil || compound.rowLimit != nil {
+            throw .invalidCompoundSelect
         }
         if let ordering = compound.ordering {
             guard !ordering.isEmpty else { throw .emptyClause(.orderBy) }
             try listSize(ordering.count)
             try write(" ORDER BY ")
-            let hasWildcard = first.projection.contains { item in
-                if case .wildcard = item { return true }
-                return false
-            }
             for (index, term) in ordering.enumerated() {
                 if index != 0 { try write(", ") }
                 try visit()
                 switch term.target {
                 case .expression(let value): try expression(value)
                 case .ordinal(let ordinal):
-                    guard ordinal > 0, hasWildcard || ordinal <= first.projection.count else {
+                    guard ordinal > 0, hasWildcard || ordinal <= firstWidth else {
                         throw .invalidOrderOrdinal
                     }
                     try write(String(ordinal))

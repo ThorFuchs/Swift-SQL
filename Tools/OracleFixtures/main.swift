@@ -118,6 +118,11 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-compound-values-first", CompoundSelect(ValuesQuery([[.bind(.integer(1))], [.bind(.integer(2))]]))
+            .appending(.unionAll, Select([item(.bind(.integer(3)))]))
+            .orderBy([OrderingTerm(.ordinal(1), direction: .descending)]).limit(.bind(.integer(2)))),
+        Fixture("f2b-compound-values-last", CompoundSelect(Select([item(.bind(.integer(1)))]))
+            .appending(.unionAll, ValuesQuery([[.bind(.integer(2))], [.bind(.integer(3))]]))),
         Fixture("f2b-values-join", Select([item(column("a", "n")), item(column("v", "column1"))])
             .from(table("sort_numbers", as: "a"))
             .join(.left, ValuesQuery([[.bind(.integer(2))], [.bind(.integer(3))]]), as: Identifier("v"),

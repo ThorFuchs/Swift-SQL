@@ -227,6 +227,10 @@ let valuesJoin = try Select { AllColumns() }.from(TableReference(QualifiedName("
     .join(.cross, ValuesQuery([[.bind(.integer(1))]]), as: Identifier("v"), constraint: .none).emit(profile: .f2b)
 precondition(valuesJoin.sql == "SELECT * FROM \"items\" CROSS JOIN (VALUES (?1)) AS \"v\"")
 precondition(valuesJoin.bindings == [.integer(1)])
+let valuesCompound = try CompoundSelect(ValuesQuery([[.bind(.integer(1))]]))
+    .appending(.unionAll, Select { Bind(.integer(2)) }).emit(profile: .f2b)
+precondition(valuesCompound.sql == "VALUES (?1) UNION ALL SELECT ?2")
+precondition(valuesCompound.bindings == [.integer(1), .integer(2)])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

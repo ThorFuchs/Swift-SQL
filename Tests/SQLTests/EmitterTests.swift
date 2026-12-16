@@ -2,6 +2,28 @@ import SQL
 import Testing
 
 @Test
+func f2bValuesCompoundTermsPreserveOrderAndPlacementRules() throws {
+    let values = ValuesQuery([[.bind(.integer(1))], [.bind(.integer(2))]])
+    let select = Select { Bind(.integer(3)) }
+    let query = CompoundSelect(values).appending(.unionAll, select)
+        .orderBy([OrderingTerm(.ordinal(1), direction: .descending)]).limit(.bind(.integer(2)))
+    let output = try query.emit(profile: .f2b, limits: SQLLimits(nodes: 11, clauseItems: 2))
+    #expect(output.sql == "VALUES (?1), (?2) UNION ALL SELECT ?3 ORDER BY 1 DESC LIMIT ?4")
+    #expect(output.bindings == [.integer(1), .integer(2), .integer(3), .integer(2)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2b, limits: SQLLimits(nodes: 10)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2b, limits: SQLLimits(bindings: 3)) }
+    let lastValues = CompoundSelect(select).appending(.unionAll, values)
+    #expect(try lastValues.emit(profile: .f2b).sql == "SELECT ?1 UNION ALL VALUES (?2), (?3)")
+    #expect(throws: SQLError.invalidCompoundSelect) { try lastValues.orderBy([OrderingTerm(.ordinal(1))]).emit(profile: .f2b) }
+    #expect(throws: SQLError.invalidCompoundSelect) { try lastValues.limit(.literal(.integer(1))).emit(profile: .f2b) }
+    let mixed = CompoundSelect(select).appending(.unionAll, values).appending(.except, select)
+    #expect(mixed.terms.count == 1)
+    #expect(mixed.contributions.count == 2)
+    #expect(throws: SQLError.emptyValues) { try CompoundSelect(select).appending(.union, ValuesQuery([])).emit(profile: .f2b) }
+    #expect(throws: SQLError.unsupportedFeature(.compoundSelect)) { try query.emit(profile: .f2a) }
+}
+
+@Test
 func f2bValuesJoinSharesOrderAndBudgets() throws {
     let a = Expression.column(QualifiedName([Identifier("a"), Identifier("n")]))
     let v = Expression.column(QualifiedName([Identifier("v"), Identifier("column1")]))

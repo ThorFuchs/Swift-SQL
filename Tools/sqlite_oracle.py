@@ -34,6 +34,8 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2b-compound-values-first": ("VALUES(?),(?) UNION ALL SELECT ? ORDER BY 1 DESC LIMIT ?", [1, 2, 3, 2], [(3,), (2,)]),
+        "f2b-compound-values-last": ("SELECT ? UNION ALL VALUES(?),(?)", [1, 2, 3], [(1,), (2,), (3,)]),
         "f2b-values-join": (
             "SELECT a.n, v.column1 FROM sort_numbers AS a LEFT JOIN (VALUES (?),(?)) AS v ON a.n=v.column1 ORDER BY a.n",
             [2, 3], [(1, None), (2, 2)],

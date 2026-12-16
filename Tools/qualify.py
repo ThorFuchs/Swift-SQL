@@ -136,7 +136,7 @@ def main():
         expected_compounds = ["UNION", "UNION ALL", "INTERSECT", "EXCEPT"]
         if (compound["feature"] != "compoundSelect" or compound["operators"] != expected_compounds
                 or declared_compounds != expected_compounds or compound["rule"] != "F2B-Q08"
-                or compound["orderingRule"] != "F2B-Q09"):
+                or compound["orderingRule"] != "F2B-Q09" or compound["valuesRule"] != "F2B-Q13"):
             raise RuntimeError("F2B compound ledger differs from its declared vocabulary")
         values = f2b["valuesQuery"]
         if (values["feature"] != "valuesQuery" or values["rule"] != "F2B-Q10" or values["fromRule"] != "F2B-Q11"

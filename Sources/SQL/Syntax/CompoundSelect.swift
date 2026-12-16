@@ -18,13 +18,30 @@ public struct CompoundTerm: Sendable {
     public let select: Select
 }
 
-/// A bounded, ordered top-level compound of SELECT terms.
+/// A subsequent SELECT or VALUES term and its explicit compound operator.
+public enum CompoundContribution: Sendable {
+    /// A structured SELECT term.
+    case select(CompoundTerm)
+    /// Structured VALUES rows following an operator.
+    case values(CompoundOperator, ValuesQuery)
+}
+
+/// A bounded, ordered top-level compound of SELECT and VALUES terms.
 /// Local ORDER BY and LIMIT diagnose; compound-wide clauses are explicit.
 public struct CompoundSelect: Sendable {
     /// The first SELECT term, absent when its construction failed.
     public private(set) var first: Select? = nil
-    /// Subsequent SELECT terms, in source order.
-    public private(set) var terms: [CompoundTerm] = []
+    /// The first VALUES term, exclusive with the first SELECT term.
+    public private(set) var firstValues: ValuesQuery? = nil
+    /// All subsequent SELECT and VALUES terms, in source order.
+    public private(set) var contributions: [CompoundContribution] = []
+    /// Subsequent SELECT terms in their original relative order.
+    public var terms: [CompoundTerm] {
+        contributions.compactMap { contribution in
+            if case .select(let term) = contribution { return term }
+            return nil
+        }
+    }
     /// The optional compound-wide ordering terms.
     public private(set) var ordering: [OrderingTerm]?
     /// The optional compound-wide LIMIT and OFFSET.
@@ -45,11 +62,21 @@ public struct CompoundSelect: Sendable {
         self.first = first
     }
 
+    /// Starts a compound statement with structured VALUES rows.
+    public init(_ first: ValuesQuery) {
+        if let error = first.diagnostic { constructionError = error; return }
+        guard first.nodeCount <= SyntaxLimits.maximumNodes - retainedNodeCount else {
+            constructionError = .limitExceeded(.nodes); return
+        }
+        retainedNodeCount += first.nodeCount
+        self.firstValues = first
+    }
+
     /// Appends an explicit operator and term, with graph-wide retention limits.
     public func appending(_ operation: CompoundOperator, _ select: Select) -> Self {
         guard constructionError == nil else { return self }
         var copy = self
-        guard copy.terms.count < SyntaxLimits.maximumClauseItems - 1 else {
+        guard copy.contributions.count < SyntaxLimits.maximumClauseItems - 1 else {
             copy.constructionError = .limitExceeded(.clauseItems); return copy
         }
         if let error = select.diagnostic { copy.constructionError = error; return copy }
@@ -57,7 +84,23 @@ public struct CompoundSelect: Sendable {
             copy.constructionError = .limitExceeded(.nodes); return copy
         }
         copy.retainedNodeCount += select.nodeCount
-        copy.terms.append(CompoundTerm(operation: operation, select: select))
+        copy.contributions.append(.select(CompoundTerm(operation: operation, select: select)))
+        return copy
+    }
+
+    /// Appends an explicit operator and VALUES term with graph-wide retention limits.
+    public func appending(_ operation: CompoundOperator, _ values: ValuesQuery) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.contributions.count < SyntaxLimits.maximumClauseItems - 1 else {
+            copy.constructionError = .limitExceeded(.clauseItems); return copy
+        }
+        if let error = values.diagnostic { copy.constructionError = error; return copy }
+        guard values.nodeCount <= SyntaxLimits.maximumNodes - copy.retainedNodeCount else {
+            copy.constructionError = .limitExceeded(.nodes); return copy
+        }
+        copy.retainedNodeCount += values.nodeCount
+        copy.contributions.append(.values(operation, values))
         return copy
     }
 

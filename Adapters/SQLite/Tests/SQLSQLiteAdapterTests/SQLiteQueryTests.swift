@@ -39,6 +39,12 @@ func f2bCompoundSelectExecutesThroughAdapter() async throws {
         let limitedQuery = SQLiteQuery(try limited.emit(profile: .f2b))
         let limitedRows = try await db.read { tx throws(SQLiteError) in try limitedQuery.query(in: tx) }
         #expect(limitedRows.map(\.values) == [[.integer(2)]])
+        let valuesFirst = CompoundSelect(ValuesQuery([[.bind(.integer(1))], [.bind(.integer(2))]]))
+            .appending(.unionAll, Select { Bind(.integer(3)) })
+            .orderBy([OrderingTerm(.ordinal(1), direction: .descending)]).limit(.bind(.integer(2)))
+        let valuesQuery = SQLiteQuery(try valuesFirst.emit(profile: .f2b))
+        let valuesRows = try await db.read { tx throws(SQLiteError) in try valuesQuery.query(in: tx) }
+        #expect(valuesRows.map(\.values) == [[.integer(3)], [.integer(2)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

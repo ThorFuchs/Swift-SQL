@@ -177,12 +177,14 @@ precondition(result.bindings == [.integer(1)])
 
 ## Compound SELECT
 
-``CompoundSelect`` constructs a top-level sequence with explicit UNION,
-UNION ALL, INTERSECT or EXCEPT. Terms share the whole-statement budgets and
+``CompoundSelect`` constructs a top-level sequence of Select and ValuesQuery
+terms with explicit UNION, UNION ALL, INTERSECT or EXCEPT. Terms share the whole-statement budgets and
 binding order. This form rejects ORDER BY and LIMIT in individual terms;
 use its explicit compound-wide `orderBy` and `limit` modifiers. SQLite
 checks whether compound ordering expressions match result columns. Nested
-compound queries are not yet admitted.
+compound queries are not yet admitted. SQLite does not allow compound ORDER BY
+or LIMIT when the rightmost term is VALUES. ``CompoundSelect/contributions``
+exposes all subsequent terms; ``CompoundSelect/terms`` exposes only Select terms.
 
 ```swift
 import SQL
@@ -202,6 +204,15 @@ let result = try CompoundSelect(Select { Bind(.integer(1)) })
     .limit(.bind(.integer(1))).emit(profile: .f2b)
 precondition(result.sql == "SELECT ?1 UNION ALL SELECT ?2 ORDER BY 1 DESC LIMIT ?3")
 precondition(result.bindings == [.integer(1), .integer(2), .integer(1)])
+```
+
+```swift
+import SQL
+
+let result = try CompoundSelect(ValuesQuery([[.bind(.integer(1))]]))
+    .appending(.unionAll, Select { Bind(.integer(2)) }).emit(profile: .f2b)
+precondition(result.sql == "VALUES (?1) UNION ALL SELECT ?2")
+precondition(result.bindings == [.integer(1), .integer(2)])
 ```
 
 ## Projection and order
