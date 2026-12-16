@@ -2,6 +2,39 @@ import SQL
 import Testing
 
 @Test
+func f2bRecursiveWithSharesGraphBudgetsAndBindings() throws {
+    let n = Expression.column(QualifiedName("n"))
+    let seed = Select { Bind(.integer(1)) }
+    let step = Select { n.adding(Literal(.integer(1))) }.from(TableReference(QualifiedName("cnt")))
+        .where(n.lessThan(Bind(.integer(5))))
+    let body = CompoundSelect(seed).appending(.unionAll, step)
+    let cte = CommonTableExpression(Identifier("cnt"), columns: [Identifier("n")], body: .compound(body))
+    let resultQuery = Select { n }.from(TableReference(QualifiedName("cnt"))).orderBy([OrderingTerm(.expression(n))])
+    let query = WithSelect([cte], recursive: true, body: resultQuery)
+    #expect(throws: SQLError.unsupportedFeature(.withSelect)) { try query.emit(profile: .f2a) }
+    let output = try query.emit(profile: .f2b, limits: SQLLimits(nodes: 21, depth: 3))
+    #expect(output.sql == "WITH RECURSIVE \"cnt\" (\"n\") AS (SELECT ?1 UNION ALL SELECT (\"n\" + 1) FROM \"cnt\" WHERE (\"n\" < ?2)) SELECT \"n\" FROM \"cnt\" ORDER BY \"n\"")
+    #expect(output.bindings == [.integer(1), .integer(5)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2b, limits: SQLLimits(nodes: 20)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2b, limits: SQLLimits(depth: 2)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2b, limits: SQLLimits(bindings: 1)) }
+    #expect(throws: SQLError.emptyCTEList) { try WithSelect([], body: resultQuery).emit(profile: .f2b) }
+    let bad = CommonTableExpression(Identifier("x"), columns: [], body: .select(seed))
+    #expect(throws: SQLError.emptyCTEColumns) { try WithSelect([bad], body: resultQuery).emit(profile: .f2b) }
+    let invalidBody = seed.where(.literal(.integer(1))).where(.literal(.integer(1)))
+    let invalidCTE = CommonTableExpression(Identifier("secret"), body: .select(invalidBody))
+    #expect(invalidCTE.body == nil)
+    #expect(throws: SQLError.duplicateClause(.where)) { try WithSelect([invalidCTE], body: resultQuery).emit(profile: .f2b) }
+    let tooManyColumns = CommonTableExpression(Identifier("x"), columns: Array(repeating: Identifier("n"), count: 4_097), body: .select(seed))
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try WithSelect([tooManyColumns], body: resultQuery).emit(profile: .f2b) }
+    let many = Array(repeating: cte, count: 4_097)
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try WithSelect(many, body: resultQuery).emit(profile: .f2b) }
+    let heavy = Select(Array(repeating: .expression(.literal(.integer(1)), alias: nil), count: 4_096))
+    let heavyCTE = CommonTableExpression(Identifier("x"), body: .select(heavy))
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try WithSelect(Array(repeating: heavyCTE, count: 20), body: resultQuery).emit(profile: .f2b) }
+}
+
+@Test
 func f2bValuesCompoundTermsPreserveOrderAndPlacementRules() throws {
     let values = ValuesQuery([[.bind(.integer(1))], [.bind(.integer(2))]])
     let select = Select { Bind(.integer(3)) }

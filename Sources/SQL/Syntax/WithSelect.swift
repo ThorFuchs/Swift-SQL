@@ -1,0 +1,132 @@
+/// An explicit SQLite common-table-expression materialization hint.
+public enum CTEMaterialization: String, Sendable {
+    /// Request MATERIALIZED.
+    case materialized = "MATERIALIZED"
+    /// Request NOT MATERIALIZED.
+    case notMaterialized = "NOT MATERIALIZED"
+}
+
+/// A structured query body admitted within a common table expression.
+public enum CTEBody: Sendable {
+    /// A structured SELECT.
+    case select(Select)
+    /// A structured compound SELECT or VALUES query.
+    case compound(CompoundSelect)
+    /// Structured VALUES rows.
+    case values(ValuesQuery)
+
+    var diagnostic: SQLError? {
+        switch self {
+        case .select(let query): query.diagnostic
+        case .compound(let query): query.diagnostic
+        case .values(let query): query.diagnostic
+        }
+    }
+    var nodeCount: Int {
+        switch self {
+        case .select(let query): query.nodeCount
+        case .compound(let query): query.nodeCount
+        case .values(let query): query.nodeCount
+        }
+    }
+    var embeddedDepth: Int {
+        switch self {
+        case .select(let query): query.embeddedDepth
+        case .compound(let query): query.embeddedDepth
+        case .values(let query): query.embeddedDepth
+        }
+    }
+}
+
+/// One bounded named common table expression and its structured body.
+public struct CommonTableExpression: Sendable {
+    /// The CTE name; an invalid value retains an empty name.
+    public let name: Identifier
+    /// Optional explicit column names; an explicit empty list diagnoses.
+    public let columns: [Identifier]?
+    /// Optional materialization hint.
+    public let materialization: CTEMaterialization?
+    /// The structured body, or nil after a construction failure.
+    public let body: CTEBody?
+    /// The first construction diagnostic, if any.
+    public let diagnostic: SQLError?
+    let nodeCount: Int
+    let embeddedDepth: Int
+
+    private init(error: SQLError) {
+        self.name = Identifier(""); self.columns = nil; self.materialization = nil
+        self.body = nil; self.diagnostic = error; self.nodeCount = 1; self.embeddedDepth = 1
+    }
+
+    private init(name: Identifier, columns: [Identifier]?, materialization: CTEMaterialization?, body: CTEBody) {
+        self.name = name; self.columns = columns; self.materialization = materialization
+        self.body = body; self.diagnostic = nil; self.nodeCount = body.nodeCount + 1
+        self.embeddedDepth = body.embeddedDepth
+    }
+
+    /// Creates a CTE while checking column and complete body limits before retention.
+    public init(_ name: Identifier, columns: [Identifier]? = nil,
+                materialization: CTEMaterialization? = nil, body: CTEBody) {
+        if let columns {
+            guard !columns.isEmpty else { self.init(error: .emptyCTEColumns); return }
+            guard columns.count <= SyntaxLimits.maximumClauseItems else {
+                self.init(error: .limitExceeded(.clauseItems)); return
+            }
+        }
+        if let error = body.diagnostic { self.init(error: error); return }
+        guard body.embeddedDepth <= SyntaxLimits.maximumDepth else {
+            self.init(error: .limitExceeded(.depth)); return
+        }
+        guard body.nodeCount < SyntaxLimits.maximumNodes else {
+            self.init(error: .limitExceeded(.nodes)); return
+        }
+        self.init(name: name, columns: columns, materialization: materialization, body: body)
+    }
+}
+
+/// A bounded top-level WITH or WITH RECURSIVE prefix and SELECT body.
+public struct WithSelect: Sendable {
+    /// The retained ordered CTEs, or an empty list after failure.
+    public let ctes: [CommonTableExpression]
+    /// Whether RECURSIVE is explicitly emitted.
+    public let recursive: Bool
+    /// The main SELECT, or nil after construction failure.
+    public let body: Select?
+    /// The first construction diagnostic, if any.
+    public let diagnostic: SQLError?
+
+    private init(error: SQLError, recursive: Bool) {
+        self.ctes = []; self.recursive = recursive; self.body = nil; self.diagnostic = error
+    }
+
+    private init(ctes: [CommonTableExpression], recursive: Bool, body: Select) {
+        self.ctes = ctes; self.recursive = recursive; self.body = body; self.diagnostic = nil
+    }
+
+    /// Creates a WITH prefix, checking all CTEs and the main SELECT before retention.
+    public init(_ ctes: [CommonTableExpression], recursive: Bool = false, body: Select) {
+        guard !ctes.isEmpty else { self.init(error: .emptyCTEList, recursive: recursive); return }
+        guard ctes.count <= SyntaxLimits.maximumClauseItems else {
+            self.init(error: .limitExceeded(.clauseItems), recursive: recursive); return
+        }
+        var nodes = 1
+        for cte in ctes {
+            if let error = cte.diagnostic { self.init(error: error, recursive: recursive); return }
+            guard cte.nodeCount <= SyntaxLimits.maximumNodes - nodes else {
+                self.init(error: .limitExceeded(.nodes), recursive: recursive); return
+            }
+            nodes += cte.nodeCount
+        }
+        if let error = body.diagnostic { self.init(error: error, recursive: recursive); return }
+        guard body.nodeCount <= SyntaxLimits.maximumNodes - nodes else {
+            self.init(error: .limitExceeded(.nodes), recursive: recursive); return
+        }
+        self.init(ctes: ctes, recursive: recursive, body: body)
+    }
+
+    /// Emits the WITH-prefixed SELECT and separate ordered bindings.
+    public func emit(profile: SQLiteProfile = .baseline, limits: SQLLimits = .default) throws(SQLError) -> RenderedSQL {
+        var emitter = SQLiteEmitter(profile: profile, limits: limits)
+        return try emitter.emit(self)
+    }
+}

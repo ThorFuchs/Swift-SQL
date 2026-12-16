@@ -34,6 +34,14 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2b-recursive-cte": (
+            "WITH RECURSIVE cnt(n) AS (SELECT ? UNION ALL SELECT n+1 FROM cnt WHERE n<?) SELECT n FROM cnt ORDER BY n",
+            [1, 5], [(1,), (2,), (3,), (4,), (5,)],
+        ),
+        "f2b-cte-materialization": (
+            "WITH numbers(n) AS MATERIALIZED (VALUES (?),(?)), filtered AS NOT MATERIALIZED "
+            "(SELECT n FROM numbers WHERE n>?) SELECT n FROM filtered ORDER BY n", [1, 2, 1], [(2,)],
+        ),
         "f2b-compound-values-first": ("VALUES(?),(?) UNION ALL SELECT ? ORDER BY 1 DESC LIMIT ?", [1, 2, 3, 2], [(3,), (2,)]),
         "f2b-compound-values-last": ("SELECT ? UNION ALL VALUES(?),(?)", [1, 2, 3], [(1,), (2,), (3,)]),
         "f2b-values-join": (
@@ -475,6 +483,18 @@ def main():
         else:
             raise RuntimeError("unknown quoted identifier was accepted; oracle is invalid")
         setup(connection)
+        # Verify the native instruction budget can interrupt a runaway CTE.
+        connection.set_progress_handler(lambda: 1, 1000)
+        try:
+            connection.execute("WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM c) SELECT sum(n) FROM c").fetchall()
+        except sqlite3.OperationalError as error:
+            if "interrupted" not in str(error).lower():
+                raise RuntimeError("unexpected recursive CTE budget control") from error
+        else:
+            raise RuntimeError("recursive CTE budget control did not interrupt")
+        finally:
+            connection.set_progress_handler(None, 0)
+        report["recursiveCTEBudgetControl"] = "PASS: SQLite progress handler interrupted an unbounded recursive control"
         # Test-only provider, registered on this disposable connection. Its
         # presence does not establish any production provider availability.
         try:
@@ -555,8 +575,21 @@ def main():
                                   sqlUTF8Bytes=len(sql.encode("utf-8")))
                     report["fixtures"].append(result)
                     continue
-                oracle = connection.execute(reference_sql, reference_bindings).fetchall()
-                actual = connection.execute(sql, bindings).fetchall()
+                if fixture["id"] == "f2b-recursive-cte":
+                    callbacks = [0]
+                    def bounded_progress():
+                        callbacks[0] += 1
+                        return int(callbacks[0] > 100)
+                    connection.set_progress_handler(bounded_progress, 1000)
+                    try:
+                        oracle = connection.execute(reference_sql, reference_bindings).fetchall()
+                        actual = connection.execute(sql, bindings).fetchall()
+                    finally:
+                        connection.set_progress_handler(None, 0)
+                    result["nativeVMBudget"] = "100 callbacks at 1000 VM instructions each across both queries"
+                else:
+                    oracle = connection.execute(reference_sql, reference_bindings).fetchall()
+                    actual = connection.execute(sql, bindings).fetchall()
                 if exact(oracle) != exact(expected):
                     raise AssertionError("independent reference SQL disagrees with explicit expected rows")
                 if exact(actual) != exact(expected):

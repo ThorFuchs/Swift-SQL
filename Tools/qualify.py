@@ -49,7 +49,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A expressions and F2B index, join, subquery, derived-source, top-level compound and VALUES forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A expressions and F2B index, join, subquery, derived-source, top-level compound, VALUES and WITH SELECT forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -143,11 +143,19 @@ def main():
                 or values["joinRule"] != "F2B-Q12"
                 or values["nativeCases"] != ["f2b-values", "f2b-values-null", "f2b-values-from", "f2b-values-join"]):
             raise RuntimeError("F2B VALUES ledger differs from its admitted scope")
+        with_select = f2b["withSelect"]
+        if (with_select["feature"] != "withSelect" or with_select["rule"] != "F2B-Q14"
+                or with_select["forms"] != ["WITH", "WITH RECURSIVE", "MATERIALIZED", "NOT MATERIALIZED"]
+                or with_select["bodyShapes"] != ["SELECT", "compound", "VALUES"]
+                or with_select["mainShape"] != "SELECT"
+                or with_select["nativeCases"] != ["f2b-recursive-cte", "f2b-cte-materialization"]):
+            raise RuntimeError("F2B WITH ledger differs from its admitted scope")
         report["f2bFeatures"] = {"tableIndexForms": f2b["tableIndex"]["forms"], "extendedJoinForms": expected_joins,
                                  "expressionSubqueries": subqueries["forms"],
                                  "derivedSources": derived["forms"],
                                  "compoundOperators": expected_compounds,
                                  "valuesShape": values["shape"],
+                                 "withForms": with_select["forms"],
                                  "scope": f2b["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
@@ -282,7 +290,7 @@ def main():
         oracle_result = run("sqlite-oracle", oracle_command, env=oracle_environment, expect=None)
         oracle = json.loads(oracle_result.stdout)
         report["nativeOracle"] = {key: oracle[key] for key in (
-            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "fts5CompileOption", "fts5Capability", "fixtureSHA256"
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "fixtureSHA256"
         ) if key in oracle}
         if oracle_result.returncode != 0 or oracle.get("status") != "PASS":
             if oracle.get("status") == "HOLD":

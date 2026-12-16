@@ -215,6 +215,24 @@ precondition(result.sql == "VALUES (?1) UNION ALL SELECT ?2")
 precondition(result.bindings == [.integer(1), .integer(2)])
 ```
 
+## Common table expressions
+
+``WithSelect`` prefixes a SELECT with ordered structured CTEs. Each CTE can
+contain a Select, CompoundSelect or ValuesQuery, optional column names and an
+explicit materialization hint. SQLite determines name resolution, recursive
+legality and termination; library syntax limits do not impose execution budgets.
+
+```swift
+import SQL
+
+let cte = CommonTableExpression(Identifier("numbers"), columns: [Identifier("n")],
+    materialization: .materialized, body: .values(ValuesQuery([[.bind(.integer(1))]])))
+let result = try WithSelect([cte], body: Select { AllColumns() }
+    .from(TableReference(QualifiedName("numbers")))).emit(profile: .f2b)
+precondition(result.sql == "WITH \"numbers\" (\"n\") AS MATERIALIZED (VALUES (?1)) SELECT * FROM \"numbers\"")
+precondition(result.bindings == [.integer(1)])
+```
+
 ## Projection and order
 
 Use ``AllColumns`` only for projection. `distinct()` adds SELECT DISTINCT.

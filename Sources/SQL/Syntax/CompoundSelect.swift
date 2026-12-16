@@ -48,6 +48,26 @@ public struct CompoundSelect: Sendable {
     public private(set) var rowLimit: RowLimit?
     private var constructionError: SQLError?
     private var retainedNodeCount = 1
+    var nodeCount: Int { retainedNodeCount }
+    var embeddedDepth: Int {
+        var depth = first?.embeddedDepth ?? firstValues?.embeddedDepth ?? 1
+        for contribution in contributions {
+            switch contribution {
+            case .select(let term): depth = max(depth, term.select.embeddedDepth)
+            case .values(_, let values): depth = max(depth, values.embeddedDepth)
+            }
+        }
+        if let ordering {
+            for term in ordering {
+                if case .expression(let expression) = term.target { depth = max(depth, expression.depth + 1) }
+            }
+        }
+        if let rowLimit {
+            depth = max(depth, rowLimit.count.depth + 1)
+            if let offset = rowLimit.offset { depth = max(depth, offset.depth + 1) }
+        }
+        return depth
+    }
 
     /// The first construction diagnostic, if any.
     public var diagnostic: SQLError? { constructionError }

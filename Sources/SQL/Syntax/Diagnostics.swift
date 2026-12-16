@@ -66,6 +66,10 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case emptyValues
     /// VALUES rows must have the same number of columns.
     case mismatchedValuesWidth
+    /// WITH requires at least one common table expression.
+    case emptyCTEList
+    /// An explicit CTE column list cannot be empty.
+    case emptyCTEColumns
     /// A join constraint is incompatible with its kind or has empty USING.
     case invalidJoinConstraint
     /// A CASE expression requires at least one WHEN/THEN pair.
@@ -106,6 +110,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .invalidCompoundSelect: "Invalid compound SELECT structure for the admitted profile"
         case .emptyValues: "VALUES requires nonempty rows"
         case .mismatchedValuesWidth: "VALUES rows must have equal width"
+        case .emptyCTEList: "WITH requires at least one common table expression"
+        case .emptyCTEColumns: "A CTE column list cannot be empty"
         case .invalidJoinConstraint: "JOIN constraint does not match the admitted grammar"
         case .emptyCase: "CASE requires at least one WHEN/THEN pair"
         case .invalidRowArity: "A row value requires at least two elements"

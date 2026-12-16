@@ -32,6 +32,11 @@ struct SQLiteEmitter {
 
     mutating func emit(_ compound: CompoundSelect) throws(SQLError) -> RenderedSQL {
         try validateLimits()
+        try compoundQuery(compound, expressionDepth: 1)
+        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    private mutating func compoundQuery(_ compound: CompoundSelect, expressionDepth: Int) throws(SQLError) {
         if let error = compound.diagnostic { throw error }
         guard profile.admits(.compoundSelect) else { throw .unsupportedFeature(.compoundSelect) }
         guard !compound.contributions.isEmpty else { throw .invalidCompoundSelect }
@@ -46,20 +51,20 @@ struct SQLiteEmitter {
                 if case .wildcard = item { return true }
                 return false
             }
-            try select(first, expressionDepth: 1)
+            try select(first, expressionDepth: expressionDepth)
         } else if let values = compound.firstValues {
             firstWidth = values.columnCount; hasWildcard = false
-            try valuesQuery(values, expressionDepth: 1)
+            try valuesQuery(values, expressionDepth: expressionDepth)
         } else { throw .invalidCompoundSelect }
         for contribution in compound.contributions {
             switch contribution {
             case .select(let term):
                 guard term.select.ordering == nil && term.select.rowLimit == nil else { throw .invalidCompoundSelect }
                 try write(" "); try write(term.operation.rawValue); try write(" ")
-                try select(term.select, expressionDepth: 1)
+                try select(term.select, expressionDepth: expressionDepth)
             case .values(let operation, let values):
                 try write(" "); try write(operation.rawValue); try write(" ")
-                try valuesQuery(values, expressionDepth: 1)
+                try valuesQuery(values, expressionDepth: expressionDepth)
             }
         }
         if case .values = compound.contributions.last,
@@ -74,7 +79,7 @@ struct SQLiteEmitter {
                 if index != 0 { try write(", ") }
                 try visit()
                 switch term.target {
-                case .expression(let value): try expression(value)
+                case .expression(let value): try expression(value, depth: expressionDepth)
                 case .ordinal(let ordinal):
                     guard ordinal > 0, hasWildcard || ordinal <= firstWidth else {
                         throw .invalidOrderOrdinal
@@ -89,15 +94,48 @@ struct SQLiteEmitter {
             }
         }
         if let limit = compound.rowLimit {
-            try write(" LIMIT "); try expression(limit.count)
-            if let offset = limit.offset { try write(" OFFSET "); try expression(offset) }
+            try write(" LIMIT "); try expression(limit.count, depth: expressionDepth)
+            if let offset = limit.offset { try write(" OFFSET "); try expression(offset, depth: expressionDepth) }
         }
-        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
     mutating func emit(_ values: ValuesQuery) throws(SQLError) -> RenderedSQL {
         try validateLimits()
         try valuesQuery(values, expressionDepth: 1)
+        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    mutating func emit(_ statement: WithSelect) throws(SQLError) -> RenderedSQL {
+        try validateLimits()
+        if let error = statement.diagnostic { throw error }
+        guard profile.admits(.withSelect) else { throw .unsupportedFeature(.withSelect) }
+        guard let body = statement.body else { throw .emptyCTEList }
+        try visit(); try listSize(statement.ctes.count)
+        try write(statement.recursive ? "WITH RECURSIVE " : "WITH ")
+        for (index, cte) in statement.ctes.enumerated() {
+            if index != 0 { try write(", ") }
+            try visit(); try identifier(cte.name)
+            if let columns = cte.columns {
+                try listSize(columns.count); try write(" (")
+                for (columnIndex, column) in columns.enumerated() {
+                    if columnIndex != 0 { try write(", ") }
+                    try identifier(column)
+                }
+                try write(")")
+            }
+            try write(" AS ")
+            if let materialization = cte.materialization { try write(materialization.rawValue); try write(" ") }
+            guard limits.depth >= 2 else { throw .limitExceeded(.depth) }
+            guard let query = cte.body else { throw .emptyCTEList }
+            try write("(")
+            switch query {
+            case .select(let selectBody): try select(selectBody, expressionDepth: 2)
+            case .compound(let compoundBody): try compoundQuery(compoundBody, expressionDepth: 2)
+            case .values(let valuesBody): try valuesQuery(valuesBody, expressionDepth: 2)
+            }
+            try write(")")
+        }
+        try write(" "); try select(body, expressionDepth: 1)
         return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 

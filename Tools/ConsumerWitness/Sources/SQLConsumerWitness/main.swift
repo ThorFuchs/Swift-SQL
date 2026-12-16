@@ -231,6 +231,12 @@ let valuesCompound = try CompoundSelect(ValuesQuery([[.bind(.integer(1))]]))
     .appending(.unionAll, Select { Bind(.integer(2)) }).emit(profile: .f2b)
 precondition(valuesCompound.sql == "VALUES (?1) UNION ALL SELECT ?2")
 precondition(valuesCompound.bindings == [.integer(1), .integer(2)])
+let witnessCTE = CommonTableExpression(Identifier("one"), columns: [Identifier("n")],
+    body: .values(ValuesQuery([[.bind(.integer(1))]])))
+let witnessWith = try WithSelect([witnessCTE], body: Select { AllColumns() }
+    .from(TableReference(QualifiedName("one")))).emit(profile: .f2b)
+precondition(witnessWith.sql == "WITH \"one\" (\"n\") AS (VALUES (?1)) SELECT * FROM \"one\"")
+precondition(witnessWith.bindings == [.integer(1)])
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

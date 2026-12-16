@@ -53,6 +53,12 @@ private struct Fixture: Encodable {
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
+    init(_ id: String, _ query: WithSelect, profile: SQLiteProfile = .f2b) throws {
+        self.id = id
+        let output = try query.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
 }
 
 private struct Document: Encodable {
@@ -118,6 +124,21 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2b-recursive-cte", WithSelect([
+            CommonTableExpression(Identifier("cnt"), columns: [Identifier("n")], body: .compound(
+                CompoundSelect(Select([item(.bind(.integer(1)))])).appending(.unionAll,
+                    Select([item(.binary(column("n"), .add, integer(1)))]).from(table("cnt"))
+                        .where(.binary(column("n"), .lessThan, .bind(.integer(5))))))),
+        ], recursive: true, body: Select([item(column("n"))]).from(table("cnt"))
+            .orderBy([OrderingTerm(.expression(column("n")))]))),
+        Fixture("f2b-cte-materialization", WithSelect([
+            CommonTableExpression(Identifier("numbers"), columns: [Identifier("n")], materialization: .materialized,
+                                  body: .values(ValuesQuery([[.bind(.integer(1))], [.bind(.integer(2))]]))),
+            CommonTableExpression(Identifier("filtered"), materialization: .notMaterialized,
+                                  body: .select(Select([item(column("n"))]).from(table("numbers"))
+                                    .where(.binary(column("n"), .greaterThan, .bind(.integer(1)))))),
+        ], body: Select([item(column("n"))]).from(table("filtered"))
+            .orderBy([OrderingTerm(.expression(column("n")))]))),
         Fixture("f2b-compound-values-first", CompoundSelect(ValuesQuery([[.bind(.integer(1))], [.bind(.integer(2))]]))
             .appending(.unionAll, Select([item(.bind(.integer(3)))]))
             .orderBy([OrderingTerm(.ordinal(1), direction: .descending)]).limit(.bind(.integer(2)))),

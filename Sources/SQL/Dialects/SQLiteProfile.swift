@@ -66,6 +66,8 @@ public enum SQLiteFeature: String, Sendable {
     case compoundSelect
     /// VALUES queries with structured rows.
     case valuesQuery
+    /// Top-level structured WITH and WITH RECURSIVE SELECTs.
+    case withSelect
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -119,6 +121,7 @@ public struct SQLiteProfile: Sendable {
         case .derivedSources: f2bEnabled
         case .compoundSelect: f2bEnabled
         case .valuesQuery: f2bEnabled
+        case .withSelect: f2bEnabled
         }
     }
 }

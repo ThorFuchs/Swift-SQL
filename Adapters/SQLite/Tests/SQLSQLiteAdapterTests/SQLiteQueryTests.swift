@@ -4,6 +4,24 @@ import SQLSQLiteAdapter
 import Testing
 
 @Test
+func f2bRecursiveCTEExecutesThroughAdapter() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        let n = Expression.column(QualifiedName("n"))
+        let seed = Select { Bind(.integer(1)) }
+        let step = Select { n.adding(Literal(.integer(1))) }.from(TableReference(QualifiedName("cnt")))
+            .where(n.lessThan(Bind(.integer(3))))
+        let cte = CommonTableExpression(Identifier("cnt"), columns: [Identifier("n")],
+            body: .compound(CompoundSelect(seed).appending(.unionAll, step)))
+        let main = Select { n }.from(TableReference(QualifiedName("cnt"))).orderBy([OrderingTerm(.expression(n))])
+        let query = SQLiteQuery(try WithSelect([cte], recursive: true, body: main).emit(profile: .f2b))
+        let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+        #expect(rows.map(\.values) == [[.integer(1)], [.integer(2)], [.integer(3)]])
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
 func f2bValuesExecuteThroughAdapter() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {

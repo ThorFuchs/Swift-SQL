@@ -1253,17 +1253,24 @@
       "form": "WITH CTE (column list) AS (…)",
       "originalStage": "F2",
       "workPackage": "F2B",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "Top-level WITH SELECT admits ordered CTEs with Select/compound/VALUES bodies and explicit materialization hints; native SQLite resolves names.",
+      "admittedSubforms": [
+        "Top-level WITH before SELECT, optional nonempty column names, MATERIALIZED and NOT MATERIALIZED hints"
+      ],
       "remainingSubforms": [
-        "WITH common-table expressions with optional column lists and scoped names"
+        "Nested WITH and WITH before compound/VALUES main body or DML; additional name/scope/materialization cases"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Select.swift",
         "Sources/SQL/Syntax/Expression.swift",
-        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q14",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bRecursiveWithSharesGraphBudgetsAndBindings",
+        "Tools/sqlite_oracle.py:f2b-recursive-cte,f2b-cte-materialization",
+        "https://www.sqlite.org/lang_with.html (accessed 2026-12-16; SHA256 d3d4c329bb80bc53adb30334af712a4b5583e4c548ab401b2887bb43728792f7)"
       ]
     },
     {
@@ -1271,17 +1278,24 @@
       "form": "WITH RECURSIVE",
       "originalStage": "F2",
       "workPackage": "F2B",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "Explicit top-level WITH RECURSIVE SELECT is admitted; bounded native recursion is tested, while SQLite validates recursion semantics.",
+      "admittedSubforms": [
+        "WITH RECURSIVE SELECT with a structured recursive compound CTE and explicit columns"
+      ],
       "remainingSubforms": [
-        "WITH RECURSIVE including recursive compound constraints and bounded test execution"
+        "Other recursive shapes, native limits, CTE scope cases and nested/DML contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Select.swift",
         "Sources/SQL/Syntax/Expression.swift",
-        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q14",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bRecursiveWithSharesGraphBudgetsAndBindings",
+        "Tools/sqlite_oracle.py:f2b-recursive-cte,f2b-cte-materialization",
+        "https://www.sqlite.org/lang_with.html (accessed 2026-12-16; SHA256 d3d4c329bb80bc53adb30334af712a4b5583e4c548ab401b2887bb43728792f7)"
       ]
     },
     {
