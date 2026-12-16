@@ -122,6 +122,8 @@ def main():
             raise RuntimeError("F2A distinct-comparison ledger differs from its declared vocabulary")
         if features["likeFeature"] != "likeExpression" or features["likeForms"] != ["LIKE", "NOT LIKE", "ESCAPE"]:
             raise RuntimeError("F2A LIKE feature ledger differs from its declared vocabulary")
+        if features["globFeature"] != "globExpression" or features["globForms"] != ["GLOB", "NOT GLOB"]:
+            raise RuntimeError("F2A GLOB feature ledger differs from its declared vocabulary")
         report["f2aFeatures"] = {"registeredOperators": len(operators) + len(comparison), "scope": features["scope"]}
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])

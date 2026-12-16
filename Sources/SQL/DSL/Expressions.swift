@@ -181,6 +181,16 @@ extension SQLExpressible {
         .like(sqlExpression, pattern: pattern.sqlExpression, escape: escape.sqlExpression, negated: true)
     }
 
+    /// Forms SQL GLOB with an explicit pattern; F2A profile admission is required.
+    public func glob(_ pattern: some SQLExpressible) -> Expression {
+        .glob(sqlExpression, pattern: pattern.sqlExpression)
+    }
+
+    /// Forms SQL NOT GLOB with an explicit pattern; F2A profile admission is required.
+    public func notGlob(_ pattern: some SQLExpressible) -> Expression {
+        .glob(sqlExpression, pattern: pattern.sqlExpression, negated: true)
+    }
+
     /// Applies a named SQL collation. Its existence and behavior are native questions.
     public func collated(_ collation: String) -> Expression {
         .collate(sqlExpression, Identifier(collation))

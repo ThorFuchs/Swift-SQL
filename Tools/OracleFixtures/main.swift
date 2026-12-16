@@ -106,6 +106,12 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-glob", Select([
+            item(.glob(.bind(.text("abc")), pattern: .bind(.text("a*")))),
+            item(.glob(.literal(.text("ABC")), pattern: .literal(.text("a*")))),
+            item(.glob(.literal(.text("abc")), pattern: .literal(.text("a?c")), negated: true)),
+            item(.glob(null, pattern: .literal(.text("*")))),
+        ]), profile: .f2a),
         Fixture("f2a-like-invalid-escape", Select([
             item(.like(.bind(.text("abc")), pattern: .bind(.text("a%")), escape: .bind(.text("!!")))),
         ]), profile: .f2a),

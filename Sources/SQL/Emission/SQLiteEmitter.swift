@@ -155,6 +155,11 @@ struct SQLiteEmitter {
             try expression(pattern, depth: depth + 1)
             if let escape { try write(" ESCAPE "); try expression(escape, depth: depth + 1) }
             try write(")")
+        case .glob(let child, let pattern, let negated):
+            guard profile.admits(.globExpression) else { throw .unsupportedFeature(.globExpression) }
+            try write("("); try expression(child, depth: depth + 1)
+            try write(negated ? " NOT GLOB " : " GLOB ")
+            try expression(pattern, depth: depth + 1); try write(")")
         case .collate(let child, let collation):
             try write("("); try expression(child, depth: depth + 1)
             try write(" COLLATE "); try identifier(collation); try write(")")

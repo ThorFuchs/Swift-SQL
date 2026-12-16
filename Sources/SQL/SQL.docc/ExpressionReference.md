@@ -70,6 +70,18 @@ precondition(result.sql == "SELECT (?1 LIKE ?2 ESCAPE ?3)")
 precondition(result.bindings == [.text("a_b"), .text("a!_b"), .text("!")])
 ```
 
+`GLOB` uses SQLite's glob patterns and normally matches case sensitively. A
+bound pattern still contains glob syntax, and the connection may override the
+native implementation.
+
+```swift
+import SQL
+
+let result = try Select { Bind(.text("abc")).glob(Bind(.text("a*"))) }.emit(profile: .f2a)
+precondition(result.sql == "SELECT (?1 GLOB ?2)")
+precondition(result.bindings == [.text("abc"), .text("a*")])
+```
+
 ## Functions
 
 Construct a call through `Expression.call`. F1 admits this closed vocabulary:

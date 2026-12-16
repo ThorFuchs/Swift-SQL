@@ -53,6 +53,13 @@ do {
     _ = try Select { Bind(.text("a")).notLike(Bind(.text("b"))) }.emit()
     fatalError("Expected F1 LIKE rejection")
 } catch SQLError.unsupportedFeature(.likeExpression) {}
+let glob = try Select { Bind(.text("abc")).glob(Bind(.text("a*"))) }.emit(profile: .f2a)
+precondition(glob.sql == "SELECT (?1 GLOB ?2)")
+precondition(glob.bindings == [.text("abc"), .text("a*")])
+do {
+    _ = try Select { Bind(.text("a")).notGlob(Bind(.text("b"))) }.emit()
+    fatalError("Expected F1 GLOB rejection")
+} catch SQLError.unsupportedFeature(.globExpression) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {

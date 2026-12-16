@@ -30,6 +30,8 @@ public enum SQLiteFeature: String, Sendable {
     case distinctComparison
     /// LIKE and NOT LIKE, with optional ESCAPE, in the F2A profile.
     case likeExpression
+    /// GLOB and NOT GLOB in the F2A profile.
+    case globExpression
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -60,6 +62,7 @@ public struct SQLiteProfile: Sendable {
         case .binaryBitwise: f2aEnabled
         case .distinctComparison: f2aEnabled
         case .likeExpression: f2aEnabled
+        case .globExpression: f2aEnabled
         }
     }
 }

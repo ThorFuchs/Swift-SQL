@@ -33,6 +33,10 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2a-glob": (
+            "SELECT ? GLOB ?, 'ABC' GLOB 'a*', 'abc' NOT GLOB 'a?c', NULL GLOB '*'",
+            ["abc", "a*"], [(1, 0, 0, None)],
+        ),
         "f2a-like-invalid-escape": (
             "SELECT ? LIKE ? ESCAPE ?", ["abc", "a%", "!!"],
             {"error": "ESCAPE expression must be a single character"},

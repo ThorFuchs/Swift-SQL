@@ -2,6 +2,27 @@ import SQL
 import Testing
 
 @Test
+func f2aGlobPreservesPatternAndBindingOrder() throws {
+    let query = Select {
+        Bind(.text("abc")).glob(Bind(.text("a*")))
+        Bind(.null).notGlob(Bind(.text("A?")))
+    }
+    #expect(throws: SQLError.unsupportedFeature(.globExpression)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.globExpression)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let result = try query.emit(profile: .f2a)
+    #expect(result.sql == "SELECT (?1 GLOB ?2), (?3 NOT GLOB ?4)")
+    #expect(result.bindings == [.text("abc"), .text("a*"), .null, .text("A?")])
+    #expect(throws: SQLError.limitExceeded(.depth)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(depth: 1))
+    }
+    #expect(throws: SQLError.limitExceeded(.bindings)) {
+        try query.emit(profile: .f2a, limits: SQLLimits(bindings: 3))
+    }
+}
+
+@Test
 func f2aLikePreservesPatternEscapeAndBindingOrder() throws {
     let query = Select {
         Bind(.text("a_b")).like(Bind(.text("a!_b")), escape: Bind(.text("!")))
