@@ -193,6 +193,16 @@ struct SQLiteEmitter {
             try write(" "); try write(op.rawValue); try write(" ")
             try row(rhs, depth: depth + 1)
             try write(")")
+        case .rowMembership(let lhs, let values, let negated):
+            guard profile.admits(.rowMembership) else { throw .unsupportedFeature(.rowMembership) }
+            try listSize(values.count)
+            try write("("); try row(lhs, depth: depth + 1)
+            try write(negated ? " NOT IN (" : " IN (")
+            for (index, value) in values.enumerated() {
+                if index != 0 { try write(", ") }
+                try row(value, depth: depth + 1)
+            }
+            try write("))")
         case .collate(let child, let collation):
             try write("("); try expression(child, depth: depth + 1)
             try write(" COLLATE "); try identifier(collation); try write(")")

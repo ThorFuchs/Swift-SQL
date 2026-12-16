@@ -344,7 +344,8 @@
       "status": "PARTIAL",
       "note": "",
       "admittedSubforms": [
-        "IN and NOT IN explicit expression lists including empty lists"
+        "IN and NOT IN explicit expression lists including empty lists",
+        "F2A row IN and NOT IN explicit lists, including empty lists"
       ],
       "remainingSubforms": [
         "Native value coercion, collation, larger lists and role constraints need further coverage; subqueries are separately tracked in E17"
@@ -353,7 +354,13 @@
         "Specification/Swift-SQL-F1.html#F1-E01",
         "Sources/SQL/Syntax/Expression.swift",
         "Tools/sqlite_oracle.py:null-membership",
-        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E19",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-row-membership",
+        "Tests/SQLTests/EmitterTests.swift:f2aRowMembershipPreservesOrderAndEmptyLists",
+        "Tests/SQLTests/ConstructionTests.swift:rowMembershipValidatesWidthsAndTotalRetention",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
       ]
     },
     {
@@ -584,10 +591,11 @@
       "status": "PARTIAL",
       "note": "Explicit F2A admits structured, equally sized row comparisons; rows are not scalar projections. Other row contexts remain open.",
       "admittedSubforms": [
-        "Comparisons of two equally sized rows with at least two elements using =, <>, <, <=, >, >=, IS or IS NOT"
+        "Comparisons of two equally sized rows with at least two elements using =, <>, <, <=, >, >=, IS or IS NOT",
+        "Row IN and NOT IN explicit lists, including empty lists, with equal-width validation"
       ],
       "remainingSubforms": [
-        "Row IN/subquery and row assignment contexts are not admitted",
+        "Row subquery membership and row assignment contexts are not admitted",
         "Additional collation, affinity, NULL, version and operator cases need native qualification"
       ],
       "profileEvidence": [
@@ -602,6 +610,12 @@
         "Tests/SQLTests/EmitterTests.swift:f2aRowComparisonRequiresProfileAndPreservesOccurrenceOrder",
         "Tests/SQLTests/ConstructionTests.swift:rowConstructionAndComparisonBoundRetention",
         "Tests/CompileFail/RowValueInProjection.swift",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E19",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-row-membership",
+        "Tests/SQLTests/EmitterTests.swift:f2aRowMembershipPreservesOrderAndEmptyLists",
+        "Tests/SQLTests/ConstructionTests.swift:rowMembershipValidatesWidthsAndTotalRetention",
         "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
       ]
     },

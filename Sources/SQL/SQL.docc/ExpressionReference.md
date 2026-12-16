@@ -178,6 +178,19 @@ precondition(result.sql == "SELECT ((?1, ?2) < (?3, ?4))")
 precondition(result.bindings == [.integer(1), .integer(2), .integer(1), .integer(3)])
 ```
 
+Rows can also be checked against an explicit list of equally sized rows.
+Empty lists are retained with SQLite's native semantics.
+
+```swift
+import SQL
+
+let lhs = RowValue([.bind(.integer(1)), .bind(.integer(2))])
+let rhs = RowValue([.bind(.integer(1)), .bind(.integer(2))])
+let result = try Select { lhs.inRows([rhs]) }.emit(profile: .f2a)
+precondition(result.sql == "SELECT ((?1, ?2) IN ((?3, ?4)))")
+precondition(result.bindings == [.integer(1), .integer(2), .integer(1), .integer(2)])
+```
+
 ## Functions
 
 Construct a call through `Expression.call`. F1 admits this closed vocabulary:

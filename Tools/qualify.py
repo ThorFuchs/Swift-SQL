@@ -185,6 +185,8 @@ def main():
         if (len(row_operators) != len(row_expected) or row_expected != row_cases
                 or features["rowComparisonFeature"] != "rowComparisons"):
             raise RuntimeError("F2A row-comparison ledger differs from its declared vocabulary")
+        if features["rowMembershipFeature"] != "rowMembership" or features["rowMembershipForms"] != ["IN", "NOT IN", "empty-list"]:
+            raise RuntimeError("F2A row-membership ledger differs from its declared vocabulary")
         report["f2aFeatures"] = {
             "binaryOperatorSpellings": len(operators) + len(comparison) + len(json_operators) + len(regexp_operators) + len(match_operators),
             "rowComparisonSpellings": len(row_operators), "keywordSpellings": len(keywords),

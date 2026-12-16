@@ -2,6 +2,27 @@ import SQL
 import Testing
 
 @Test
+func f2aRowMembershipPreservesOrderAndEmptyLists() throws {
+    let lhs = RowValue([.bind(.integer(1)), .bind(.integer(2))])
+    let a = RowValue([.bind(.integer(1)), .bind(.integer(2))])
+    let b = RowValue([.bind(.integer(3)), .bind(.integer(4))])
+    let query = Select { lhs.inRows([a, b]) }
+    #expect(throws: SQLError.unsupportedFeature(.rowMembership)) { try query.emit() }
+    #expect(throws: SQLError.unsupportedFeature(.rowMembership)) {
+        try query.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1)))
+    }
+    let result = try query.emit(profile: .f2a, limits: SQLLimits(nodes: 12, depth: 3))
+    #expect(result.sql == "SELECT ((?1, ?2) IN ((?3, ?4), (?5, ?6)))")
+    #expect(result.bindings == [.integer(1), .integer(2), .integer(1), .integer(2), .integer(3), .integer(4)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2a, limits: SQLLimits(nodes: 11)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2a, limits: SQLLimits(depth: 2)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f2a, limits: SQLLimits(bindings: 5)) }
+    let empty = try Select { lhs.notInRows([]) }.emit(profile: .f2a)
+    #expect(empty.sql == "SELECT ((?1, ?2) NOT IN ())")
+    #expect(empty.bindings == [.integer(1), .integer(2)])
+}
+
+@Test
 func f2aRowComparisonRequiresProfileAndPreservesOccurrenceOrder() throws {
     let lhs = RowValue([.bind(.integer(1)), .bind(.text("left"))])
     let rhs = RowValue([.bind(.integer(2)), .bind(.text("right"))])

@@ -1,6 +1,6 @@
 {
   "format": "swift-sql-f2a-feature-ledger-v1",
-  "scope": "Only explicitly admitted F2A bitwise, distinct-comparison, LIKE, GLOB, REGEXP, MATCH, keyword, CASE, CAST, row-comparison and JSON operator forms; no complete F2A claim",
+  "scope": "Only explicitly admitted F2A bitwise, distinct-comparison, LIKE, GLOB, REGEXP, MATCH, keyword, CASE, CAST, row-comparison, row-membership and JSON operator forms; no complete F2A claim",
   "profile": "SQLiteProfile.f2a",
   "sqliteProfileVersion": "3.54.1",
   "feature": "binaryBitwise",
@@ -59,7 +59,9 @@
     {"case":"greaterThan", "sql":">"}, {"case":"greaterThanOrEqual", "sql":">="},
     {"case":"is", "sql":"IS"}, {"case":"isNot", "sql":"IS NOT"}
   ],
-  "nativeCases": ["f2a-bitwise", "f2a-distinct-comparisons", "f2a-like", "f2a-like-invalid-escape", "f2a-glob", "f2a-keywords", "f2a-keyword-shadowing", "f2a-case", "f2a-cast", "f2a-json-operators", "f2a-json-malformed", "f2a-regexp", "f2a-match-table", "f2a-match-column", "f2a-not-match-fts", "f2a-match-invalid-context", "f2a-row-comparisons"],
+  "rowMembershipFeature": "rowMembership",
+  "rowMembershipForms": ["IN", "NOT IN", "empty-list"],
+  "nativeCases": ["f2a-bitwise", "f2a-distinct-comparisons", "f2a-like", "f2a-like-invalid-escape", "f2a-glob", "f2a-keywords", "f2a-keyword-shadowing", "f2a-case", "f2a-cast", "f2a-json-operators", "f2a-json-malformed", "f2a-regexp", "f2a-match-table", "f2a-match-column", "f2a-not-match-fts", "f2a-match-invalid-context", "f2a-row-comparisons", "f2a-row-membership"],
   "negativeControl": "Tests/SQLTests/EmitterTests.swift:f2aBitwiseOperatorsRequireExplicitProfileAndPreserveBindings",
   "distinctNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aDistinctComparisonsRequireProfileAndPreserveOccurrences",
   "likeNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aLikePreservesPatternEscapeAndBindingOrder",
@@ -71,6 +73,7 @@
   "regexpNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aRegexpRequiresProfileAndPreservesBindings",
   "matchNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aMatchRequiresProfileAndPreservesBindings",
   "rowNegativeControl": "Tests/CompileFail/RowValueInProjection.swift",
+  "rowMembershipNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aRowMembershipPreservesOrderAndEmptyLists",
   "specification": "Specification/Swift-SQL-F2A.html",
   "source": "https://www.sqlite.org/lang_expr.html",
   "sourceAccessDate": "2026-12-16",

@@ -396,6 +396,16 @@ public struct RowValue: Sendable {
     public func compared(_ op: RowComparison, to other: RowValue) -> Expression {
         .compareRows(self, op, other)
     }
+
+    /// Forms row IN with an explicit list of equally sized rows, including an empty list.
+    public func inRows(_ values: [RowValue]) -> Expression {
+        .rowMembership(self, values, negated: false)
+    }
+
+    /// Forms row NOT IN with an explicit list of equally sized rows, including an empty list.
+    public func notInRows(_ values: [RowValue]) -> Expression {
+        .rowMembership(self, values, negated: true)
+    }
 }
 
 /// A concrete, inspectable expression value. Factories bound recursive structure
@@ -431,6 +441,8 @@ public struct Expression: Sendable {
         case cast(Expression, SQLCastType)
         /// A comparison of two equally sized row values.
         case rowComparison(RowValue, RowComparison, RowValue)
+        /// A row IN or NOT IN an ordered explicit list of equally sized rows.
+        case rowMembership(RowValue, [RowValue], negated: Bool)
         /// An operand with an explicit named collation.
         case collate(Expression, Identifier)
         /// A named built-in F1 function, its ordered arguments and DISTINCT flag.
@@ -563,6 +575,26 @@ public struct Expression: Sendable {
         return make(lhs.elements + rhs.elements, additionalNodes: 2, additionalDepth: 1) {
             .rowComparison(lhs, op, rhs)
         }
+    }
+    /// Forms row IN or NOT IN, validating the complete row list before retention.
+    public static func rowMembership(_ lhs: RowValue, _ values: [RowValue], negated: Bool = false) -> Self {
+        if let error = lhs.diagnostic { return Self(.invalid(error)) }
+        guard values.count <= SyntaxLimits.maximumClauseItems else {
+            return Self(.invalid(.limitExceeded(.clauseItems)))
+        }
+        guard lhs.depth < SyntaxLimits.maximumDepth else { return Self(.invalid(.limitExceeded(.depth))) }
+        guard lhs.nodeCount <= SyntaxLimits.maximumNodes - 1 else { return Self(.invalid(.limitExceeded(.nodes))) }
+        var nodes = 1 + lhs.nodeCount
+        var depth = 1 + lhs.depth
+        for row in values {
+            if let error = row.diagnostic { return Self(.invalid(error)) }
+            guard row.elements.count == lhs.elements.count else { return Self(.invalid(.mismatchedRowArity)) }
+            guard row.depth < SyntaxLimits.maximumDepth else { return Self(.invalid(.limitExceeded(.depth))) }
+            guard row.nodeCount <= SyntaxLimits.maximumNodes - nodes else { return Self(.invalid(.limitExceeded(.nodes))) }
+            nodes += row.nodeCount
+            depth = max(depth, row.depth + 1)
+        }
+        return Self(.rowMembership(lhs, values, negated: negated), depth: depth, nodes: nodes)
     }
     /// Applies one explicitly named collation.
     public static func collate(_ value: Self, _ collation: Identifier) -> Self {

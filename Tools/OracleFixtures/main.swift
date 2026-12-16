@@ -106,6 +106,14 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2a-row-membership", Select([
+            item(RowValue([.bind(.integer(1)), .bind(.integer(2))]).inRows([
+                RowValue([.bind(.integer(1)), .bind(.integer(2))]),
+                RowValue([.bind(.integer(3)), .bind(.integer(4))]),
+            ])),
+            item(RowValue([integer(1), null]).inRows([RowValue([integer(1), integer(2)])])),
+            item(RowValue([integer(1), integer(2)]).notInRows([])),
+        ]), profile: .f2a),
         Fixture("f2a-row-comparisons", Select([
             item(RowValue([.bind(.integer(1)), .bind(.integer(2))]).compared(.lessThan,
                  to: RowValue([.bind(.integer(1)), .bind(.integer(3))]))),

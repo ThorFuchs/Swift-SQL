@@ -2,6 +2,26 @@ import SQL
 import Testing
 
 @Test
+func rowMembershipValidatesWidthsAndTotalRetention() {
+    let one = Expression.literal(.integer(1))
+    let lhs = RowValue([one, one])
+    let mismatch = lhs.inRows([RowValue([one, one, one])])
+    if case .invalid(.mismatchedRowArity) = mismatch.syntax {} else { Issue.record("Expected row arity mismatch") }
+    #expect(mismatch.nodeCount == 1)
+    let oversized = lhs.inRows(Array(repeating: lhs, count: SyntaxLimits.maximumClauseItems + 1))
+    if case .invalid(.limitExceeded(.clauseItems)) = oversized.syntax {} else { Issue.record("Expected row list limit") }
+    #expect(oversized.nodeCount == 1)
+    var shared = one
+    for _ in 0..<15 { shared = .binary(shared, .add, shared) }
+    let large = RowValue([shared, one])
+    #expect(large.diagnostic == nil)
+    let tooMany = lhs.inRows([large, large])
+    if case .invalid(.limitExceeded(.nodes)) = tooMany.syntax {} else { Issue.record("Expected row list occurrence limit") }
+    #expect(tooMany.nodeCount == 1)
+    #expect(tooMany.depth == 1)
+}
+
+@Test
 func rowConstructionAndComparisonBoundRetention() {
     let one = Expression.literal(.integer(1))
     let invalid = Expression.column(QualifiedName([]))

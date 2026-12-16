@@ -137,6 +137,13 @@ do {
     _ = try Select { leftRow.compared(.equal, to: rightRow) }.emit()
     fatalError("Expected F1 row-comparison rejection")
 } catch SQLError.unsupportedFeature(.rowComparisons) {}
+let rowMembership = try Select { leftRow.inRows([rightRow]) }.emit(profile: .f2a)
+precondition(rowMembership.sql == "SELECT ((?1, ?2) IN ((?3, ?4)))")
+precondition(rowMembership.bindings == [.integer(1), .integer(2), .integer(1), .integer(3)])
+do {
+    _ = try Select { leftRow.inRows([rightRow]) }.emit()
+    fatalError("Expected F1 row-membership rejection")
+} catch SQLError.unsupportedFeature(.rowMembership) {}
 var deep = Expression.literal(.integer(1))
 for _ in 0..<50_000 { deep = .grouped(deep) }
 do {
