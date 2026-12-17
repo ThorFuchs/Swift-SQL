@@ -123,7 +123,22 @@ private func fixtures() throws -> [Fixture] {
     ])
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
+    let invalidFrame = WindowFrame(.rows, start: .preceding(.literal(.integer(-1))))
     return try [
+        Fixture("f2c-window-frames", Select([
+            item(column("id")),
+            item(AggregateCall(.sum, column("val")).over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))], frame: WindowFrame(.rows, start: .preceding(.bind(.integer(1))), end: .following(.bind(.integer(1))))))),
+            item(AggregateCall(.sum, column("val")).over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))], frame: WindowFrame(.range, start: .preceding(.bind(.integer(5))), end: .currentRow)))),
+            item(AggregateCall(.sum, column("val")).over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))], frame: WindowFrame(.groups, start: .currentRow, end: .currentRow, exclusion: .currentRow)))),
+        ]).from(table("window_data")).orderBy([OrderingTerm(.expression(column("id")))]), profile: .f2c),
+        Fixture("f2c-frame-exclusions", Select([
+            item(column("id")),
+            item(AggregateCall.countAll().over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))], frame: WindowFrame(.rows, start: .unboundedPreceding, end: .unboundedFollowing, exclusion: .noOthers)))),
+            item(AggregateCall.countAll().over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))], frame: WindowFrame(.rows, start: .unboundedPreceding, end: .unboundedFollowing, exclusion: .currentRow)))),
+            item(AggregateCall.countAll().over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))], frame: WindowFrame(.rows, start: .unboundedPreceding, end: .unboundedFollowing, exclusion: .group)))),
+            item(AggregateCall.countAll().over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val"))], frame: WindowFrame(.rows, start: .unboundedPreceding, end: .unboundedFollowing, exclusion: .ties)))),
+        ]).from(table("window_data")).orderBy([OrderingTerm(.expression(column("id")))]), profile: .f2c),
+        Fixture("f2c-frame-invalid-offset", Select([item(AggregateCall.countAll().over(WindowSpec(orderBy: [WindowOrdering(column("val"))], frame: invalidFrame)))]).from(table("window_data")), profile: .f2c),
         Fixture("f2c-window-values", Select([
             item(column("id")),
             item(.window(.lagDefault(column("val"), .bind(.integer(1)), .bind(.integer(-1))), over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),

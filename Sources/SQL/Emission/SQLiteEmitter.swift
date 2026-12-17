@@ -541,7 +541,35 @@ struct SQLiteEmitter {
                 }
             }
         }
+        if let frame = spec.frame {
+            guard profile.admits(.windowFrames) else { throw .unsupportedFeature(.windowFrames) }
+            if !spec.partitionBy.isEmpty || !spec.orderBy.isEmpty { try write(" ") }
+            try windowFrame(frame, depth: depth + 1)
+        }
         try write(")")
+    }
+
+    private mutating func windowFrame(_ frame: WindowFrame, depth: Int) throws(SQLError) {
+        guard depth <= limits.depth else { throw .limitExceeded(.depth) }
+        try visit(); try write(frame.unit.rawValue); try write(" ")
+        if let end = frame.end {
+            try write("BETWEEN "); try windowBoundary(frame.start, depth: depth)
+            try write(" AND "); try windowBoundary(end, depth: depth)
+        } else {
+            try windowBoundary(frame.start, depth: depth)
+        }
+        if let exclusion = frame.exclusion { try write(" EXCLUDE "); try write(exclusion.rawValue) }
+    }
+
+    private mutating func windowBoundary(_ boundary: WindowFrameBoundary, depth: Int) throws(SQLError) {
+        try visit()
+        switch boundary {
+        case .unboundedPreceding: try write("UNBOUNDED PRECEDING")
+        case .preceding(let offset): try expression(offset, depth: depth + 1); try write(" PRECEDING")
+        case .currentRow: try write("CURRENT ROW")
+        case .following(let offset): try expression(offset, depth: depth + 1); try write(" FOLLOWING")
+        case .unboundedFollowing: try write("UNBOUNDED FOLLOWING")
+        }
     }
 
     private mutating func table(_ table: TableReference) throws(SQLError) {

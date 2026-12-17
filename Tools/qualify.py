@@ -182,8 +182,9 @@ def main():
                             {"case": "rank", "sql": "rank"}, {"case": "denseRank", "sql": "dense_rank"},
                             {"case": "percentRank", "sql": "percent_rank"},
                             {"case": "cumulativeDistribution", "sql": "cume_dist"}]
-        window_source = (ROOT / "Sources/SQL/Syntax/Window.swift").read_text().split("/// One expression ordering", 1)[0]
-        window_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', window_source, re.M)]
+        window_source = (ROOT / "Sources/SQL/Syntax/Window.swift").read_text()
+        zero_argument_source = window_source.split("/// Fixed argument forms", 1)[0]
+        window_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', zero_argument_source, re.M)]
         if (windows["feature"] != "inlineWindows" or windows["rule"] != "F2C-W01"
                 or windows["functions"] != expected_windows or window_cases != expected_windows
                 or windows["nativeCases"] != ["f2c-inline-windows"] or windows["additionalRule"] != "F2C-W02"):
@@ -204,9 +205,20 @@ def main():
                 or value_cases != [(item["case"], item["arity"]) for item in expected_value_calls]
                 or value_calls["nativeCases"] != ["f2c-window-values", "f2c-window-offset-arities", "f2c-nth-invalid"]):
             raise RuntimeError("F2C window value ledger differs from its declared signatures")
+        frames = windows["frames"]
+        unit_source = window_source.split("public enum WindowFrameUnit:", 1)[1].split("/// One structured window frame boundary", 1)[0]
+        exclusion_source = window_source.split("public enum WindowFrameExclusion:", 1)[1].split("/// A bounded explicit frame", 1)[0]
+        unit_spellings = re.findall(r'^\s*case\s+\w+\s*=\s*"([^"]+)"', unit_source, re.M)
+        exclusion_spellings = re.findall(r'^\s*case\s+\w+\s*=\s*"([^"]+)"', exclusion_source, re.M)
+        if (frames["feature"] != "windowFrames" or frames["rule"] != "F2C-W05"
+                or frames["units"] != ["ROWS", "RANGE", "GROUPS"] or unit_spellings != frames["units"]
+                or frames["exclusions"] != ["NO OTHERS", "CURRENT ROW", "GROUP", "TIES"] or exclusion_spellings != frames["exclusions"]
+                or frames["boundaries"] != ["UNBOUNDED PRECEDING", "expression PRECEDING", "CURRENT ROW", "expression FOLLOWING", "UNBOUNDED FOLLOWING"]
+                or frames["nativeCases"] != ["f2c-window-frames", "f2c-frame-exclusions", "f2c-frame-invalid-offset"]):
+            raise RuntimeError("F2C frame ledger differs from its declared vocabulary")
         report["f2cFeatures"] = {"aggregateFilterFunctions": expected_aggregates,
                                  "inlineWindowFunctions": expected_windows, "ntile": windows["ntile"],
-                                 "valueCalls": value_calls, "scope": f2c["scope"]}
+                                 "valueCalls": value_calls, "frames": frames, "scope": f2c["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

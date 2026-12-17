@@ -21,6 +21,11 @@ func inlineWindowExecutesThroughAdapter() async throws {
             .from(TableReference(QualifiedName("window_items"))).orderBy([OrderingTerm(.expression(n))]).emit(profile: .f2c))
         let previousRows = try await db.read { tx throws(SQLiteError) in try previous.query(in: tx) }
         #expect(previousRows.map(\.values) == [[.integer(1), .integer(0)], [.integer(1), .integer(1)], [.integer(2), .integer(1)]])
+        let frame = WindowFrame(.rows, start: .preceding(.bind(.integer(1))), end: .currentRow)
+        let framed = SQLiteQuery(try Select { n; AggregateCall(.sum, n).over(WindowSpec(orderBy: [WindowOrdering(n)], frame: frame)) }
+            .from(TableReference(QualifiedName("window_items"))).orderBy([OrderingTerm(.expression(n))]).emit(profile: .f2c))
+        let framedRows = try await db.read { tx throws(SQLiteError) in try framed.query(in: tx) }
+        #expect(framedRows.map(\.values) == [[.integer(1), .integer(1)], [.integer(1), .integer(2)], [.integer(2), .integer(3)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

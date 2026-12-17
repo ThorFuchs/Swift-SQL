@@ -2,6 +2,40 @@ import SQL
 import Testing
 
 @Test
+func windowFramesPreserveBoundariesExclusionsAndBudgets() throws {
+    let frame = WindowFrame(.rows, start: .preceding(.bind(.integer(3))),
+                            end: .following(.bind(.integer(4))), exclusion: .ties)
+    let spec = WindowSpec(partitionBy: [.bind(.integer(1))],
+                          orderBy: [WindowOrdering(.bind(.integer(2)))], frame: frame)
+    let query = Select { Expression.window(.rowNumber, over: spec) }
+    let output = try query.emit(profile: .f2c, limits: SQLLimits(nodes: 12, depth: 4))
+    #expect(output.sql == "SELECT (row_number() OVER (PARTITION BY ?1 ORDER BY ?2 ROWS BETWEEN ?3 PRECEDING AND ?4 FOLLOWING EXCLUDE TIES))")
+    #expect(output.bindings == [.integer(1), .integer(2), .integer(3), .integer(4)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2c, limits: SQLLimits(nodes: 11)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2c, limits: SQLLimits(depth: 3)) }
+    #expect(throws: SQLError.unsupportedFeature(.inlineWindows)) { try query.emit(profile: .f2b) }
+    for (unit, spelling) in [(WindowFrameUnit.rows, "ROWS"), (.range, "RANGE"), (.groups, "GROUPS")] {
+        for (exclusion, excluded) in [(WindowFrameExclusion.noOthers, "NO OTHERS"), (.currentRow, "CURRENT ROW"), (.group, "GROUP"), (.ties, "TIES")] {
+            let frame = WindowFrame(unit, start: .unboundedPreceding, end: .unboundedFollowing, exclusion: exclusion)
+            let result = try Select { Expression.window(.rank, over: WindowSpec(frame: frame)) }.emit(profile: .f2c)
+            #expect(result.sql == "SELECT (rank() OVER (\(spelling) BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE \(excluded)))")
+        }
+    }
+    let single = WindowFrame(.rows, start: .currentRow)
+    #expect(try Select { Expression.window(.rank, over: WindowSpec(frame: single)) }.emit(profile: .f2c).sql == "SELECT (rank() OVER (ROWS CURRENT ROW))")
+    for invalid in [WindowFrame(.rows, start: .unboundedFollowing), WindowFrame(.rows, start: .following(.literal(.integer(1)))),
+                    WindowFrame(.rows, start: .currentRow, end: .preceding(.literal(.integer(1)))),
+                    WindowFrame(.rows, start: .unboundedPreceding, end: .unboundedPreceding)] {
+        #expect(throws: SQLError.invalidWindowFrame) { try Select { Expression.window(.rank, over: WindowSpec(frame: invalid)) }.emit(profile: .f2c) }
+    }
+    let invalidOffset = Expression.caseExpression(arms: [])
+    let malformed = WindowFrame(.rows, start: .following(invalidOffset))
+    #expect(throws: SQLError.emptyCase) {
+        try Select { Expression.window(.rank, over: WindowSpec(frame: malformed)) }.emit(profile: .f2c)
+    }
+}
+
+@Test
 func windowValueCallsHaveFixedShapesAndSharedBudgets() throws {
     let value = Expression.bind(.integer(1))
     let offset = Expression.bind(.integer(2))

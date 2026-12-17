@@ -776,10 +776,11 @@
       "status": "PARTIAL",
       "note": "F2C admits bounded inline windows for the exact functions in F2C-W01; SQLite determines placement, peers and default frame semantics.",
       "admittedSubforms": [
-        "OVER inline window with optional PARTITION BY and ORDER BY"
+        "OVER inline window with optional PARTITION BY and ORDER BY",
+        "OVER inline window with structured explicit frame"
       ],
       "remainingSubforms": [
-        "OVER named window, base-window inheritance and explicit frames"
+        "OVER named window and base-window inheritance"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -790,7 +791,8 @@
         "Specification/F2C-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:inlineWindowsEnforceProfilesRolesAndBudgets",
         "Tools/sqlite_oracle.py:f2c-inline-windows",
-        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:inlineWindowExecutesThroughAdapter"
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:inlineWindowExecutesThroughAdapter",
+        "Specification/Swift-SQL-F2C.html#F2C-W05"
       ]
     },
     {
@@ -1388,7 +1390,7 @@
         "Bounded PARTITION BY expressions and window ORDER BY expressions with optional direction and NULL placement"
       ],
       "remainingSubforms": [
-        "Named windows, base-window inheritance and explicit frames"
+        "Named windows and base-window inheritance"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1399,7 +1401,8 @@
         "Specification/F2C-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:inlineWindowsEnforceProfilesRolesAndBudgets",
         "Tools/sqlite_oracle.py:f2c-inline-windows",
-        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:inlineWindowExecutesThroughAdapter"
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:inlineWindowExecutesThroughAdapter",
+        "Specification/Swift-SQL-F2C.html#F2C-W05"
       ]
     },
     {
@@ -1407,19 +1410,23 @@
       "form": "ROWS/RANGE/GROUPS; frame bounds, BETWEEN, EXCLUDE",
       "originalStage": "F2",
       "workPackage": "F2C",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax; implement and qualify in F2C. Native capabilities, side effects and execution policy remain separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2C admits bounded structured inline ROWS, RANGE and GROUPS frames; SQLite validates offset values and ordering context.",
+      "admittedSubforms": [
+        "ROWS, RANGE and GROUPS single and BETWEEN frames with structured bounds and optional EXCLUDE NO OTHERS, CURRENT ROW, GROUP or TIES"
+      ],
       "remainingSubforms": [
-        "ROWS, RANGE and GROUPS frame types",
-        "Single and BETWEEN frame bounds",
-        "EXCLUDE CURRENT ROW/GROUP/TIES/NO OTHERS"
+        "Named windows and inherited base-window frame contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)"
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)",
+        "Specification/Swift-SQL-F2C.html#F2C-W05",
+        "Specification/F2C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:windowFramesPreserveBoundariesExclusionsAndBudgets",
+        "Tools/sqlite_oracle.py:f2c-window-frames,f2c-frame-exclusions,f2c-frame-invalid-offset"
       ]
     },
     {
@@ -2208,10 +2215,11 @@
       "admittedSubforms": [
         "row_number(), rank(), dense_rank(), percent_rank(), cume_dist() and typed count/sum/total/avg/min/max and count(*) OVER inline window, with optional aggregate FILTER and without DISTINCT",
         "ntile(expression) OVER bounded inline window; SQLite validates positive bucket count",
-        "lag and lead with one, two or three expressions; first_value and last_value with one; nth_value with two, over inline windows"
+        "lag and lead with one, two or three expressions; first_value and last_value with one; nth_value with two, over inline windows",
+        "The admitted inline window functions accept structured explicit frames; SQLite determines which functions use the frame"
       ],
       "remainingSubforms": [
-        "Additional aggregate signatures, named windows and explicit frame restrictions"
+        "Additional aggregate signatures and named-window contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -2227,7 +2235,8 @@
         "Specification/Swift-SQL-F2C.html#F2C-W03",
         "Specification/Swift-SQL-F2C.html#F2C-W04",
         "Tests/SQLTests/EmitterTests.swift:windowValueCallsHaveFixedShapesAndSharedBudgets",
-        "Tools/sqlite_oracle.py:f2c-window-values,f2c-window-offset-arities,f2c-nth-invalid"
+        "Tools/sqlite_oracle.py:f2c-window-values,f2c-window-offset-arities,f2c-nth-invalid",
+        "Specification/Swift-SQL-F2C.html#F2C-W05"
       ]
     },
     {

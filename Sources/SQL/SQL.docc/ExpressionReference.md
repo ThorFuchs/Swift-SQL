@@ -6,8 +6,7 @@ The F2C profile admits `row_number`, `rank`, `dense_rank`, `percent_rank`,
 `cume_dist` and the typed
 aggregate calls over inline partition and ordering expressions. SQLite determines
 placement, peer and default-frame semantics; no implicit tie breaker is added.
-DISTINCT window aggregates are rejected. Named windows and explicit frames are
-outside this subset.
+DISTINCT window aggregates are rejected. Named windows are outside this subset.
 `Expression.ntile(_:over:)` accepts one structured bucket-count expression;
 SQLite validates its value when executing the query.
 ``WindowValueCall`` provides the fixed one-, two- and three-argument forms of
@@ -24,6 +23,21 @@ let previous = Expression.window(.lagDefault(.column(QualifiedName("value")), .b
 let result = try Select { previous }.emit(profile: .f2c)
 precondition(result.sql == "SELECT (lag(\"value\", ?1, ?2) OVER (ORDER BY \"id\"))")
 precondition(result.bindings == [.integer(1), .integer(0)])
+```
+
+An explicit ``WindowFrame`` supports ROWS, RANGE and GROUPS; single and
+BETWEEN boundaries; and all four EXCLUDE forms. Offsets remain SQL expressions;
+SQLite validates their values and the ordering context. The builder rejects
+structurally reversed endpoints and does not infer a frame or tie breaker.
+
+```swift
+import SQL
+
+let frame = WindowFrame(.rows, start: .preceding(.bind(.integer(1))), end: .currentRow)
+let window = WindowSpec(orderBy: [WindowOrdering(.column(QualifiedName("id")))], frame: frame)
+let result = try Select { AggregateCall(.sum, .column(QualifiedName("value"))).over(window) }.emit(profile: .f2c)
+precondition(result.sql == "SELECT (sum(\"value\") OVER (ORDER BY \"id\" ROWS BETWEEN ?1 PRECEDING AND CURRENT ROW))")
+precondition(result.bindings == [.integer(1)])
 ```
 
 ```swift

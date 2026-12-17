@@ -9,6 +9,9 @@ let tileWitness = try Select { Expression.ntile(.bind(.integer(2)), over: Window
 precondition(tileWitness.sql == "SELECT (ntile(?1) OVER ())" && tileWitness.bindings == [.integer(2)])
 let lagWitness = try Select { Expression.window(.lagDefault(.bind(.integer(1)), .bind(.integer(2)), .bind(.integer(3))), over: WindowSpec()) }.emit(profile: .f2c)
 precondition(lagWitness.sql == "SELECT (lag(?1, ?2, ?3) OVER ())" && lagWitness.bindings == [.integer(1), .integer(2), .integer(3)])
+let frameWitness = WindowFrame(.rows, start: .preceding(.bind(.integer(1))), end: .currentRow)
+let framedWitness = try Select { AggregateCall.countAll().over(WindowSpec(frame: frameWitness)) }.emit(profile: .f2c)
+precondition(framedWitness.sql == "SELECT (count(*) OVER (ROWS BETWEEN ?1 PRECEDING AND CURRENT ROW))" && framedWitness.bindings == [.integer(1)])
 
 struct Documents: Sendable {
     let id = Field<Int64>("id")

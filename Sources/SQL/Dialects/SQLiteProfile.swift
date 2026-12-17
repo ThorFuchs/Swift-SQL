@@ -72,6 +72,8 @@ public enum SQLiteFeature: String, Sendable {
     case aggregateFilter
     /// Inline windows for the explicitly admitted analytic functions and aggregates.
     case inlineWindows
+    /// Structured explicit frames on inline windows.
+    case windowFrames
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -133,6 +135,7 @@ public struct SQLiteProfile: Sendable {
         case .withSelect: f2bEnabled
         case .aggregateFilter: f2cEnabled
         case .inlineWindows: f2cEnabled
+        case .windowFrames: f2cEnabled
         }
     }
 }

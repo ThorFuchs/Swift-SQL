@@ -34,6 +34,21 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2c-window-frames": (
+            "SELECT id, sum(val) OVER (PARTITION BY grp ORDER BY val,id ROWS BETWEEN ? PRECEDING AND ? FOLLOWING), "
+            "sum(val) OVER (PARTITION BY grp ORDER BY val RANGE BETWEEN ? PRECEDING AND CURRENT ROW), "
+            "sum(val) OVER (PARTITION BY grp ORDER BY val GROUPS BETWEEN CURRENT ROW AND CURRENT ROW EXCLUDE CURRENT ROW) "
+            "FROM window_data ORDER BY id",
+            [1,1,5], [(1,20,20,10), (2,40,20,10), (3,30,20,None), (4,5,None,None), (5,5,5,None)],
+        ),
+        "f2c-frame-exclusions": (
+            "SELECT id, count(*) OVER (PARTITION BY grp ORDER BY val ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE NO OTHERS), "
+            "count(*) OVER (PARTITION BY grp ORDER BY val ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW), "
+            "count(*) OVER (PARTITION BY grp ORDER BY val ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE GROUP), "
+            "count(*) OVER (PARTITION BY grp ORDER BY val ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE TIES) FROM window_data ORDER BY id",
+            [], [(1,3,2,1,2), (2,3,2,1,2), (3,3,2,2,3), (4,2,1,1,2), (5,2,1,1,2)],
+        ),
+        "f2c-frame-invalid-offset": ("SELECT count(*) OVER (ORDER BY val ROWS -1 PRECEDING) FROM window_data", [], {"error": "frame starting offset must be a non-negative integer"}),
         "f2c-window-values": (
             "SELECT id, lag(val,?,?) OVER (PARTITION BY grp ORDER BY val,id), "
             "lead(val,1,-1) OVER (PARTITION BY grp ORDER BY val,id), "
