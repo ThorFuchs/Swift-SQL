@@ -17,6 +17,8 @@ let namedResult = try Select { Expression.window(.rank, over: namedWitness) }.wi
 precondition(namedResult.sql == "SELECT (rank() OVER \"w\") WINDOW \"w\" AS ()")
 let stringAggregateWitness = try Select { AggregateCall.stringAggregate(.bind(.text("x")), separator: .bind(.text("|"))) }.emit(profile: .f2c)
 precondition(stringAggregateWitness.sql == "SELECT string_agg(?1, ?2)" && stringAggregateWitness.bindings == [.text("x"), .text("|")])
+let aggregateOrderingWitness = try Select { AggregateCall.groupConcat(.bind(.text("x"))).ordered(by: [WindowOrdering(.bind(.integer(1)), direction: .descending)]) }.emit(profile: .f2c)
+precondition(aggregateOrderingWitness.sql == "SELECT group_concat(?1 ORDER BY ?2 DESC)" && aggregateOrderingWitness.bindings == [.text("x"), .integer(1)])
 
 struct Documents: Sendable {
     let id = Field<Int64>("id")

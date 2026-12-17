@@ -750,10 +750,11 @@
       "admittedSubforms": [
         "FILTER WHERE on one-argument count, sum, total, avg, min and max with optional DISTINCT, and count(*)",
         "FILTER WHERE on typed non-DISTINCT aggregates over inline windows",
-        "FILTER WHERE on typed group_concat and string_agg signatures"
+        "FILTER WHERE on typed group_concat and string_agg signatures",
+        "ORDER BY expression lists within typed argument-bearing aggregates, including admitted DISTINCT and FILTER forms"
       ],
       "remainingSubforms": [
-        "Aggregate argument ORDER BY and additional aggregate/provider signatures"
+        "Additional aggregate/provider signatures and native context probes"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -767,7 +768,10 @@
         "Tools/sqlite_oracle.py:f2c-aggregate-filter,f2c-aggregate-filter-signatures",
         "https://www.sqlite.org/lang_aggfunc.html (accessed 2026-12-16; SHA256 e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577)",
         "Specification/Swift-SQL-F2C.html#F2C-W01",
-        "Specification/Swift-SQL-F2C.html#F2C-A02"
+        "Specification/Swift-SQL-F2C.html#F2C-A02",
+        "Specification/Swift-SQL-F2C.html#F2C-A03",
+        "Tests/SQLTests/EmitterTests.swift:aggregateArgumentOrderingKeepsRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f2c-aggregate-ordering,f2c-aggregate-ordering-null"
       ]
     },
     {
@@ -2213,10 +2217,11 @@
       "admittedSubforms": [
         "count(*), count(expr), sum, total, avg, min and max; one-argument DISTINCT admitted for listed aggregate functions",
         "group_concat(value) with optional DISTINCT; group_concat(value, separator); string_agg(value, separator), including FILTER and non-DISTINCT window contexts",
-        "FILTER on the previously admitted typed aggregate subset"
+        "FILTER on the previously admitted typed aggregate subset",
+        "ORDER BY in typed argument-bearing aggregates; count(*) and window calls rejected"
       ],
       "remainingSubforms": [
-        "Aggregate argument ORDER BY and further empty-input, separator and DISTINCT semantic probes"
+        "Further empty-input, separator, DISTINCT and native context probes"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
@@ -2229,7 +2234,8 @@
         "Specification/Swift-SQL-F2C.html#F2C-A02",
         "Specification/F2C-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:stringAggregatesHaveTypedSignaturesAndSharedBudgets",
-        "Tools/sqlite_oracle.py:f2c-string-aggregates,f2c-string-aggregate-windows"
+        "Tools/sqlite_oracle.py:f2c-string-aggregates,f2c-string-aggregate-windows",
+        "Specification/Swift-SQL-F2C.html#F2C-A03"
       ]
     },
     {

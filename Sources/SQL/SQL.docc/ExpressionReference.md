@@ -8,6 +8,20 @@ The F2C profile admits `group_concat(value)` with optional DISTINCT,
 window. DISTINCT window aggregates are rejected. SQLite determines aggregate
 input order unless an admitted ordering structure specifies it.
 
+Use `ordered(by:)` to place structured ordering expressions inside an admitted
+aggregate call. This form rejects `count(*)` and window calls, as SQLite does;
+it can be combined with FILTER. Ordering expressions are not output ordinals.
+
+```swift
+import SQL
+
+let call = AggregateCall.groupConcat(.column(QualifiedName("value")))
+    .ordered(by: [WindowOrdering(.column(QualifiedName("position")), direction: .descending)])
+let result = try Select { call }.emit(profile: .f2c)
+precondition(result.sql == "SELECT group_concat(\"value\" ORDER BY \"position\" DESC)")
+precondition(result.bindings.isEmpty)
+```
+
 ```swift
 import SQL
 

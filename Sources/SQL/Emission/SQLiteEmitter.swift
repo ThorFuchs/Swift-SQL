@@ -489,6 +489,37 @@ struct SQLiteEmitter {
             try write(function.rawValue); try write("(")
             if distinct { try write("DISTINCT ") }
             try expressionList(arguments, depth: depth + 1); try write(")")
+        case .orderedAggregate(let aggregate, let terms):
+            guard profile.admits(.aggregateOrdering) else { throw .unsupportedFeature(.aggregateOrdering) }
+            guard depth < limits.depth else { throw .limitExceeded(.depth) }
+            try visit()
+            let name: String
+            let arguments: [Expression]
+            let distinct: Bool
+            switch aggregate.syntax {
+            case .function(let function, let values, let requestedDistinct):
+                guard function.accepts(values.count) else { throw .invalidFunctionArity(function) }
+                if requestedDistinct && (!function.admitsDistinct || values.count != 1) { throw .invalidDistinctFunction(function) }
+                name = function.sqlName; arguments = values; distinct = requestedDistinct
+            case .stringAggregate(let function, let values, let requestedDistinct):
+                guard profile.admits(.stringAggregates) else { throw .unsupportedFeature(.stringAggregates) }
+                name = function.rawValue; arguments = values; distinct = requestedDistinct
+            default: throw .invalidAggregateOrdering
+            }
+            try write(name); try write("(")
+            if distinct { try write("DISTINCT ") }
+            try expressionList(arguments, depth: depth + 2)
+            try listSize(terms.count); try write(" ORDER BY ")
+            for (index, term) in terms.enumerated() {
+                if index != 0 { try write(", ") }
+                try visit(); try expression(term.expression, depth: depth + 1)
+                if let direction = term.direction { try write(" "); try write(direction.rawValue) }
+                if let nulls = term.nulls {
+                    guard profile.admits(.nullsOrdering) else { throw .unsupportedFeature(.nullsOrdering) }
+                    try write(" NULLS "); try write(nulls.rawValue)
+                }
+            }
+            try write(")")
         case .aggregateFilter(let aggregate, let predicate):
             guard profile.admits(.aggregateFilter) else { throw .unsupportedFeature(.aggregateFilter) }
             try write("("); try expression(aggregate, depth: depth + 1)

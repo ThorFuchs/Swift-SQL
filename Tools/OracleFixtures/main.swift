@@ -131,6 +131,17 @@ private func fixtures() throws -> [Fixture] {
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
     return try [
+        Fixture("f2c-aggregate-ordering", Select([
+            item(AggregateCall.groupConcat(column("n")).ordered(by: [WindowOrdering(column("n"), direction: .descending)]).sqlExpression),
+            item(AggregateCall.groupConcat(column("n"), separator: .bind(.text("|"))).ordered(by: [WindowOrdering(column("n"), direction: .descending)]).sqlExpression),
+            item(AggregateCall.stringAggregate(column("n"), separator: .bind(.text("/"))).ordered(by: [WindowOrdering(column("n"), direction: .ascending)]).sqlExpression),
+            item(AggregateCall(.sum, column("n")).ordered(by: [WindowOrdering(column("n"))]).sqlExpression),
+            item(AggregateCall.groupConcat(column("n"), distinct: true).ordered(by: [WindowOrdering(column("n"), direction: .descending)]).filter(SQL.Expression.binary(column("n"), .greaterThan, .bind(.integer(0))))),
+        ]).from(table("sort_numbers")), profile: .f2c),
+        Fixture("f2c-aggregate-ordering-null", Select([
+            item(column("grp")),
+            item(AggregateCall.groupConcat(column("val"), separator: .literal(.text("|"))).ordered(by: [WindowOrdering(column("val"), direction: .descending, nulls: .last)]).sqlExpression),
+        ]).from(table("window_data")).groupBy([column("grp")]).orderBy([OrderingTerm(.expression(column("grp")))]), profile: .f2c),
         Fixture("f2c-string-aggregates", Select([
             item(AggregateCall.groupConcat(column("n")).sqlExpression),
             item(AggregateCall.groupConcat(column("n"), separator: .bind(.text("|"))).sqlExpression),

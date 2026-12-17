@@ -94,6 +94,10 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case distinctWindowAggregate
     /// Window frame endpoints do not form an admitted SQLite frame.
     case invalidWindowFrame
+    /// Aggregate argument ordering cannot be attached to count(*).
+    case invalidAggregateOrdering
+    /// SQLite does not admit aggregate argument ordering in a window call.
+    case orderedWindowAggregate
     /// Caller-supplied scalar function argument bounds are invalid.
     case invalidRegisteredFunctionSignature
     /// A caller-described scalar function received an out-of-range argument count.
@@ -131,6 +135,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .invalidDistinctFunction(let function): "DISTINCT is not admitted for \(function.sqlName) in this form"
         case .distinctWindowAggregate: "DISTINCT is not admitted for a window aggregate"
         case .invalidWindowFrame: "Invalid window frame boundaries"
+        case .invalidAggregateOrdering: "Aggregate ordering is not admitted for count(*)"
+        case .orderedWindowAggregate: "Aggregate argument ordering is not admitted in a window call"
         case .invalidRegisteredFunctionSignature: "Invalid registered scalar function argument bounds"
         case .invalidRegisteredFunctionArity: "Invalid argument count for registered scalar function"
         case .invalidLikelihoodProbability: "likelihood requires a REAL probability literal between 0.0 and 1.0"

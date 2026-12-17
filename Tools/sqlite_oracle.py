@@ -34,6 +34,15 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2c-aggregate-ordering": (
+            "SELECT group_concat(n ORDER BY n DESC), group_concat(n,? ORDER BY n DESC), "
+            "string_agg(n,? ORDER BY n ASC), sum(n ORDER BY n), group_concat(DISTINCT n ORDER BY n DESC) FILTER (WHERE n>?) FROM sort_numbers",
+            ["|","/",0], [("2,1","2|1","1/2",3,"2,1")],
+        ),
+        "f2c-aggregate-ordering-null": (
+            "SELECT grp, group_concat(val,'|' ORDER BY val DESC NULLS LAST) FROM window_data GROUP BY grp ORDER BY grp",
+            [], [("a","20|10|10"), ("b","5")],
+        ),
         "f2c-string-aggregates": (
             "SELECT group_concat(n), group_concat(n,?), string_agg(n,?), group_concat(DISTINCT n), "
             "group_concat(n,?) FILTER (WHERE n>?) FROM (SELECT n FROM sort_numbers ORDER BY n) AS s",

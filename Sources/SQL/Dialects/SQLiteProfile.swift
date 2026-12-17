@@ -78,6 +78,8 @@ public enum SQLiteFeature: String, Sendable {
     case namedWindows
     /// Typed group_concat and string_agg aggregate signatures.
     case stringAggregates
+    /// ORDER BY terms inside admitted aggregate calls.
+    case aggregateOrdering
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -142,6 +144,7 @@ public struct SQLiteProfile: Sendable {
         case .windowFrames: f2cEnabled
         case .namedWindows: f2cEnabled
         case .stringAggregates: f2cEnabled
+        case .aggregateOrdering: f2cEnabled
         }
     }
 }

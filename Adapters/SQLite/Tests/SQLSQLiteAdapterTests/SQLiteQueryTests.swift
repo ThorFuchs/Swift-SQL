@@ -53,6 +53,10 @@ func f2cAggregateFilterExecutesThroughAdapter() async throws {
             .from(TableReference(QualifiedName("filter_items"))).emit(profile: .f2c))
         let textRows = try await db.read { tx throws(SQLiteError) in try concatenated.query(in: tx) }
         #expect(textRows.map(\.values) == [[.text([49, 124, 49])]])
+        let ordered = SQLiteQuery(try Select { AggregateCall.groupConcat(flag, separator: .bind(.text("|"))).ordered(by: [WindowOrdering(flag, direction: .descending)]) }
+            .from(TableReference(QualifiedName("filter_items"))).emit(profile: .f2c))
+        let orderedRows = try await db.read { tx throws(SQLiteError) in try ordered.query(in: tx) }
+        #expect(orderedRows.map(\.values) == [[.text([49, 124, 49, 124, 48])]])
         await db.close()
     } catch { await db.close(); throw error }
 }

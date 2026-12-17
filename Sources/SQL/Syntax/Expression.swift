@@ -343,6 +343,11 @@ public struct AggregateCall: Sendable {
     public static func stringAggregate(_ value: Expression, separator: Expression) -> Self {
         Self(expression: .stringAggregate(.stringAggregate, arguments: [value, separator], distinct: false))
     }
+
+    /// Adds ordered aggregate input expressions; SQLite determines their runtime semantics.
+    public func ordered(by terms: [WindowOrdering]) -> Self {
+        Self(expression: .orderedAggregate(expression, terms: terms))
+    }
 }
 
 /// Caller-supplied scalar function metadata. It does not register or verify a native function.
@@ -585,6 +590,8 @@ public struct Expression: Sendable {
         case registeredFunction(RegisteredScalarFunction, [Expression])
         /// A typed string aggregate with its fixed arguments.
         case stringAggregate(StringAggregateFunction, [Expression], distinct: Bool)
+        /// A typed aggregate with structured argument-order terms.
+        case orderedAggregate(Expression, [WindowOrdering])
         /// An aggregate-call role with an explicit FILTER predicate.
         case aggregateFilter(Expression, predicate: Expression)
         /// A zero-argument window function over an inline specification.
@@ -895,6 +902,27 @@ public struct Expression: Sendable {
     static func stringAggregate(_ function: StringAggregateFunction, arguments: [Expression], distinct: Bool) -> Self {
         make(arguments) { .stringAggregate(function, arguments, distinct: distinct) }
     }
+
+    static func orderedAggregate(_ aggregate: Expression, terms: [WindowOrdering]) -> Self {
+        if case .invalid = aggregate.syntax { return aggregate }
+        if case .orderedAggregate = aggregate.syntax { return Self(.invalid(.duplicateClause(.orderBy))) }
+        if case .countAll = aggregate.syntax { return Self(.invalid(.invalidAggregateOrdering)) }
+        guard !terms.isEmpty else { return Self(.invalid(.emptyClause(.orderBy))) }
+        guard terms.count <= SyntaxLimits.maximumClauseItems else { return Self(.invalid(.limitExceeded(.clauseItems))) }
+        guard aggregate.depth < SyntaxLimits.maximumDepth else { return Self(.invalid(.limitExceeded(.depth))) }
+        guard aggregate.nodeCount < SyntaxLimits.maximumNodes else { return Self(.invalid(.limitExceeded(.nodes))) }
+        var nodes = 1 + aggregate.nodeCount
+        var depth = aggregate.depth + 1
+        for term in terms {
+            if case .invalid(let error) = term.expression.syntax { return Self(.invalid(error)) }
+            guard term.expression.depth < SyntaxLimits.maximumDepth else { return Self(.invalid(.limitExceeded(.depth))) }
+            guard nodes < SyntaxLimits.maximumNodes else { return Self(.invalid(.limitExceeded(.nodes))) }
+            nodes += 1
+            guard term.expression.nodeCount <= SyntaxLimits.maximumNodes - nodes else { return Self(.invalid(.limitExceeded(.nodes))) }
+            nodes += term.expression.nodeCount; depth = max(depth, term.expression.depth + 1)
+        }
+        return Self(.orderedAggregate(aggregate, terms), depth: depth, nodes: nodes)
+    }
     /// Forms a zero-argument analytic function over a bounded inline window.
     public static func window(_ function: WindowFunction, over spec: WindowSpec) -> Self {
         windowExpression([], spec: spec) { .windowFunction(function, spec) }
@@ -927,6 +955,7 @@ public struct Expression: Sendable {
 
     /// Forms an aggregate over an inline window with an optional FILTER predicate.
     public static func aggregateWindow(_ aggregate: AggregateCall, predicate: Self? = nil, over spec: WindowSpec) -> Self {
+        if case .orderedAggregate = aggregate.expression.syntax { return Self(.invalid(.orderedWindowAggregate)) }
         if aggregate.expression.isDistinctAggregate {
             return Self(.invalid(.distinctWindowAggregate))
         }
@@ -937,6 +966,7 @@ public struct Expression: Sendable {
 
     /// Forms an aggregate over a named window with an optional FILTER predicate.
     public static func aggregateWindow(_ aggregate: AggregateCall, predicate: Self? = nil, over name: Identifier) -> Self {
+        if case .orderedAggregate = aggregate.expression.syntax { return Self(.invalid(.orderedWindowAggregate)) }
         if aggregate.expression.isDistinctAggregate {
             return Self(.invalid(.distinctWindowAggregate))
         }

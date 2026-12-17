@@ -231,5 +231,25 @@
     "source": "https://www.sqlite.org/lang_aggfunc.html",
     "sourceSHA256": "e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577",
     "sourceAccessDate": "2026-12-16"
+  },
+  "aggregateOrdering": {
+    "feature": "aggregateOrdering",
+    "rule": "F2C-A03",
+    "forms": [
+      "argument-bearing typed aggregate ORDER BY expression list",
+      "optional DISTINCT where admitted",
+      "optional FILTER"
+    ],
+    "rejected": [
+      "count(*) ORDER BY",
+      "aggregate ORDER BY in window calls"
+    ],
+    "nativeCases": [
+      "f2c-aggregate-ordering",
+      "f2c-aggregate-ordering-null"
+    ],
+    "source": "https://www.sqlite.org/lang_aggfunc.html",
+    "sourceSHA256": "e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577",
+    "sourceAccessDate": "2026-12-16"
   }
 }

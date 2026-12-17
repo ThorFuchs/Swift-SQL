@@ -187,6 +187,13 @@ def main():
                 or string_cases != [{"case": item["case"], "sql": item["sql"]} for item in expected_strings]
                 or string_aggregates["nativeCases"] != ["f2c-string-aggregates", "f2c-string-aggregate-windows"]):
             raise RuntimeError("F2C string aggregate ledger differs from its declared signatures")
+        aggregate_ordering = f2c["aggregateOrdering"]
+        if (aggregate_ordering["feature"] != "aggregateOrdering" or aggregate_ordering["rule"] != "F2C-A03"
+                or aggregate_ordering["forms"] != ["argument-bearing typed aggregate ORDER BY expression list", "optional DISTINCT where admitted", "optional FILTER"]
+                or aggregate_ordering["rejected"] != ["count(*) ORDER BY", "aggregate ORDER BY in window calls"]
+                or aggregate_ordering["nativeCases"] != ["f2c-aggregate-ordering", "f2c-aggregate-ordering-null"]
+                or "public func ordered(by terms: [WindowOrdering])" not in source):
+            raise RuntimeError("F2C aggregate ordering ledger differs from its declared forms")
         windows = f2c["inlineWindows"]
         expected_windows = [{"case": "rowNumber", "sql": "row_number"},
                             {"case": "rank", "sql": "rank"}, {"case": "denseRank", "sql": "dense_rank"},
@@ -234,7 +241,7 @@ def main():
                 or "public struct NamedWindow:" not in window_source
                 or "public func windows(_ definitions: [NamedWindow])" not in (ROOT / "Sources/SQL/Syntax/Select.swift").read_text()):
             raise RuntimeError("F2C named-window ledger differs from its declared vocabulary")
-        report["f2cFeatures"] = {"aggregateFilterFunctions": expected_aggregates, "stringAggregates": string_aggregates,
+        report["f2cFeatures"] = {"aggregateFilterFunctions": expected_aggregates, "stringAggregates": string_aggregates, "aggregateOrdering": aggregate_ordering,
                                  "inlineWindowFunctions": expected_windows, "ntile": windows["ntile"],
                                  "valueCalls": value_calls, "frames": frames, "namedWindows": named, "scope": f2c["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())

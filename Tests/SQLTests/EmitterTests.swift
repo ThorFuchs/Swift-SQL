@@ -2,6 +2,26 @@ import SQL
 import Testing
 
 @Test
+func aggregateArgumentOrderingKeepsRolesAndBudgets() throws {
+    let order = [WindowOrdering(.bind(.integer(3)), direction: .descending, nulls: .last)]
+    let call = AggregateCall.groupConcat(.bind(.text("a")), separator: .bind(.text("|"))).ordered(by: order)
+    let query = Select { call.filter(Bind(.integer(4))) }
+    let result = try query.emit(profile: .f2c, limits: SQLLimits(nodes: 10, depth: 4))
+    #expect(result.sql == "SELECT (group_concat(?1, ?2 ORDER BY ?3 DESC NULLS LAST) FILTER (WHERE ?4))")
+    #expect(result.bindings == [.text("a"), .text("|"), .integer(3), .integer(4)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2c, limits: SQLLimits(nodes: 9)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2c, limits: SQLLimits(depth: 3)) }
+    #expect(throws: SQLError.unsupportedFeature(.aggregateOrdering)) { try Select { call }.emit(profile: .f2b) }
+    #expect(throws: SQLError.emptyClause(.orderBy)) { try Select { AggregateCall(.sum, .literal(.integer(1))).ordered(by: []) }.emit(profile: .f2c) }
+    #expect(throws: SQLError.invalidAggregateOrdering) { try Select { AggregateCall.countAll().ordered(by: order) }.emit(profile: .f2c) }
+    #expect(throws: SQLError.duplicateClause(.orderBy)) { try Select { call.ordered(by: order) }.emit(profile: .f2c) }
+    #expect(throws: SQLError.orderedWindowAggregate) { try Select { call.over(WindowSpec()) }.emit(profile: .f2c) }
+    #expect(throws: SQLError.orderedWindowAggregate) { try Select { call.over(Identifier("w")) }.emit(profile: .f2c) }
+    let distinct = AggregateCall.groupConcat(.literal(.text("x")), distinct: true).ordered(by: [WindowOrdering(.literal(.integer(1)))])
+    #expect(try Select { distinct }.emit(profile: .f2c).sql == "SELECT group_concat(DISTINCT 'x' ORDER BY 1)")
+}
+
+@Test
 func stringAggregatesHaveTypedSignaturesAndSharedBudgets() throws {
     let grouped = AggregateCall.groupConcat(.bind(.text("a")), separator: .bind(.text("|")))
     let query = Select { grouped.filter(Bind(.integer(1))) }
