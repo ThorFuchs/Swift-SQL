@@ -2412,17 +2412,23 @@
       "form": "json_insert/set/replace and jsonb variants",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F2D. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2D admits JSON/JSONB insert, set and replace as value expressions; the SQL core does not execute database changes.",
+      "admittedSubforms": [
+        "json_insert/set/replace and jsonb_insert/set/replace with JSON input and zero or more structured path/value pairs"
+      ],
       "remainingSubforms": [
-        "json_insert/set/replace and JSONB variants with ordered paths and value provenance"
+        "Further path, overlapping edits, JSON subtype and invalid-input native probes"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F2D.html#F2D-J02",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:jsonMutationAndInspectionSignaturesPreserveOperands",
+        "Tools/sqlite_oracle.py:f2d-json-insert-set-replace,f2d-json-remove-patch,f2d-json-inspection,f2d-json-value-provenance"
       ]
     },
     {
@@ -2430,17 +2436,23 @@
       "form": "json_remove / jsonb_remove, json_patch / jsonb_patch",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F2D. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2D admits JSON/JSONB remove and patch as structured value expressions.",
+      "admittedSubforms": [
+        "json_remove/jsonb_remove with JSON input and zero or more paths; json_patch/jsonb_patch with two arguments"
+      ],
       "remainingSubforms": [
-        "json_remove/jsonb_remove and json_patch/jsonb_patch"
+        "Further merge-patch, multiple-path and invalid-input native probes"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F2D.html#F2D-J02",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:jsonMutationAndInspectionSignaturesPreserveOperands",
+        "Tools/sqlite_oracle.py:f2d-json-insert-set-replace,f2d-json-remove-patch,f2d-json-inspection,f2d-json-value-provenance"
       ]
     },
     {
@@ -2448,17 +2460,23 @@
       "form": "json_type, json_array_length, json_quote, json_pretty",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F2D. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2D admits selected JSON inspection and formatting scalar signatures.",
+      "admittedSubforms": [
+        "json_type and json_array_length with one or two arguments; json_quote with one; json_pretty with one or two"
+      ],
       "remainingSubforms": [
-        "json_type, json_array_length, json_quote and json_pretty"
+        "Further storage-class, malformed-input and JSON subtype probes"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F2D.html#F2D-J02",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:jsonMutationAndInspectionSignaturesPreserveOperands",
+        "Tools/sqlite_oracle.py:f2d-json-insert-set-replace,f2d-json-remove-patch,f2d-json-inspection,f2d-json-value-provenance"
       ]
     },
     {
@@ -2505,10 +2523,11 @@
       "status": "PARTIAL",
       "note": "JSON paths are structured SQL expressions interpreted by SQLite; the core does not parse or normalize path strings.",
       "admittedSubforms": [
-        "Bound or literal JSON path expressions passed to admitted JSON extraction signatures"
+        "Bound or literal JSON path expressions passed to admitted JSON extraction signatures",
+        "Structured paths in admitted JSON mutation-as-expression and inspection calls, including a bound escaped-key path"
       ],
       "remainingSubforms": [
-        "Additional JSON path syntax, escaping, mutation and table-valued contexts"
+        "Additional JSON path syntax, error contexts and table-valued functions"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -2518,7 +2537,8 @@
         "Specification/Swift-SQL-F2D.html#F2D-J01",
         "Specification/F2D-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:jsonFunctionAdmissionSignaturesAndBudgets",
-        "Tools/sqlite_oracle.py:f2d-json-conversion-validation,f2d-json-extraction,f2d-json-constructors,f2d-json-invalid,f2d-json-invalid-path"
+        "Tools/sqlite_oracle.py:f2d-json-conversion-validation,f2d-json-extraction,f2d-json-constructors,f2d-json-invalid,f2d-json-invalid-path",
+        "Specification/Swift-SQL-F2D.html#F2D-J02"
       ]
     },
     {

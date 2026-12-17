@@ -3,7 +3,7 @@
 ## JSON and JSONB calls
 
 The experimental `.f2d` profile admits the checked ``JSONFunction`` conversion,
-validation, extraction and constructor signatures. Paths are ordinary structured
+validation, extraction, constructor, mutation-as-expression and inspection signatures. Paths are ordinary structured
 expressions; SQLite validates and interprets them at execution. The core does
 not inspect JSON content, reinterpret a BLOB as JSONB or insert `json()` calls.
 Consequently, a text argument containing JSON and the result of an explicit
@@ -16,6 +16,19 @@ let call = Expression.call(JSONFunction.extract, [.bind(.text("{\"a\":1}")), .bi
 let result = try Select { call }.emit(profile: .f2d)
 precondition(result.sql == "SELECT json_extract(?1, ?2)")
 precondition(result.bindings == [.text("{\"a\":1}"), .text("$.a")])
+```
+
+Functions such as `json_set` and `jsonb_patch` return SQL values; the core does
+not execute database mutations. SQLite applies path/value pairs in its native
+order and determines whether a value has JSON provenance.
+
+```swift
+import SQL
+
+let call = Expression.call(JSONFunction.set, [.bind(.text("{}")), .bind(.text("$.a")), .bind(.text("[1]"))])
+let result = try Select { call }.emit(profile: .f2d)
+precondition(result.sql == "SELECT json_set(?1, ?2, ?3)")
+precondition(result.bindings == [.text("{}"), .text("$.a"), .text("[1]")])
 ```
 
 ## String aggregates

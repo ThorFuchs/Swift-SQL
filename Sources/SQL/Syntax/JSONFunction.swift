@@ -20,14 +20,44 @@ public enum JSONFunction: String, Sendable {
     case binaryArray = "jsonb_array"
     /// jsonb_object(label, value, ...).
     case binaryObject = "jsonb_object"
+    /// json_insert(value, path, value, ...).
+    case insert = "json_insert"
+    /// jsonb_insert(value, path, value, ...).
+    case binaryInsert = "jsonb_insert"
+    /// json_set(value, path, value, ...).
+    case set = "json_set"
+    /// jsonb_set(value, path, value, ...).
+    case binarySet = "jsonb_set"
+    /// json_replace(value, path, value, ...).
+    case jsonReplace = "json_replace"
+    /// jsonb_replace(value, path, value, ...).
+    case binaryReplace = "jsonb_replace"
+    /// json_remove(value, path...).
+    case remove = "json_remove"
+    /// jsonb_remove(value, path...).
+    case binaryRemove = "jsonb_remove"
+    /// json_patch(value, patch).
+    case patch = "json_patch"
+    /// jsonb_patch(value, patch).
+    case binaryPatch = "jsonb_patch"
+    /// json_type(value[, path]).
+    case type = "json_type"
+    /// json_array_length(value[, path]).
+    case arrayLength = "json_array_length"
+    /// json_quote(value).
+    case jsonQuote = "json_quote"
+    /// json_pretty(value[, indentation]).
+    case pretty = "json_pretty"
 
     func accepts(_ count: Int) -> Bool {
         switch self {
-        case .json, .jsonb, .errorPosition: count == 1
-        case .valid: count == 1 || count == 2
-        case .extract, .binaryExtract: count >= 1
+        case .json, .jsonb, .errorPosition, .jsonQuote: count == 1
+        case .valid, .type, .arrayLength, .pretty: count == 1 || count == 2
+        case .extract, .binaryExtract, .remove, .binaryRemove: count >= 1
         case .array, .binaryArray: true
         case .object, .binaryObject: count.isMultiple(of: 2)
+        case .insert, .binaryInsert, .set, .binarySet, .jsonReplace, .binaryReplace: count >= 1 && !count.isMultiple(of: 2)
+        case .patch, .binaryPatch: count == 2
         }
     }
 }

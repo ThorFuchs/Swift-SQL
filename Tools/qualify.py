@@ -254,15 +254,32 @@ def main():
             {"case": "array", "sql": "json_array", "arity": "0.."}, {"case": "object", "sql": "json_object", "arity": "even 0.."},
             {"case": "binaryArray", "sql": "jsonb_array", "arity": "0.."}, {"case": "binaryObject", "sql": "jsonb_object", "arity": "even 0.."},
         ]
+        expected_json_mutation = [
+            {"case": "insert", "sql": "json_insert", "arity": "odd 1.."}, {"case": "binaryInsert", "sql": "jsonb_insert", "arity": "odd 1.."},
+            {"case": "set", "sql": "json_set", "arity": "odd 1.."}, {"case": "binarySet", "sql": "jsonb_set", "arity": "odd 1.."},
+            {"case": "jsonReplace", "sql": "json_replace", "arity": "odd 1.."}, {"case": "binaryReplace", "sql": "jsonb_replace", "arity": "odd 1.."},
+            {"case": "remove", "sql": "json_remove", "arity": "1.."}, {"case": "binaryRemove", "sql": "jsonb_remove", "arity": "1.."},
+            {"case": "patch", "sql": "json_patch", "arity": "2"}, {"case": "binaryPatch", "sql": "jsonb_patch", "arity": "2"},
+            {"case": "type", "sql": "json_type", "arity": "1..2"}, {"case": "arrayLength", "sql": "json_array_length", "arity": "1..2"},
+            {"case": "jsonQuote", "sql": "json_quote", "arity": "1"}, {"case": "pretty", "sql": "json_pretty", "arity": "1..2"},
+        ]
         json_source = (ROOT / "Sources/SQL/Syntax/JSONFunction.swift").read_text().split("func accepts", 1)[0]
         json_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', json_source, re.M)]
         if (f2d["profile"] != "SQLiteProfile.f2d" or f2d["sqliteProfileVersion"] != "3.54.1"
                 or json_features["feature"] != "jsonFunctions" or json_features["rule"] != "F2D-J01"
                 or json_features["functions"] != expected_json
-                or json_cases != [{"case": item["case"], "sql": item["sql"]} for item in expected_json]
+                or json_cases != [{"case": item["case"], "sql": item["sql"]} for item in expected_json + expected_json_mutation]
                 or json_features["nativeCases"] != ["f2d-json-conversion-validation", "f2d-json-arity-boundaries", "f2d-json-extraction", "f2d-json-constructors", "f2d-json-invalid", "f2d-json-invalid-path"]):
             raise RuntimeError("F2D JSON ledger differs from its declared signatures")
-        report["f2dFeatures"] = {"jsonFunctions": json_features, "scope": f2d["scope"]}
+        json_mutation = f2d["jsonMutation"]
+        scalar_source = source.split("public enum SQLFunction:", 1)[1].split("/// Aggregate functions", 1)[0]
+        scalar_cases = set(re.findall(r'^\s*case\s+(\w+)', scalar_source, re.M))
+        if (json_mutation["feature"] != "jsonFunctions" or json_mutation["rule"] != "F2D-J02"
+                or json_mutation["functions"] != expected_json_mutation
+                or json_mutation["nativeCases"] != ["f2d-json-insert-set-replace", "f2d-json-remove-patch", "f2d-json-inspection", "f2d-json-value-provenance", "f2d-json-mutation-arity-boundaries"]
+                or scalar_cases.intersection(item["case"] for item in expected_json + expected_json_mutation)):
+            raise RuntimeError("F2D JSON mutation signatures differ or overlap existing shorthand cases")
+        report["f2dFeatures"] = {"jsonFunctions": json_features, "jsonMutation": json_mutation, "scope": f2d["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

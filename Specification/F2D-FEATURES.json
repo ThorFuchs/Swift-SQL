@@ -2,7 +2,7 @@
   "format": "swift-sql-f2d-feature-v1",
   "profile": "SQLiteProfile.f2d",
   "sqliteProfileVersion": "3.54.1",
-  "scope": "JSON/JSONB conversion, validation, extraction and constructors only; no complete F2D or capability claim",
+  "scope": "Checked JSON/JSONB conversion, validation, extraction, constructors, mutation-as-expression and inspection only; no complete F2D or capability claim",
   "jsonFunctions": {
     "feature": "jsonFunctions",
     "rule": "F2D-J01",
@@ -70,6 +70,92 @@
       "f2d-json-constructors",
       "f2d-json-invalid",
       "f2d-json-invalid-path"
+    ],
+    "source": "https://www.sqlite.org/json1.html",
+    "sourceSHA256": "9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "jsonMutation": {
+    "feature": "jsonFunctions",
+    "rule": "F2D-J02",
+    "functions": [
+      {
+        "case": "insert",
+        "sql": "json_insert",
+        "arity": "odd 1.."
+      },
+      {
+        "case": "binaryInsert",
+        "sql": "jsonb_insert",
+        "arity": "odd 1.."
+      },
+      {
+        "case": "set",
+        "sql": "json_set",
+        "arity": "odd 1.."
+      },
+      {
+        "case": "binarySet",
+        "sql": "jsonb_set",
+        "arity": "odd 1.."
+      },
+      {
+        "case": "jsonReplace",
+        "sql": "json_replace",
+        "arity": "odd 1.."
+      },
+      {
+        "case": "binaryReplace",
+        "sql": "jsonb_replace",
+        "arity": "odd 1.."
+      },
+      {
+        "case": "remove",
+        "sql": "json_remove",
+        "arity": "1.."
+      },
+      {
+        "case": "binaryRemove",
+        "sql": "jsonb_remove",
+        "arity": "1.."
+      },
+      {
+        "case": "patch",
+        "sql": "json_patch",
+        "arity": "2"
+      },
+      {
+        "case": "binaryPatch",
+        "sql": "jsonb_patch",
+        "arity": "2"
+      },
+      {
+        "case": "type",
+        "sql": "json_type",
+        "arity": "1..2"
+      },
+      {
+        "case": "arrayLength",
+        "sql": "json_array_length",
+        "arity": "1..2"
+      },
+      {
+        "case": "jsonQuote",
+        "sql": "json_quote",
+        "arity": "1"
+      },
+      {
+        "case": "pretty",
+        "sql": "json_pretty",
+        "arity": "1..2"
+      }
+    ],
+    "nativeCases": [
+      "f2d-json-insert-set-replace",
+      "f2d-json-remove-patch",
+      "f2d-json-inspection",
+      "f2d-json-value-provenance",
+      "f2d-json-mutation-arity-boundaries"
     ],
     "source": "https://www.sqlite.org/json1.html",
     "sourceSHA256": "9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d",

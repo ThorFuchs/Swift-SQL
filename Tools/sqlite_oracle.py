@@ -34,6 +34,29 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2d-json-mutation-arity-boundaries": (
+            "SELECT json_insert('{}'),json_set('{}'),json_replace('{}'),jsonb_insert('{}'),jsonb_set('{}'),jsonb_replace('{}'), "
+            "json_remove('{}'),jsonb_remove('{}'),json_type('{}'),json_array_length('[]'),json_pretty('{}'),json_quote(NULL)",
+            [], [('{}','{}','{}',b'\x0c',b'\x0c',b'\x0c','{}',b'\x0c','object',0,'{}','null')],
+        ),
+        "f2d-json-insert-set-replace": (
+            "SELECT json_insert('{}',?,?),json_set('{\"a\":1}','$.a',2),json_replace('{\"a\":1}','$.a',2), "
+            "jsonb_insert('{}','$.a',1),jsonb_set('{\"a\":1}','$.a',2),jsonb_replace('{\"a\":1}','$.a',2)",
+            ['$.a',1], [('{"a":1}','{"a":2}','{"a":2}',b'L\x1aa\x131',b'L\x17a\x132',b'L\x17a\x132')],
+        ),
+        "f2d-json-remove-patch": (
+            "SELECT json_remove('{\"a\":1,\"b\":2}','$.a'),jsonb_remove('{\"a\":1,\"b\":2}','$.a'), "
+            "json_patch('{\"a\":1}','{\"b\":2}'),jsonb_patch('{\"a\":1}','{\"b\":2}')",
+            [], [('{"b":2}',b'L\x17b\x132','{"a":1,"b":2}',b'\x8c\x17a\x131\x17b\x132')],
+        ),
+        "f2d-json-inspection": (
+            "SELECT json_type('{\"a\":null}','$.a'),json_type('{}','$.a'),json_array_length('{\"a\":[1,2]}','$.a'),json_quote(?),json_pretty('{\"a\":1}','.')",
+            ['[1]'], [('null',None,2,'"[1]"','{\n."a": 1\n}')],
+        ),
+        "f2d-json-value-provenance": (
+            "SELECT json_set('{}','$.a',?),json_set('{}','$.a',json(?)),json_extract('{\"a.b\":3}',?)",
+            ['[1]','[1]','$."a.b"'], [('{"a":"[1]"}','{"a":[1]}',3)],
+        ),
         "f2d-json-conversion-validation": (
             "SELECT json(?),jsonb(?),json_valid(?,1),json_valid(?,2),json_error_position(?)",
             [' {"a":1} ','{"a":1}','{a:1}','{a:1}','{'], [('{"a":1}', b'L\x17a\x131', 0, 1, 2)],

@@ -2,6 +2,22 @@ import SQL
 import Testing
 
 @Test
+func jsonMutationAndInspectionSignaturesPreserveOperands() throws {
+    let query = Select { Expression.call(JSONFunction.set, [.bind(.text("{}")), .bind(.text("$.a")), .bind(.text("[1]"))]) }
+    #expect(throws: SQLError.unsupportedFeature(.jsonFunctions)) { try query.emit(profile: .f2c) }
+    let result = try query.emit(profile: .f2d, limits: SQLLimits(nodes: 6, depth: 2))
+    #expect(result.sql == "SELECT json_set(?1, ?2, ?3)")
+    #expect(result.bindings == [.text("{}"), .text("$.a"), .text("[1]")])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2d, limits: SQLLimits(nodes: 5)) }
+    #expect(throws: SQLError.invalidJSONFunctionArity(.set)) { try Select { Expression.call(JSONFunction.set, [.literal(.text("{}")), .literal(.text("$.a"))]) }.emit(profile: .f2d) }
+    #expect(throws: SQLError.invalidJSONFunctionArity(.patch)) { try Select { Expression.call(JSONFunction.patch, [.literal(.text("{}"))]) }.emit(profile: .f2d) }
+    #expect(throws: SQLError.invalidJSONFunctionArity(.pretty)) { try Select { Expression.call(JSONFunction.pretty, []) }.emit(profile: .f2d) }
+    #expect(try Select { Expression.call(JSONFunction.binaryRemove, [.literal(.text("{}"))]) }.emit(profile: .f2d).sql == "SELECT jsonb_remove('{}')")
+    let existing = Select { Expression.call(.replace, [.literal(.text("a-b")), .literal(.text("-")), .literal(.text("/"))]); Expression.call(.quote, [.literal(.text("x"))]) }
+    #expect(try existing.emit(profile: .f2a).sql == "SELECT replace('a-b', '-', '/'), quote('x')")
+}
+
+@Test
 func jsonFunctionAdmissionSignaturesAndBudgets() throws {
     let query = Select { Expression.call(JSONFunction.extract, [.bind(.text("{\"a\":1}")), .bind(.text("$.a"))]) }
     #expect(throws: SQLError.unsupportedFeature(.jsonFunctions)) { try query.emit(profile: .f2c) }

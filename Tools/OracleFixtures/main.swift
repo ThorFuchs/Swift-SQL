@@ -131,6 +131,40 @@ private func fixtures() throws -> [Fixture] {
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
     return try [
+        Fixture("f2d-json-mutation-arity-boundaries", Select([
+            item(.call(JSONFunction.insert, [.literal(.text("{}"))])), item(.call(JSONFunction.set, [.literal(.text("{}"))])),
+            item(.call(JSONFunction.jsonReplace, [.literal(.text("{}"))])), item(.call(JSONFunction.binaryInsert, [.literal(.text("{}"))])),
+            item(.call(JSONFunction.binarySet, [.literal(.text("{}"))])), item(.call(JSONFunction.binaryReplace, [.literal(.text("{}"))])),
+            item(.call(JSONFunction.remove, [.literal(.text("{}"))])), item(.call(JSONFunction.binaryRemove, [.literal(.text("{}"))])),
+            item(.call(JSONFunction.type, [.literal(.text("{}"))])), item(.call(JSONFunction.arrayLength, [.literal(.text("[]"))])),
+            item(.call(JSONFunction.pretty, [.literal(.text("{}"))])), item(.call(JSONFunction.jsonQuote, [.literal(.null)])),
+        ]), profile: .f2d),
+        Fixture("f2d-json-insert-set-replace", Select([
+            item(.call(JSONFunction.insert, [.literal(.text("{}")), .bind(.text("$.a")), .bind(.integer(1))])),
+            item(.call(JSONFunction.set, [.literal(.text("{\"a\":1}")), .literal(.text("$.a")), .literal(.integer(2))])),
+            item(.call(JSONFunction.jsonReplace, [.literal(.text("{\"a\":1}")), .literal(.text("$.a")), .literal(.integer(2))])),
+            item(.call(JSONFunction.binaryInsert, [.literal(.text("{}")), .literal(.text("$.a")), .literal(.integer(1))])),
+            item(.call(JSONFunction.binarySet, [.literal(.text("{\"a\":1}")), .literal(.text("$.a")), .literal(.integer(2))])),
+            item(.call(JSONFunction.binaryReplace, [.literal(.text("{\"a\":1}")), .literal(.text("$.a")), .literal(.integer(2))])),
+        ]), profile: .f2d),
+        Fixture("f2d-json-remove-patch", Select([
+            item(.call(JSONFunction.remove, [.literal(.text("{\"a\":1,\"b\":2}")), .literal(.text("$.a"))])),
+            item(.call(JSONFunction.binaryRemove, [.literal(.text("{\"a\":1,\"b\":2}")), .literal(.text("$.a"))])),
+            item(.call(JSONFunction.patch, [.literal(.text("{\"a\":1}")), .literal(.text("{\"b\":2}"))])),
+            item(.call(JSONFunction.binaryPatch, [.literal(.text("{\"a\":1}")), .literal(.text("{\"b\":2}"))])),
+        ]), profile: .f2d),
+        Fixture("f2d-json-inspection", Select([
+            item(.call(JSONFunction.type, [.literal(.text("{\"a\":null}")), .literal(.text("$.a"))])),
+            item(.call(JSONFunction.type, [.literal(.text("{}")), .literal(.text("$.a"))])),
+            item(.call(JSONFunction.arrayLength, [.literal(.text("{\"a\":[1,2]}")), .literal(.text("$.a"))])),
+            item(.call(JSONFunction.jsonQuote, [.bind(.text("[1]"))])),
+            item(.call(JSONFunction.pretty, [.literal(.text("{\"a\":1}")), .literal(.text("."))])),
+        ]), profile: .f2d),
+        Fixture("f2d-json-value-provenance", Select([
+            item(.call(JSONFunction.set, [.literal(.text("{}")), .literal(.text("$.a")), .bind(.text("[1]"))])),
+            item(.call(JSONFunction.set, [.literal(.text("{}")), .literal(.text("$.a")), .call(JSONFunction.json, [.bind(.text("[1]"))])])),
+            item(.call(JSONFunction.extract, [.literal(.text("{\"a.b\":3}")), .bind(.text("$.\"a.b\""))])),
+        ]), profile: .f2d),
         Fixture("f2d-json-conversion-validation", Select([
             item(.call(JSONFunction.json, [.bind(.text(" {\"a\":1} "))])),
             item(.call(JSONFunction.jsonb, [.bind(.text("{\"a\":1}"))])),
