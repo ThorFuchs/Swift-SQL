@@ -423,6 +423,20 @@ def main():
                 or table_as["nativeCases"] != ["f3b-ctas-bound", "f3b-ctas-temp", "f3b-ctas-values", "f3b-ctas-if-not-exists", "f3b-ctas-duplicate"]
                 or "public struct SchemaTableAs:" not in table_as_source):
             raise RuntimeError("F3B CREATE TABLE AS ledger differs from its declared forms")
+        create_table = f3b["createTable"]
+        table_source = (ROOT / "Sources/SQL/Syntax/SchemaTable.swift").read_text()
+        declared_source = table_source.split("public enum SQLDeclaredType:", 1)[1].split("/// A basic", 1)[0]
+        constraints_source = table_source.split("public enum SchemaColumnConstraint:", 1)[1].split("/// One bounded", 1)[0]
+        declared_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', declared_source, re.M)]
+        constraint_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', constraints_source, re.M)]
+        if (create_table["feature"] != "schemaCreateTable" or create_table["rule"] != "F3B-D04"
+                or create_table["forms"] != ["optional TEMP", "optional IF NOT EXISTS", "nonempty ordered columns", "optional declared type", "ordered basic column constraints"]
+                or create_table["types"] != [{"case": "integer", "sql": "INTEGER"}, {"case": "real", "sql": "REAL"}, {"case": "text", "sql": "TEXT"}, {"case": "blob", "sql": "BLOB"}, {"case": "numeric", "sql": "NUMERIC"}]
+                or create_table["constraints"] != [{"case": "primaryKey", "sql": "PRIMARY KEY"}, {"case": "notNull", "sql": "NOT NULL"}, {"case": "unique", "sql": "UNIQUE"}]
+                or declared_cases != create_table["types"] or constraint_cases != create_table["constraints"]
+                or create_table["bindings"] != "forbidden" or create_table["resultType"] != "RenderedSchema"
+                or create_table["nativeCases"] != ["f3b-table-constraints", "f3b-table-types", "f3b-table-temp", "f3b-table-if-not-exists", "f3b-table-duplicate"]):
+            raise RuntimeError("F3B CREATE TABLE ledger differs from its declared forms")
         report["f3bFeatures"] = f3b
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]

@@ -117,6 +117,11 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3b-table-constraints": ("CREATE TABLE st_created(id INTEGER PRIMARY KEY, label TEXT NOT NULL UNIQUE)", [], {"schemaTable": {"name": "st_created", "schema": "main", "columns": [('id','INTEGER',0,None,1),('label','TEXT',1,None,0)], "created": True, "constraints": True}}),
+        "f3b-table-types": ("CREATE TABLE st_types(i INTEGER, r REAL, t TEXT, b BLOB, n NUMERIC, x)", [], {"schemaTable": {"name": "st_types", "schema": "main", "columns": [('i','INTEGER',0,None,0),('r','REAL',0,None,0),('t','TEXT',0,None,0),('b','BLOB',0,None,0),('n','NUMERIC',0,None,0),('x','',0,None,0)], "created": True}}),
+        "f3b-table-temp": ("CREATE TEMP TABLE st_temp(data BLOB)", [], {"schemaTable": {"name": "st_temp", "schema": "temp", "columns": [('data','BLOB',0,None,0)], "created": True}}),
+        "f3b-table-if-not-exists": ("CREATE TABLE IF NOT EXISTS st_existing(ignored TEXT)", [], {"schemaTable": {"name": "st_existing", "schema": "main", "columns": [('n','INT',0,None,0)], "created": False}}),
+        "f3b-table-duplicate": ("CREATE TABLE st_existing(ignored TEXT)", [], {"schemaTable": {"name": "st_existing", "schema": "main", "created": False, "error": "already exists", "errorPrefix": "table "}}),
         "f3b-ctas-bound": ("CREATE TABLE ct_created AS SELECT CAST(? AS INTEGER) AS n, ? AS tag", ['42','x'], {"schemaTableAs": {"name": "ct_created", "schema": "main", "columns": [('n','INT',0,None,0),('tag','',0,None,0)], "rows": [(42,'x')], "created": True}}),
         "f3b-ctas-temp": ("CREATE TEMP TABLE ct_temp AS SELECT ? AS n", [7], {"schemaTableAs": {"name": "ct_temp", "schema": "temp", "columns": [('n','',0,None,0)], "rows": [(7,)], "created": True}}),
         "f3b-ctas-values": ("CREATE TABLE ct_values AS VALUES (?)", [8], {"schemaTableAs": {"name": "ct_values", "schema": "main", "columns": [('column1','',0,None,0)], "rows": [(8,)], "created": True}}),
@@ -780,6 +785,74 @@ def parameter_slots(sql):
     return slots
 
 
+def verify_schema_table(sql, bindings, expected):
+    """Check column metadata, constraint behavior and rollback in a fresh database."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        connection.executescript("CREATE TABLE st_existing(n INT); INSERT INTO st_existing VALUES(11);")
+        def snapshot():
+            result = []
+            for schema in ("main", "temp"):
+                result += [(schema, *row) for row in connection.execute(
+                    f"SELECT type,name,tbl_name,sql FROM {schema}.sqlite_schema WHERE name GLOB 'st_*' ORDER BY name").fetchall()]
+            return result
+        before = snapshot()
+        connection.execute("BEGIN")
+        try:
+            connection.execute(sql, bindings)
+        except sqlite3.Error as error:
+            if ("error" not in expected or expected["error"] not in str(error)
+                    or not str(error).startswith(expected.get("errorPrefix", ""))):
+                raise AssertionError("unexpected native CREATE TABLE error") from error
+        else:
+            if "error" in expected:
+                raise AssertionError("expected native CREATE TABLE error was not raised")
+        after = snapshot()
+        if expected["created"]:
+            added = [row for row in after if row not in before]
+            if len(added) != 1 or added[0][:4] != (expected["schema"], "table", expected["name"], expected["name"]) or not added[0][4]:
+                raise AssertionError("created table metadata differs")
+            if [row for row in after if row != added[0]] != before:
+                raise AssertionError("CREATE TABLE unexpectedly changed existing metadata")
+        elif exact(after) != exact(before):
+            raise AssertionError("existing schema unexpectedly changed")
+        if "error" not in expected:
+            # Names are fixed independent fixture references, not SQL input.
+            schema = expected["schema"]; name = expected["name"]
+            info = connection.execute(f'PRAGMA {schema}.table_info("{name}")').fetchall()
+            columns = [(r[1], r[2], r[3], r[4], r[5]) for r in info]
+            if exact(columns) != exact(expected["columns"]):
+                raise AssertionError("CREATE TABLE column metadata differs")
+            if expected.get("constraints"):
+                indexes = connection.execute('PRAGMA main.index_list("st_created")').fetchall()
+                if len(indexes) != 1 or indexes[0][2] != 1 or indexes[0][3] != 'u':
+                    raise AssertionError("native unique constraint index differs")
+                connection.execute("INSERT INTO st_created(id,label) VALUES(1,'value')")
+                for statement, fragment in (("INSERT INTO st_created(id,label) VALUES(2,NULL)", "NOT NULL constraint failed"),
+                                            ("INSERT INTO st_created(id,label) VALUES(2,'value')", "UNIQUE constraint failed")):
+                    try:
+                        connection.execute(statement)
+                    except sqlite3.IntegrityError as error:
+                        if fragment not in str(error):
+                            raise AssertionError("unexpected native column constraint error") from error
+                    else:
+                        raise AssertionError("expected native column constraint error was not raised")
+                if connection.execute("SELECT id,label FROM st_created").fetchall() != [(1,'value')]:
+                    raise AssertionError("column constraint failure changed prior row")
+        if not connection.in_transaction:
+            raise AssertionError("CREATE TABLE unexpectedly ended transaction")
+        connection.rollback()
+        if exact(snapshot()) != exact(before):
+            raise AssertionError("CREATE TABLE rollback failed to restore metadata")
+        if expected["created"] and connection.execute(
+                f"SELECT name FROM {expected['schema']}.sqlite_schema WHERE tbl_name=?", (expected["name"],)).fetchall():
+            raise AssertionError("CREATE TABLE rollback left associated schema objects")
+    finally:
+        connection.close()
+
+
 def verify_schema_table_as(sql, bindings, expected):
     """Check CTAS schema, affinity, rows and rollback in a fresh database."""
     connection = sqlite3.connect(":memory:")
@@ -1096,6 +1169,13 @@ def main():
                     plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
                     if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
                         raise AssertionError("native query plan contradicts the explicit index requirement")
+                if isinstance(expected, dict) and "schemaTable" in expected:
+                    verify_schema_table(reference_sql, reference_bindings, expected["schemaTable"])
+                    verify_schema_table(sql, bindings, expected["schemaTable"])
+                    outcome = "expected-native-error" if "error" in expected["schemaTable"] else "schema-and-rollback"
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict) and "schemaTableAs" in expected:
                     verify_schema_table_as(reference_sql, reference_bindings, expected["schemaTableAs"])
                     verify_schema_table_as(sql, bindings, expected["schemaTableAs"])

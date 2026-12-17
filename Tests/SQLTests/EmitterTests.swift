@@ -2,6 +2,23 @@ import SQL
 import Testing
 
 @Test
+func schemaTablePreservesColumnRolesAndBudgets() throws {
+    let table = SchemaTable(QualifiedName("items"), columns: [
+        SchemaColumn(Identifier("id"), type: .integer, constraints: [.primaryKey]),
+        SchemaColumn(Identifier("label"), type: .text, constraints: [.notNull, .unique]),
+    ], ifNotExists: true)
+    let result = try table.emit(profile: .f3b, limits: SQLLimits(nodes: 7, clauseItems: 2))
+    #expect(result.sql == "CREATE TABLE IF NOT EXISTS \"items\" (\"id\" INTEGER PRIMARY KEY, \"label\" TEXT NOT NULL UNIQUE)")
+    #expect(result.bindings.isEmpty)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try table.emit(profile: .f3b, limits: SQLLimits(nodes: 6)) }
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try table.emit(profile: .f3b, limits: SQLLimits(clauseItems: 1)) }
+    #expect(throws: SQLError.unsupportedFeature(.schemaCreateTable)) { try table.emit(profile: .f3a) }
+    #expect(throws: SQLError.emptyClause(.tableColumns)) { try SchemaTable(QualifiedName("t"), columns: []).emit(profile: .f3b) }
+    let oversized = SchemaColumn(Identifier("secret"), constraints: Array(repeating: .unique, count: 4097))
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try SchemaTable(QualifiedName("t"), columns: [oversized]).emit(profile: .f3b) }
+}
+
+@Test
 func schemaTableAsPreservesBindingsAndBudgets() throws {
     let query = Query.select(Select([.expression(.bind(.integer(42)), alias: Identifier("n")), .expression(.bind(.text("x")), alias: Identifier("tag"))]))
     let table = SchemaTableAs(QualifiedName("result"), temporary: true, ifNotExists: true, query: query)

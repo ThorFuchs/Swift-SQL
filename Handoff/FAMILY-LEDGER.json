@@ -1771,17 +1771,23 @@
       "form": "CREATE [TEMP] TABLE [IF NOT EXISTS]",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits CREATE TABLE with optional TEMP, IF NOT EXISTS and bounded basic column definitions; execution remains consumer-owned.",
+      "admittedSubforms": [
+        "CREATE TABLE with nonempty ordered basic columns and optional TEMP/IF NOT EXISTS"
+      ],
       "remainingSubforms": [
-        "CREATE TABLE, TEMP/TEMPORARY and IF NOT EXISTS"
+        "Table constraints, table options and broader native schema contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D04",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaTablePreservesColumnRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f3b-table-constraints,f3b-table-types,f3b-table-temp,f3b-table-if-not-exists,f3b-table-duplicate"
       ]
     },
     {
@@ -1813,17 +1819,23 @@
       "form": "Column definition, type name (size/precision)",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits five closed declared type names or no type on a structured column.",
+      "admittedSubforms": [
+        "INTEGER, REAL, TEXT, BLOB, NUMERIC or no declared type"
+      ],
       "remainingSubforms": [
-        "Column definitions and structured declared type names with size/precision"
+        "Other and multiword type names, size/precision and further affinity contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D04",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaTablePreservesColumnRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f3b-table-constraints,f3b-table-types,f3b-table-temp,f3b-table-if-not-exists,f3b-table-duplicate"
       ]
     },
     {
@@ -1831,18 +1843,23 @@
       "form": "Column PK [ASC/DESC] [AUTOINCREMENT], NOT NULL, UNIQUE",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits ordered PRIMARY KEY, NOT NULL and UNIQUE column constraints; SQLite determines their effects.",
+      "admittedSubforms": [
+        "Basic column PRIMARY KEY, NOT NULL and UNIQUE constraints"
+      ],
       "remainingSubforms": [
-        "Column PRIMARY KEY, sort direction and AUTOINCREMENT",
-        "NOT NULL and UNIQUE with explicit conflict clauses"
+        "PK ordering and AUTOINCREMENT, conflict clauses, named constraints and further native contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D04",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaTablePreservesColumnRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f3b-table-constraints,f3b-table-types,f3b-table-temp,f3b-table-if-not-exists,f3b-table-duplicate"
       ]
     },
     {

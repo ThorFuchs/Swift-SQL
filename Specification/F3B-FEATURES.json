@@ -39,7 +39,7 @@
     ],
     "negativeControl": "Tests/CompileFail/SchemaAsQuery.swift"
   },
-  "scope": "DROP, CREATE VIEW and CREATE TABLE AS subsets; no full DDL or trigger-definition claim",
+  "scope": "DROP, CREATE VIEW, CREATE TABLE AS and basic CREATE TABLE subsets; no full DDL or trigger-definition claim",
   "view": {
     "feature": "schemaView",
     "rule": "F3B-D02",
@@ -76,6 +76,62 @@
       "f3b-ctas-values",
       "f3b-ctas-if-not-exists",
       "f3b-ctas-duplicate"
+    ]
+  },
+  "createTable": {
+    "feature": "schemaCreateTable",
+    "rule": "F3B-D04",
+    "forms": [
+      "optional TEMP",
+      "optional IF NOT EXISTS",
+      "nonempty ordered columns",
+      "optional declared type",
+      "ordered basic column constraints"
+    ],
+    "types": [
+      {
+        "case": "integer",
+        "sql": "INTEGER"
+      },
+      {
+        "case": "real",
+        "sql": "REAL"
+      },
+      {
+        "case": "text",
+        "sql": "TEXT"
+      },
+      {
+        "case": "blob",
+        "sql": "BLOB"
+      },
+      {
+        "case": "numeric",
+        "sql": "NUMERIC"
+      }
+    ],
+    "constraints": [
+      {
+        "case": "primaryKey",
+        "sql": "PRIMARY KEY"
+      },
+      {
+        "case": "notNull",
+        "sql": "NOT NULL"
+      },
+      {
+        "case": "unique",
+        "sql": "UNIQUE"
+      }
+    ],
+    "bindings": "forbidden",
+    "resultType": "RenderedSchema",
+    "nativeCases": [
+      "f3b-table-constraints",
+      "f3b-table-types",
+      "f3b-table-temp",
+      "f3b-table-if-not-exists",
+      "f3b-table-duplicate"
     ]
   }
 }

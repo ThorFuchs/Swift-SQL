@@ -498,3 +498,25 @@ let result = try statement.emit(profile: .f3b)
 precondition(result.sql == "CREATE TABLE \"results\" AS SELECT ?1 AS \"n\"")
 precondition(result.bindings == [.integer(42)])
 ```
+
+## Creating a table from columns
+
+``SchemaTable`` creates a bounded ordered list of ``SchemaColumn`` definitions.
+The current ``SQLDeclaredType`` subset is INTEGER, REAL, TEXT, BLOB and NUMERIC;
+a column may omit its type. ``SchemaColumnConstraint`` currently supports
+PRIMARY KEY, NOT NULL and UNIQUE in source order. SQLite determines duplicate
+names, constraint interactions, indexes and native errors. More type names,
+constraint clauses and table options remain outside this subset. The emitted
+``RenderedSchema`` contains no bindings and grants no execution authority.
+
+```swift
+import SQL
+
+let table = SchemaTable(QualifiedName("people"), columns: [
+    SchemaColumn(Identifier("id"), type: .integer, constraints: [.primaryKey]),
+    SchemaColumn(Identifier("name"), type: .text, constraints: [.notNull, .unique]),
+])
+let result = try table.emit(profile: .f3b)
+precondition(result.sql == "CREATE TABLE \"people\" (\"id\" INTEGER PRIMARY KEY, \"name\" TEXT NOT NULL UNIQUE)")
+precondition(result.bindings.isEmpty)
+```
