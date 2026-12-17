@@ -117,6 +117,12 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3b-reference-no-action": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON DELETE NO ACTION ON UPDATE CASCADE)", [], {"schemaReference": {"action": "NO ACTION", "implicit": False, "outcome": "restricted"}}),
+        "f3b-reference-restrict": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON DELETE RESTRICT ON UPDATE CASCADE)", [], {"schemaReference": {"action": "RESTRICT", "implicit": False, "outcome": "restricted"}}),
+        "f3b-reference-set-null": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON DELETE SET NULL ON UPDATE CASCADE)", [], {"schemaReference": {"action": "SET NULL", "implicit": False, "outcome": "null"}}),
+        "f3b-reference-set-default": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON DELETE SET DEFAULT ON UPDATE CASCADE)", [], {"schemaReference": {"action": "SET DEFAULT", "implicit": False, "outcome": "default"}}),
+        "f3b-reference-cascade": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON DELETE CASCADE ON UPDATE CASCADE)", [], {"schemaReference": {"action": "CASCADE", "implicit": False, "outcome": "cascade"}}),
+        "f3b-reference-implicit": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent ON DELETE CASCADE ON UPDATE CASCADE)", [], {"schemaReference": {"action": "CASCADE", "implicit": True, "outcome": "cascade"}}),
         "f3b-column-defaults": ("CREATE TABLE st_defaults(n INTEGER DEFAULT -7, r REAL DEFAULT 1.5, t TEXT DEFAULT 'O''Brien' COLLATE NOCASE UNIQUE, b BLOB DEFAULT X'00FF', z TEXT DEFAULT NULL)", [], {"schemaTable": {"name": "st_defaults", "schema": "main", "columns": [('n','INTEGER',0,'-7',0),('r','REAL',0,'1.5',0),('t','TEXT',0,"'O''Brien'",0),('b','BLOB',0,"X'00FF'",0),('z','TEXT',0,'NULL',0)], "created": True, "defaults": True}}),
         "f3b-column-collation-missing": ("CREATE TABLE st_unavailable(a TEXT COLLATE missing_collation)", [], {"schemaTable": {"name": "st_unavailable", "schema": "main", "created": False, "error": "missing_collation", "errorPrefix": "no such collation sequence:"}}),
         "f3b-table-constraints": ("CREATE TABLE st_created(id INTEGER PRIMARY KEY, label TEXT NOT NULL UNIQUE)", [], {"schemaTable": {"name": "st_created", "schema": "main", "columns": [('id','INTEGER',0,None,1),('label','TEXT',1,None,0)], "created": True, "constraints": True}}),
@@ -787,6 +793,62 @@ def parameter_slots(sql):
     return slots
 
 
+def verify_schema_reference(sql, bindings, expected):
+    """Check FK metadata and actions with enforcement enabled in a disposable database."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        connection.execute("PRAGMA foreign_keys=ON")
+        if connection.execute("PRAGMA foreign_keys").fetchone() != (1,):
+            raise AssertionError("foreign-key enforcement could not be enabled")
+        connection.executescript("CREATE TABLE fk_parent(id INTEGER PRIMARY KEY); INSERT INTO fk_parent VALUES(1),(9);")
+        def snapshot():
+            return connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema WHERE name GLOB 'fk_*' ORDER BY name").fetchall()
+        before = snapshot()
+        connection.execute("BEGIN")
+        connection.execute(sql, bindings)
+        after = snapshot()
+        added = [row for row in after if row not in before]
+        if len(added) != 1 or added[0][:3] != ("table", "fk_child", "fk_child"):
+            raise AssertionError("foreign-key table metadata differs")
+        if [row for row in after if row != added[0]] != before:
+            raise AssertionError("foreign-key table altered prior schema")
+        links = connection.execute('PRAGMA foreign_key_list("fk_child")').fetchall()
+        target_column = None if expected["implicit"] else "id"
+        if len(links) != 1 or links[0][2:] != ("fk_parent", "parent_id", target_column, "CASCADE", expected["action"], "NONE"):
+            raise AssertionError("foreign-key metadata differs")
+        try:
+            connection.execute("INSERT INTO fk_child VALUES(123)")
+        except sqlite3.IntegrityError as error:
+            if "FOREIGN KEY constraint failed" not in str(error):
+                raise AssertionError("unexpected invalid-reference error") from error
+        else:
+            raise AssertionError("foreign-key enforcement accepted a missing parent")
+        connection.execute("INSERT INTO fk_child VALUES(1)")
+        connection.execute("UPDATE fk_parent SET id=2 WHERE id=1")
+        if connection.execute("SELECT parent_id FROM fk_child").fetchall() != [(2,)]:
+            raise AssertionError("ON UPDATE CASCADE failed")
+        try:
+            connection.execute("DELETE FROM fk_parent WHERE id=2")
+        except sqlite3.IntegrityError as error:
+            if expected["outcome"] != "restricted" or "FOREIGN KEY constraint failed" not in str(error):
+                raise AssertionError("unexpected ON DELETE error") from error
+        else:
+            if expected["outcome"] == "restricted":
+                raise AssertionError("restricted deletion unexpectedly succeeded")
+        expected_children = {"restricted": [(2,)], "null": [(None,)], "default": [(9,)], "cascade": []}[expected["outcome"]]
+        if connection.execute("SELECT parent_id FROM fk_child").fetchall() != expected_children:
+            raise AssertionError("ON DELETE action produced unexpected rows")
+        if connection.execute("PRAGMA foreign_key_check").fetchall() or not connection.in_transaction:
+            raise AssertionError("foreign-key check or transaction state differs")
+        connection.rollback()
+        if exact(snapshot()) != exact(before) or connection.execute("SELECT id FROM fk_parent ORDER BY id").fetchall() != [(1,), (9,)]:
+            raise AssertionError("foreign-key rollback failed to restore schema and rows")
+    finally:
+        connection.close()
+
+
 def verify_schema_table(sql, bindings, expected):
     """Check column metadata, constraint behavior and rollback in a fresh database."""
     connection = sqlite3.connect(":memory:")
@@ -1167,6 +1229,17 @@ def main():
                 raise RuntimeError("CREATE VIEW parameter control unexpectedly succeeded")
         report["schemaViewBindingNegativeControl"] = "PASS: native SQLite rejects bind parameters in main and temporary views"
 
+        foreign_key_off = sqlite3.connect(":memory:")
+        try:
+            foreign_key_off.execute("PRAGMA foreign_keys=OFF")
+            foreign_key_off.executescript("CREATE TABLE parent(id INTEGER PRIMARY KEY); CREATE TABLE child(p INTEGER REFERENCES parent(id));")
+            foreign_key_off.execute("INSERT INTO child VALUES(123)")
+            if foreign_key_off.execute("PRAGMA foreign_keys").fetchone() != (0,) or foreign_key_off.execute("SELECT p FROM child").fetchall() != [(123,)]:
+                raise RuntimeError("foreign-key OFF control differs")
+        finally:
+            foreign_key_off.close()
+        report["foreignKeySwitchControl"] = "PASS: explicit OFF permits a missing parent; ON action fixtures enforce references"
+
         for fixture in document["fixtures"]:
             result = {"id": fixture["id"], "status": "FAIL"}
             try:
@@ -1185,6 +1258,12 @@ def main():
                     plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
                     if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
                         raise AssertionError("native query plan contradicts the explicit index requirement")
+                if isinstance(expected, dict) and "schemaReference" in expected:
+                    verify_schema_reference(reference_sql, reference_bindings, expected["schemaReference"])
+                    verify_schema_reference(sql, bindings, expected["schemaReference"])
+                    result.update(status="PASS", outcome="schema-and-rollback", bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict) and "schemaTable" in expected:
                     verify_schema_table(reference_sql, reference_bindings, expected["schemaTable"])
                     verify_schema_table(sql, bindings, expected["schemaTable"])

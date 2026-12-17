@@ -2,6 +2,19 @@ import SQL
 import Testing
 
 @Test
+func schemaColumnReferencesPreserveActionsAndBudgets() throws {
+    let reference = SchemaReference(Identifier("parent"), column: Identifier("id"), onDelete: .cascade, onUpdate: .setNull)
+    let table = SchemaTable(QualifiedName("child"), columns: [SchemaColumn(Identifier("parent_id"), type: .integer, reference: reference)])
+    let result = try table.emit(profile: .f3b, limits: SQLLimits(nodes: 6, clauseItems: 1))
+    #expect(result.sql == "CREATE TABLE \"child\" (\"parent_id\" INTEGER REFERENCES \"parent\" (\"id\") ON DELETE CASCADE ON UPDATE SET NULL)")
+    #expect(result.bindings.isEmpty)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try table.emit(profile: .f3b, limits: SQLLimits(nodes: 5)) }
+    #expect(throws: SQLError.unsupportedFeature(.schemaCreateTable)) { try table.emit(profile: .f3a) }
+    let invalid = SchemaReference(Identifier("bad\0name"), onDelete: .noAction)
+    #expect(throws: SQLError.nulInIdentifier) { try SchemaTable(QualifiedName("t"), columns: [SchemaColumn(Identifier("x"), reference: invalid)]).emit(profile: .f3b) }
+}
+
+@Test
 func schemaColumnDefaultsAndCollationAreBoundedLiterals() throws {
     let column = SchemaColumn(Identifier("label"), type: .text, defaultValue: .literal(.text("O'Brien")), collation: Identifier("NOCASE"), constraints: [.unique])
     let table = SchemaTable(QualifiedName("items"), columns: [column])

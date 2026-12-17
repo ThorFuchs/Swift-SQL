@@ -28,6 +28,37 @@ public enum SchemaDefault: Sendable {
     case literal(SQLValue)
 }
 
+/// A structured foreign-key action; enforcement is a connection capability.
+public enum SchemaReferenceAction: String, Sendable {
+    /// SQLite NO ACTION.
+    case noAction = "NO ACTION"
+    /// SQLite RESTRICT.
+    case restrict = "RESTRICT"
+    /// SQLite SET NULL.
+    case setNull = "SET NULL"
+    /// SQLite SET DEFAULT.
+    case setDefault = "SET DEFAULT"
+    /// SQLite CASCADE.
+    case cascade = "CASCADE"
+}
+
+/// A column REFERENCES target with optional explicitly ordered actions.
+public struct SchemaReference: Sendable {
+    /// The unqualified referenced table name.
+    public let table: Identifier
+    /// Optional single referenced column; nil uses SQLite's native target rules.
+    public let column: Identifier?
+    /// Optional ON DELETE action.
+    public let onDelete: SchemaReferenceAction?
+    /// Optional ON UPDATE action.
+    public let onUpdate: SchemaReferenceAction?
+
+    /// Constructs a structured column reference without inspecting a database.
+    public init(_ table: Identifier, column: Identifier? = nil, onDelete: SchemaReferenceAction? = nil, onUpdate: SchemaReferenceAction? = nil) {
+        self.table = table; self.column = column; self.onDelete = onDelete; self.onUpdate = onUpdate
+    }
+}
+
 /// One bounded structured CREATE TABLE column definition.
 public struct SchemaColumn: Sendable {
     /// The unqualified column name.
@@ -38,20 +69,23 @@ public struct SchemaColumn: Sendable {
     public let defaultValue: SchemaDefault?
     /// Optional named collation; native registration is independent.
     public let collation: Identifier?
+    /// Optional structured foreign-key reference.
+    public let reference: SchemaReference?
     /// Basic constraints in their original order.
     public let constraints: [SchemaColumnConstraint]
     /// The first construction diagnostic, if any.
     public let diagnostic: SQLError?
 
     /// Constructs a bounded column definition without executing SQL.
-    public init(_ name: Identifier, type: SQLDeclaredType? = nil, defaultValue: SchemaDefault? = nil, collation: Identifier? = nil, constraints: [SchemaColumnConstraint] = []) {
+    public init(_ name: Identifier, type: SQLDeclaredType? = nil, defaultValue: SchemaDefault? = nil, collation: Identifier? = nil, reference: SchemaReference? = nil, constraints: [SchemaColumnConstraint] = []) {
         var clauseCount = constraints.count
         if defaultValue != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
         if collation != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
+        if reference != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
         if clauseCount > SyntaxLimits.maximumClauseItems {
-            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.constraints = []; self.diagnostic = .limitExceeded(.clauseItems)
+            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.constraints = []; self.diagnostic = .limitExceeded(.clauseItems)
         } else {
-            self.name = name; self.type = type; self.defaultValue = defaultValue; self.collation = collation; self.constraints = constraints; self.diagnostic = nil
+            self.name = name; self.type = type; self.defaultValue = defaultValue; self.collation = collation; self.reference = reference; self.constraints = constraints; self.diagnostic = nil
         }
     }
 }
@@ -90,6 +124,11 @@ public struct SchemaTable: Sendable {
             var additional = column.constraints.count
             if column.defaultValue != nil { additional += 1 }
             if column.collation != nil { additional += 1 }
+            if let reference = column.reference {
+                additional += 1
+                if reference.onDelete != nil { additional += 1 }
+                if reference.onUpdate != nil { additional += 1 }
+            }
             guard additional <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
             nodes += additional
         }

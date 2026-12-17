@@ -539,3 +539,23 @@ let result = try SchemaTable(QualifiedName("people"), columns: [label]).emit(pro
 precondition(result.sql == "CREATE TABLE \"people\" (\"label\" TEXT DEFAULT 'O''Brien' COLLATE \"NOCASE\" UNIQUE)")
 precondition(result.bindings.isEmpty)
 ```
+
+## Column references
+
+``SchemaReference`` represents a column `REFERENCES` target with an optional
+single target column and optional ON DELETE and ON UPDATE actions. The five
+explicit ``SchemaReferenceAction`` values are syntax choices. SQLite foreign
+key enforcement is controlled by the consumer's connection; this API neither
+enables nor probes it. SQLite resolves the parent key and determines action
+behavior. Composite table-level foreign keys, MATCH and deferrability are not
+part of this form.
+
+```swift
+import SQL
+
+let reference = SchemaReference(Identifier("parent"), column: Identifier("id"), onDelete: .cascade)
+let child = SchemaTable(QualifiedName("child"), columns: [SchemaColumn(Identifier("parent_id"), type: .integer, reference: reference)])
+let result = try child.emit(profile: .f3b)
+precondition(result.sql == "CREATE TABLE \"child\" (\"parent_id\" INTEGER REFERENCES \"parent\" (\"id\") ON DELETE CASCADE)")
+precondition(result.bindings.isEmpty)
+```

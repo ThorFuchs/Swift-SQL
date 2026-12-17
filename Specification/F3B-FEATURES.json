@@ -39,7 +39,7 @@
     ],
     "negativeControl": "Tests/CompileFail/SchemaAsQuery.swift"
   },
-  "scope": "DROP, CREATE VIEW, CREATE TABLE AS and basic CREATE TABLE with literal defaults/collation; no full DDL or trigger-definition claim",
+  "scope": "DROP, CREATE VIEW, CREATE TABLE AS and basic CREATE TABLE with literals, collation and column references; no full DDL or trigger-definition claim",
   "view": {
     "feature": "schemaView",
     "rule": "F3B-D02",
@@ -150,6 +150,7 @@
     "order": [
       "DEFAULT",
       "COLLATE",
+      "REFERENCES",
       "basic constraints"
     ],
     "bindings": "forbidden",
@@ -159,5 +160,51 @@
       "f3b-column-collation-missing"
     ],
     "negativeControl": "Tests/CompileFail/SchemaDefaultBinding.swift"
+  },
+  "columnReferences": {
+    "feature": "schemaColumnReferences",
+    "rule": "F3B-D06",
+    "forms": [
+      "unqualified referenced table",
+      "optional single referenced column",
+      "optional ON DELETE",
+      "optional ON UPDATE"
+    ],
+    "actions": [
+      {
+        "case": "noAction",
+        "sql": "NO ACTION"
+      },
+      {
+        "case": "restrict",
+        "sql": "RESTRICT"
+      },
+      {
+        "case": "setNull",
+        "sql": "SET NULL"
+      },
+      {
+        "case": "setDefault",
+        "sql": "SET DEFAULT"
+      },
+      {
+        "case": "cascade",
+        "sql": "CASCADE"
+      }
+    ],
+    "order": [
+      "ON DELETE",
+      "ON UPDATE"
+    ],
+    "bindings": "forbidden",
+    "nativeCases": [
+      "f3b-reference-no-action",
+      "f3b-reference-restrict",
+      "f3b-reference-set-null",
+      "f3b-reference-set-default",
+      "f3b-reference-cascade",
+      "f3b-reference-implicit"
+    ],
+    "runtime": "foreign-key enforcement is a consumer connection setting"
   }
 }

@@ -116,6 +116,8 @@ public enum SQLiteFeature: String, Sendable {
     case schemaColumnDefaults
     /// Named COLLATE clauses in structured column definitions.
     case schemaColumnCollation
+    /// Structured column REFERENCES clauses with explicit actions.
+    case schemaColumnReferences
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -214,6 +216,7 @@ public struct SQLiteProfile: Sendable {
         case .schemaCreateTable: f3bEnabled
         case .schemaColumnDefaults: f3bEnabled
         case .schemaColumnCollation: f3bEnabled
+        case .schemaColumnReferences: f3bEnabled
         }
     }
 }

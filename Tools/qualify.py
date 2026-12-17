@@ -426,7 +426,7 @@ def main():
         create_table = f3b["createTable"]
         table_source = (ROOT / "Sources/SQL/Syntax/SchemaTable.swift").read_text()
         declared_source = table_source.split("public enum SQLDeclaredType:", 1)[1].split("/// A basic", 1)[0]
-        constraints_source = table_source.split("public enum SchemaColumnConstraint:", 1)[1].split("/// One bounded", 1)[0]
+        constraints_source = table_source.split("public enum SchemaColumnConstraint:", 1)[1].split("/// An explicit literal default", 1)[0]
         declared_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', declared_source, re.M)]
         constraint_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', constraints_source, re.M)]
         if (create_table["feature"] != "schemaCreateTable" or create_table["rule"] != "F3B-D04"
@@ -440,12 +440,23 @@ def main():
         column_defaults = f3b["columnDefaultsAndCollation"]
         if (column_defaults["features"] != ["schemaColumnDefaults", "schemaColumnCollation"] or column_defaults["rule"] != "F3B-D05"
                 or column_defaults["literalKinds"] != ["null", "integer", "finite real", "text", "blob"]
-                or column_defaults["order"] != ["DEFAULT", "COLLATE", "basic constraints"] or column_defaults["bindings"] != "forbidden"
+                or column_defaults["order"] != ["DEFAULT", "COLLATE", "REFERENCES", "basic constraints"] or column_defaults["bindings"] != "forbidden"
                 or column_defaults["collation"] != "named identifier; provider independent"
                 or column_defaults["nativeCases"] != ["f3b-column-defaults", "f3b-column-collation-missing"]
                 or column_defaults["negativeControl"] != "Tests/CompileFail/SchemaDefaultBinding.swift"
                 or "public enum SchemaDefault:" not in table_source or "case literal(SQLValue)" not in table_source):
             raise RuntimeError("F3B column default and collation ledger differs from its declared forms")
+        references = f3b["columnReferences"]
+        references_source = table_source.split("public enum SchemaReferenceAction:", 1)[1].split("/// A column REFERENCES", 1)[0]
+        reference_actions = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', references_source, re.M)]
+        if (references["feature"] != "schemaColumnReferences" or references["rule"] != "F3B-D06"
+                or references["forms"] != ["unqualified referenced table", "optional single referenced column", "optional ON DELETE", "optional ON UPDATE"]
+                or references["actions"] != [{"case": "noAction", "sql": "NO ACTION"}, {"case": "restrict", "sql": "RESTRICT"}, {"case": "setNull", "sql": "SET NULL"}, {"case": "setDefault", "sql": "SET DEFAULT"}, {"case": "cascade", "sql": "CASCADE"}]
+                or reference_actions != references["actions"] or references["order"] != ["ON DELETE", "ON UPDATE"]
+                or references["bindings"] != "forbidden" or references["runtime"] != "foreign-key enforcement is a consumer connection setting"
+                or references["nativeCases"] != ["f3b-reference-no-action", "f3b-reference-restrict", "f3b-reference-set-null", "f3b-reference-set-default", "f3b-reference-cascade", "f3b-reference-implicit"]
+                or "public struct SchemaReference:" not in table_source):
+            raise RuntimeError("F3B column references ledger differs from its declared forms")
         report["f3bFeatures"] = f3b
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
@@ -580,7 +591,7 @@ def main():
         oracle_result = run("sqlite-oracle", oracle_command, env=oracle_environment, expect=None)
         oracle = json.loads(oracle_result.stdout)
         report["nativeOracle"] = {key: oracle[key] for key in (
-            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "schemaViewBindingNegativeControl", "fixtureSHA256"
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "schemaViewBindingNegativeControl", "foreignKeySwitchControl", "fixtureSHA256"
         ) if key in oracle}
         if oracle_result.returncode != 0 or oracle.get("status") != "PASS":
             if oracle.get("status") == "HOLD":

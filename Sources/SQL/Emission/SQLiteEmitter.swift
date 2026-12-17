@@ -112,6 +112,7 @@ struct SQLiteEmitter {
             var clauseCount = column.constraints.count
             if column.defaultValue != nil { clauseCount += 1 }
             if column.collation != nil { clauseCount += 1 }
+            if column.reference != nil { clauseCount += 1 }
             try listSize(clauseCount)
             if let defaultValue = column.defaultValue {
                 guard profile.admits(.schemaColumnDefaults) else { throw .unsupportedFeature(.schemaColumnDefaults) }
@@ -121,6 +122,13 @@ struct SQLiteEmitter {
             if let collation = column.collation {
                 guard profile.admits(.schemaColumnCollation) else { throw .unsupportedFeature(.schemaColumnCollation) }
                 try visit(); try write(" COLLATE "); try identifier(collation)
+            }
+            if let reference = column.reference {
+                guard profile.admits(.schemaColumnReferences) else { throw .unsupportedFeature(.schemaColumnReferences) }
+                try visit(); try write(" REFERENCES "); try identifier(reference.table)
+                if let target = reference.column { try write(" ("); try identifier(target); try write(")") }
+                if let action = reference.onDelete { try visit(); try write(" ON DELETE "); try write(action.rawValue) }
+                if let action = reference.onUpdate { try visit(); try write(" ON UPDATE "); try write(action.rawValue) }
             }
             for constraint in column.constraints {
                 try visit(); try write(" "); try write(constraint.rawValue)
