@@ -1,5 +1,23 @@
 # Expression reference
 
+## FTS5 auxiliary functions
+
+The F2D profile admits checked `bm25`, `highlight`, `snippet` and
+`fts5_get_locale` calls through ``FTS5Function``. The first argument is a
+quoted table identifier, not a string binding; SQLite determines the required
+FTS context and provider availability. A bound MATCH argument is SQL data but
+still has FTS5 query-language semantics.
+
+```swift
+import SQL
+
+let call = Expression.fts5(.highlight, table: Identifier("docs_fts"),
+                           arguments: [.literal(.integer(0)), .bind(.text("[")), .bind(.text("]"))])
+let result = try Select { call }.emit(profile: .f2d)
+precondition(result.sql == "SELECT highlight(\"docs_fts\", 0, ?1, ?2)")
+precondition(result.bindings == [.text("["), .text("]")])
+```
+
 ## JSON and JSONB calls
 
 The experimental `.f2d` profile admits the checked ``JSONFunction`` conversion,

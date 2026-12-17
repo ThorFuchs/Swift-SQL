@@ -34,6 +34,14 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2d-fts5-auxiliary": (
+            'SELECT rowid,bm25("docs_fts",?),highlight("docs_fts",0,?,?),snippet("docs_fts",0,?,?,?,5),fts5_get_locale("docs_fts",0) '
+            'FROM docs_fts WHERE docs_fts MATCH ? ORDER BY rowid',
+            [2.0,'[',']','<','>','...','red'], [(1,-1.375e-06,'[red] apple','<red> apple',None)],
+        ),
+        "f2d-fts5-auxiliary-missing": (
+            'SELECT bm25("missing") FROM docs_fts', [], {"error": 'no such column: "missing"'},
+        ),
         "f2d-json-each": ("SELECT j.key,j.type,j.value FROM json_each(?) AS j ORDER BY j.key", ['{"a":1,"b":[2,3]}'], [('a','integer',1),('b','array','[2,3]')]),
         "f2d-jsonb-each": ("SELECT j.key,j.type,j.value FROM jsonb_each(?) AS j ORDER BY j.key", ['{"a":1,"b":[2,3]}'], [('a','integer',1),('b','array',b'K\x132\x133')]),
         "f2d-json-tree": ("SELECT j.key,j.atom,j.fullkey FROM json_tree(?,?) AS j WHERE j.type='integer' ORDER BY j.key", ['{"a":1,"b":[2,3]}','$.b'], [(0,2,'$.b[0]'),(1,3,'$.b[1]')]),

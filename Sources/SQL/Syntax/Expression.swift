@@ -610,6 +610,8 @@ public struct Expression: Sendable {
         case registeredFunction(RegisteredScalarFunction, [Expression])
         /// A checked JSON or JSONB scalar function.
         case jsonFunction(JSONFunction, [Expression])
+        /// A checked FTS5 auxiliary call with a table-name role.
+        case fts5Function(FTS5Function, Identifier, [Expression])
         /// A typed JSON or JSONB aggregate with fixed arguments.
         case jsonAggregate(JSONAggregateFunction, [Expression], distinct: Bool)
         /// A typed string aggregate with its fixed arguments.
@@ -916,6 +918,12 @@ public struct Expression: Sendable {
     public static func call(_ function: JSONFunction, _ arguments: [Self]) -> Self {
         guard arguments.count <= SyntaxLimits.maximumClauseItems else { return Self(.invalid(.limitExceeded(.clauseItems))) }
         return make(arguments) { .jsonFunction(function, arguments) }
+    }
+
+    /// Forms an FTS5 auxiliary call with a quoted table identifier and structured arguments.
+    public static func fts5(_ function: FTS5Function, table: Identifier, arguments: [Self] = []) -> Self {
+        guard arguments.count <= SyntaxLimits.maximumClauseItems else { return Self(.invalid(.limitExceeded(.clauseItems))) }
+        return make(arguments) { .fts5Function(function, table, arguments) }
     }
     /// Forms a caller-described scalar function call; native registration remains external.
     public static func call(_ function: RegisteredScalarFunction, _ arguments: [Self]) -> Self {

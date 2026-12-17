@@ -2,6 +2,23 @@ import SQL
 import Testing
 
 @Test
+func fts5AuxiliaryFunctionsPreserveTableRoleAndBudgets() throws {
+    let call = Expression.fts5(.highlight, table: Identifier("d\"x"), arguments: [.bind(.integer(0)), .bind(.text("[")), .bind(.text("]"))])
+    let query = Select { call }
+    #expect(throws: SQLError.unsupportedFeature(.fts5Functions)) { try query.emit(profile: .f2c) }
+    let result = try query.emit(profile: .f2d, limits: SQLLimits(nodes: 6, depth: 2))
+    #expect(result.sql == "SELECT highlight(\"d\"\"x\", ?1, ?2, ?3)")
+    #expect(result.bindings == [.integer(0), .text("["), .text("]")])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2d, limits: SQLLimits(nodes: 5)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2d, limits: SQLLimits(depth: 1)) }
+    #expect(throws: SQLError.invalidFTS5FunctionArity(.highlight)) { try Select { Expression.fts5(.highlight, table: Identifier("d")) }.emit(profile: .f2d) }
+    #expect(throws: SQLError.invalidFTS5FunctionArity(.snippet)) { try Select { Expression.fts5(.snippet, table: Identifier("d"), arguments: [.literal(.integer(1))]) }.emit(profile: .f2d) }
+    #expect(try Select { Expression.fts5(.bm25, table: Identifier("d")) }.emit(profile: .f2d).sql == "SELECT bm25(\"d\")")
+    #expect(try Select { Expression.fts5(.getLocale, table: Identifier("d"), arguments: [.literal(.integer(0))]) }.emit(profile: .f2d).sql == "SELECT fts5_get_locale(\"d\", 0)")
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try Select { Expression.fts5(.bm25, table: Identifier("d"), arguments: Array(repeating: .literal(.null), count: 4097)) }.emit(profile: .f2d) }
+}
+
+@Test
 func jsonTableSourcesAndJoinsPreserveRolesAndBudgets() throws {
     let query = Select { AllColumns() }.from(JSONTableFunction.each, arguments: [.bind(.text("[1,2]")), .bind(.text("$"))], as: Identifier("j"))
     #expect(throws: SQLError.unsupportedFeature(.jsonTableFunctions)) { try query.emit(profile: .f2c) }

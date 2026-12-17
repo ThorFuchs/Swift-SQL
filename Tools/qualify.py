@@ -305,7 +305,18 @@ def main():
                 or table_json_cases != [{"case": item["case"], "sql": item["sql"]} for item in expected_json_tables]
                 or json_tables["nativeCases"] != ["f2d-json-each", "f2d-jsonb-each", "f2d-json-tree", "f2d-jsonb-tree", "f2d-json-each-join", "f2d-json-table-invalid"]):
             raise RuntimeError("F2D JSON table-function ledger differs from its declared signatures")
-        report["f2dFeatures"] = {"jsonFunctions": json_features, "jsonMutation": json_mutation, "jsonAggregates": json_aggregates, "jsonTableFunctions": json_tables, "scope": f2d["scope"]}
+        fts5 = f2d["fts5Functions"]
+        expected_fts5 = [{"case": "bm25", "sql": "bm25", "argumentsAfterTable": "0.."},
+                         {"case": "highlight", "sql": "highlight", "argumentsAfterTable": "3"},
+                         {"case": "snippet", "sql": "snippet", "argumentsAfterTable": "5"},
+                         {"case": "getLocale", "sql": "fts5_get_locale", "argumentsAfterTable": "1"}]
+        fts5_source = (ROOT / "Sources/SQL/Syntax/FTS5Function.swift").read_text().split("func accepts", 1)[0]
+        fts5_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', fts5_source, re.M)]
+        if (fts5["feature"] != "fts5Functions" or fts5["rule"] != "F2D-F01" or fts5["functions"] != expected_fts5
+                or fts5_cases != [{"case": item["case"], "sql": item["sql"]} for item in expected_fts5]
+                or fts5["nativeCases"] != ["f2d-fts5-auxiliary", "f2d-fts5-auxiliary-missing"]):
+            raise RuntimeError("F2D FTS5 auxiliary ledger differs from its declared signatures")
+        report["f2dFeatures"] = {"jsonFunctions": json_features, "jsonMutation": json_mutation, "jsonAggregates": json_aggregates, "jsonTableFunctions": json_tables, "fts5Functions": fts5, "scope": f2d["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

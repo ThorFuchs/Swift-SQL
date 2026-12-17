@@ -92,6 +92,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case invalidJSONFunctionArity(JSONFunction)
     /// The argument count does not match the admitted JSON table signature.
     case invalidJSONTableFunctionArity(JSONTableFunction)
+    /// An FTS5 auxiliary function has an unsupported argument count.
+    case invalidFTS5FunctionArity(FTS5Function)
     /// DISTINCT was requested for an unsupported function or arity.
     case invalidDistinctFunction(SQLFunction)
     /// SQLite forbids DISTINCT in window-function calls.
@@ -138,6 +140,7 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .invalidFunctionArity(let function): "Invalid argument count for \(function.sqlName)"
         case .invalidJSONFunctionArity(let function): "Invalid argument count for \(function.rawValue)"
         case .invalidJSONTableFunctionArity(let function): "Invalid argument count for \(function.rawValue)"
+        case .invalidFTS5FunctionArity(let function): "Invalid argument count for \(function.rawValue)"
         case .invalidDistinctFunction(let function): "DISTINCT is not admitted for \(function.sqlName) in this form"
         case .distinctWindowAggregate: "DISTINCT is not admitted for a window aggregate"
         case .invalidWindowFrame: "Invalid window frame boundaries"

@@ -494,6 +494,12 @@ struct SQLiteEmitter {
             guard profile.admits(.jsonFunctions) else { throw .unsupportedFeature(.jsonFunctions) }
             guard function.accepts(arguments.count) else { throw .invalidJSONFunctionArity(function) }
             try write(function.rawValue); try write("("); try expressionList(arguments, depth: depth + 1); try write(")")
+        case .fts5Function(let function, let table, let arguments):
+            guard profile.admits(.fts5Functions) else { throw .unsupportedFeature(.fts5Functions) }
+            guard function.accepts(arguments.count) else { throw .invalidFTS5FunctionArity(function) }
+            try write(function.rawValue); try write("("); try identifier(table)
+            if !arguments.isEmpty { try write(", "); try expressionList(arguments, depth: depth + 1) }
+            try write(")")
         case .jsonAggregate(let function, let arguments, let distinct):
             guard profile.admits(.jsonAggregates) else { throw .unsupportedFeature(.jsonAggregates) }
             try write(function.rawValue); try write("(")

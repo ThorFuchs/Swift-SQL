@@ -86,6 +86,8 @@ public enum SQLiteFeature: String, Sendable {
     case jsonAggregates
     /// Checked JSON and JSONB table-valued function sources.
     case jsonTableFunctions
+    /// Checked FTS5 auxiliary function syntax; native provider availability is separate.
+    case fts5Functions
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -159,6 +161,7 @@ public struct SQLiteProfile: Sendable {
         case .jsonFunctions: f2dEnabled
         case .jsonAggregates: f2dEnabled
         case .jsonTableFunctions: f2dEnabled
+        case .fts5Functions: f2dEnabled
         }
     }
 }

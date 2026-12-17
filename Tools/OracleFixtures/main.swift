@@ -131,6 +131,15 @@ private func fixtures() throws -> [Fixture] {
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
     return try [
+        Fixture("f2d-fts5-auxiliary", Select([
+            item(column("rowid")),
+            item(.fts5(.bm25, table: Identifier("docs_fts"), arguments: [.bind(.real(2.0))])),
+            item(.fts5(.highlight, table: Identifier("docs_fts"), arguments: [.literal(.integer(0)), .bind(.text("[")), .bind(.text("]"))])),
+            item(.fts5(.snippet, table: Identifier("docs_fts"), arguments: [.literal(.integer(0)), .bind(.text("<")), .bind(.text(">")), .bind(.text("...")), .literal(.integer(5))])),
+            item(.fts5(.getLocale, table: Identifier("docs_fts"), arguments: [.literal(.integer(0))])),
+        ]).from(table("docs_fts")).where(.binary(column("docs_fts"), .match, .bind(.text("red"))))
+            .orderBy([OrderingTerm(.expression(column("rowid")))]), profile: .f2d),
+        Fixture("f2d-fts5-auxiliary-missing", Select([item(.fts5(.bm25, table: Identifier("missing")))]).from(table("docs_fts")), profile: .f2d),
         Fixture("f2d-json-each", Select([item(column("j", "key")), item(column("j", "type")), item(column("j", "value"))])
             .from(JSONTableFunction.each, arguments: [.bind(.text("{\"a\":1,\"b\":[2,3]}"))], as: Identifier("j"))
             .orderBy([OrderingTerm(.expression(column("j", "key")))]), profile: .f2d),

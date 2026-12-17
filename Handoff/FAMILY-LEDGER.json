@@ -2646,17 +2646,22 @@
       "form": "bm25(table, weights…), rank, highlight, snippet, fts5_get_locale",
       "originalStage": "G",
       "workPackage": "F2D",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F2D; runtime capability and execution/operational ownership are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2D admits checked FTS5 auxiliary call syntax; native provider, table context and query-language behavior remain separate.",
+      "admittedSubforms": [
+        "bm25(table, weights...), highlight(table, column, prefix, suffix), snippet(table, column, prefix, suffix, ellipsis, tokenCount), fts5_get_locale(table, column)"
+      ],
       "remainingSubforms": [
-        "bm25 and rank",
-        "highlight, snippet and fts5_get_locale with checked signatures and version gates"
+        "rank column and further multi-column, locale, missing-provider and native-context cases"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)",
+        "Specification/Swift-SQL-F2D.html#F2D-F01",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:fts5AuxiliaryFunctionsPreserveTableRoleAndBudgets",
+        "Tools/sqlite_oracle.py:f2d-fts5-auxiliary,f2d-fts5-auxiliary-missing"
       ]
     },
     {
