@@ -520,3 +520,22 @@ let result = try table.emit(profile: .f3b)
 precondition(result.sql == "CREATE TABLE \"people\" (\"id\" INTEGER PRIMARY KEY, \"name\" TEXT NOT NULL UNIQUE)")
 precondition(result.bindings.isEmpty)
 ```
+
+## Literal defaults and collations
+
+``SchemaColumn`` can carry an explicitly authored ``SchemaDefault/literal(_:)``
+and a named collation. Literal defaults can represent NULL, integer, finite
+real, text and blob values; bound parameters cannot inhabit this role. The
+emitter never converts bindings into literals. Text and identifiers are quoted,
+and invalid literal values are diagnosed. SQLite determines whether the named
+collation is registered and how it affects comparisons and uniqueness.
+
+```swift
+import SQL
+
+let label = SchemaColumn(Identifier("label"), type: .text,
+    defaultValue: .literal(.text("O'Brien")), collation: Identifier("NOCASE"), constraints: [.unique])
+let result = try SchemaTable(QualifiedName("people"), columns: [label]).emit(profile: .f3b)
+precondition(result.sql == "CREATE TABLE \"people\" (\"label\" TEXT DEFAULT 'O''Brien' COLLATE \"NOCASE\" UNIQUE)")
+precondition(result.bindings.isEmpty)
+```

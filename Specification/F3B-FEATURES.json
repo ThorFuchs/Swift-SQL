@@ -39,7 +39,7 @@
     ],
     "negativeControl": "Tests/CompileFail/SchemaAsQuery.swift"
   },
-  "scope": "DROP, CREATE VIEW, CREATE TABLE AS and basic CREATE TABLE subsets; no full DDL or trigger-definition claim",
+  "scope": "DROP, CREATE VIEW, CREATE TABLE AS and basic CREATE TABLE with literal defaults/collation; no full DDL or trigger-definition claim",
   "view": {
     "feature": "schemaView",
     "rule": "F3B-D02",
@@ -133,5 +133,31 @@
       "f3b-table-if-not-exists",
       "f3b-table-duplicate"
     ]
+  },
+  "columnDefaultsAndCollation": {
+    "features": [
+      "schemaColumnDefaults",
+      "schemaColumnCollation"
+    ],
+    "rule": "F3B-D05",
+    "literalKinds": [
+      "null",
+      "integer",
+      "finite real",
+      "text",
+      "blob"
+    ],
+    "order": [
+      "DEFAULT",
+      "COLLATE",
+      "basic constraints"
+    ],
+    "bindings": "forbidden",
+    "collation": "named identifier; provider independent",
+    "nativeCases": [
+      "f3b-column-defaults",
+      "f3b-column-collation-missing"
+    ],
+    "negativeControl": "Tests/CompileFail/SchemaDefaultBinding.swift"
   }
 }

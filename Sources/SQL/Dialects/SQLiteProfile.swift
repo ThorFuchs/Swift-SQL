@@ -112,6 +112,10 @@ public enum SQLiteFeature: String, Sendable {
     case schemaTableAs
     /// Structured CREATE TABLE with bounded column definitions.
     case schemaCreateTable
+    /// Literal DEFAULT values in structured column definitions.
+    case schemaColumnDefaults
+    /// Named COLLATE clauses in structured column definitions.
+    case schemaColumnCollation
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -208,6 +212,8 @@ public struct SQLiteProfile: Sendable {
         case .schemaView: f3bEnabled
         case .schemaTableAs: f3bEnabled
         case .schemaCreateTable: f3bEnabled
+        case .schemaColumnDefaults: f3bEnabled
+        case .schemaColumnCollation: f3bEnabled
         }
     }
 }

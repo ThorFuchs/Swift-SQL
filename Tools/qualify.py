@@ -437,6 +437,15 @@ def main():
                 or create_table["bindings"] != "forbidden" or create_table["resultType"] != "RenderedSchema"
                 or create_table["nativeCases"] != ["f3b-table-constraints", "f3b-table-types", "f3b-table-temp", "f3b-table-if-not-exists", "f3b-table-duplicate"]):
             raise RuntimeError("F3B CREATE TABLE ledger differs from its declared forms")
+        column_defaults = f3b["columnDefaultsAndCollation"]
+        if (column_defaults["features"] != ["schemaColumnDefaults", "schemaColumnCollation"] or column_defaults["rule"] != "F3B-D05"
+                or column_defaults["literalKinds"] != ["null", "integer", "finite real", "text", "blob"]
+                or column_defaults["order"] != ["DEFAULT", "COLLATE", "basic constraints"] or column_defaults["bindings"] != "forbidden"
+                or column_defaults["collation"] != "named identifier; provider independent"
+                or column_defaults["nativeCases"] != ["f3b-column-defaults", "f3b-column-collation-missing"]
+                or column_defaults["negativeControl"] != "Tests/CompileFail/SchemaDefaultBinding.swift"
+                or "public enum SchemaDefault:" not in table_source or "case literal(SQLValue)" not in table_source):
+            raise RuntimeError("F3B column default and collation ledger differs from its declared forms")
         report["f3bFeatures"] = f3b
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]

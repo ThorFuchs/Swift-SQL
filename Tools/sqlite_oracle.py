@@ -117,6 +117,8 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3b-column-defaults": ("CREATE TABLE st_defaults(n INTEGER DEFAULT -7, r REAL DEFAULT 1.5, t TEXT DEFAULT 'O''Brien' COLLATE NOCASE UNIQUE, b BLOB DEFAULT X'00FF', z TEXT DEFAULT NULL)", [], {"schemaTable": {"name": "st_defaults", "schema": "main", "columns": [('n','INTEGER',0,'-7',0),('r','REAL',0,'1.5',0),('t','TEXT',0,"'O''Brien'",0),('b','BLOB',0,"X'00FF'",0),('z','TEXT',0,'NULL',0)], "created": True, "defaults": True}}),
+        "f3b-column-collation-missing": ("CREATE TABLE st_unavailable(a TEXT COLLATE missing_collation)", [], {"schemaTable": {"name": "st_unavailable", "schema": "main", "created": False, "error": "missing_collation", "errorPrefix": "no such collation sequence:"}}),
         "f3b-table-constraints": ("CREATE TABLE st_created(id INTEGER PRIMARY KEY, label TEXT NOT NULL UNIQUE)", [], {"schemaTable": {"name": "st_created", "schema": "main", "columns": [('id','INTEGER',0,None,1),('label','TEXT',1,None,0)], "created": True, "constraints": True}}),
         "f3b-table-types": ("CREATE TABLE st_types(i INTEGER, r REAL, t TEXT, b BLOB, n NUMERIC, x)", [], {"schemaTable": {"name": "st_types", "schema": "main", "columns": [('i','INTEGER',0,None,0),('r','REAL',0,None,0),('t','TEXT',0,None,0),('b','BLOB',0,None,0),('n','NUMERIC',0,None,0),('x','',0,None,0)], "created": True}}),
         "f3b-table-temp": ("CREATE TEMP TABLE st_temp(data BLOB)", [], {"schemaTable": {"name": "st_temp", "schema": "temp", "columns": [('data','BLOB',0,None,0)], "created": True}}),
@@ -841,6 +843,20 @@ def verify_schema_table(sql, bindings, expected):
                         raise AssertionError("expected native column constraint error was not raised")
                 if connection.execute("SELECT id,label FROM st_created").fetchall() != [(1,'value')]:
                     raise AssertionError("column constraint failure changed prior row")
+            if expected.get("defaults"):
+                connection.execute("INSERT INTO st_defaults DEFAULT VALUES")
+                row = connection.execute("SELECT n,r,t,b,z,t='o''brien' FROM st_defaults").fetchone()
+                if exact(row) != exact((-7,1.5,"O'Brien",bytes([0,255]),None,1)):
+                    raise AssertionError("native literal defaults or NOCASE comparison differ")
+                try:
+                    connection.execute("INSERT INTO st_defaults(t) VALUES(?)", ("o'BRIEN",))
+                except sqlite3.IntegrityError as error:
+                    if "UNIQUE constraint failed" not in str(error):
+                        raise AssertionError("unexpected collation uniqueness error") from error
+                else:
+                    raise AssertionError("NOCASE unique constraint was not enforced")
+                if connection.execute("SELECT count(*) FROM st_defaults").fetchone() != (1,):
+                    raise AssertionError("collation uniqueness failure changed prior rows")
         if not connection.in_transaction:
             raise AssertionError("CREATE TABLE unexpectedly ended transaction")
         connection.rollback()

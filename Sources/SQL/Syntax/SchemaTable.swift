@@ -22,23 +22,36 @@ public enum SchemaColumnConstraint: String, Sendable {
     case unique = "UNIQUE"
 }
 
+/// An explicit literal default; bound parameters are not admitted in this role.
+public enum SchemaDefault: Sendable {
+    /// An explicitly authored SQL literal, subject to literal emission limits.
+    case literal(SQLValue)
+}
+
 /// One bounded structured CREATE TABLE column definition.
 public struct SchemaColumn: Sendable {
     /// The unqualified column name.
     public let name: Identifier
     /// Optional declared type from the admitted subset.
     public let type: SQLDeclaredType?
+    /// Optional explicitly authored literal default.
+    public let defaultValue: SchemaDefault?
+    /// Optional named collation; native registration is independent.
+    public let collation: Identifier?
     /// Basic constraints in their original order.
     public let constraints: [SchemaColumnConstraint]
     /// The first construction diagnostic, if any.
     public let diagnostic: SQLError?
 
     /// Constructs a bounded column definition without executing SQL.
-    public init(_ name: Identifier, type: SQLDeclaredType? = nil, constraints: [SchemaColumnConstraint] = []) {
-        if constraints.count > SyntaxLimits.maximumClauseItems {
-            self.name = Identifier(""); self.type = nil; self.constraints = []; self.diagnostic = .limitExceeded(.clauseItems)
+    public init(_ name: Identifier, type: SQLDeclaredType? = nil, defaultValue: SchemaDefault? = nil, collation: Identifier? = nil, constraints: [SchemaColumnConstraint] = []) {
+        var clauseCount = constraints.count
+        if defaultValue != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
+        if collation != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
+        if clauseCount > SyntaxLimits.maximumClauseItems {
+            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.constraints = []; self.diagnostic = .limitExceeded(.clauseItems)
         } else {
-            self.name = name; self.type = type; self.constraints = constraints; self.diagnostic = nil
+            self.name = name; self.type = type; self.defaultValue = defaultValue; self.collation = collation; self.constraints = constraints; self.diagnostic = nil
         }
     }
 }
@@ -74,8 +87,11 @@ public struct SchemaTable: Sendable {
             if let error = column.diagnostic { self.init(error: error); return }
             guard nodes < SyntaxLimits.maximumNodes else { self.init(error: .limitExceeded(.nodes)); return }
             nodes += 1
-            guard column.constraints.count <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
-            nodes += column.constraints.count
+            var additional = column.constraints.count
+            if column.defaultValue != nil { additional += 1 }
+            if column.collation != nil { additional += 1 }
+            guard additional <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
+            nodes += additional
         }
         self.init(name: name, columns: columns, temporary: temporary, ifNotExists: ifNotExists)
     }

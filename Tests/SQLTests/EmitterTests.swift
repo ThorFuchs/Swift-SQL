@@ -2,6 +2,25 @@ import SQL
 import Testing
 
 @Test
+func schemaColumnDefaultsAndCollationAreBoundedLiterals() throws {
+    let column = SchemaColumn(Identifier("label"), type: .text, defaultValue: .literal(.text("O'Brien")), collation: Identifier("NOCASE"), constraints: [.unique])
+    let table = SchemaTable(QualifiedName("items"), columns: [column])
+    let result = try table.emit(profile: .f3b, limits: SQLLimits(nodes: 6, clauseItems: 3))
+    #expect(result.sql == "CREATE TABLE \"items\" (\"label\" TEXT DEFAULT 'O''Brien' COLLATE \"NOCASE\" UNIQUE)")
+    #expect(result.bindings.isEmpty)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try table.emit(profile: .f3b, limits: SQLLimits(nodes: 5)) }
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try table.emit(profile: .f3b, limits: SQLLimits(clauseItems: 2)) }
+    let invalidText = SchemaColumn(Identifier("a"), defaultValue: .literal(.text("bad\0text")))
+    #expect(throws: SQLError.nulInTextLiteral) { try SchemaTable(QualifiedName("t"), columns: [invalidText]).emit(profile: .f3b) }
+    let invalidReal = SchemaColumn(Identifier("a"), defaultValue: .literal(.real(.infinity)))
+    #expect(throws: SQLError.nonFiniteReal) { try SchemaTable(QualifiedName("t"), columns: [invalidReal]).emit(profile: .f3b) }
+    let invalidCollation = SchemaColumn(Identifier("a"), collation: Identifier("bad\0name"))
+    #expect(throws: SQLError.nulInIdentifier) { try SchemaTable(QualifiedName("t"), columns: [invalidCollation]).emit(profile: .f3b) }
+    let excessive = SchemaColumn(Identifier("a"), defaultValue: .literal(.null), constraints: Array(repeating: .unique, count: 4096))
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try SchemaTable(QualifiedName("t"), columns: [excessive]).emit(profile: .f3b) }
+}
+
+@Test
 func schemaTablePreservesColumnRolesAndBudgets() throws {
     let table = SchemaTable(QualifiedName("items"), columns: [
         SchemaColumn(Identifier("id"), type: .integer, constraints: [.primaryKey]),

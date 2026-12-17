@@ -109,7 +109,19 @@ struct SQLiteEmitter {
             if index != 0 { try write(", ") }
             try visit(); try identifier(column.name)
             if let type = column.type { try write(" "); try write(type.rawValue) }
-            try listSize(column.constraints.count)
+            var clauseCount = column.constraints.count
+            if column.defaultValue != nil { clauseCount += 1 }
+            if column.collation != nil { clauseCount += 1 }
+            try listSize(clauseCount)
+            if let defaultValue = column.defaultValue {
+                guard profile.admits(.schemaColumnDefaults) else { throw .unsupportedFeature(.schemaColumnDefaults) }
+                try visit(); try write(" DEFAULT ")
+                switch defaultValue { case .literal(let value): try literal(value) }
+            }
+            if let collation = column.collation {
+                guard profile.admits(.schemaColumnCollation) else { throw .unsupportedFeature(.schemaColumnCollation) }
+                try visit(); try write(" COLLATE "); try identifier(collation)
+            }
             for constraint in column.constraints {
                 try visit(); try write(" "); try write(constraint.rawValue)
             }

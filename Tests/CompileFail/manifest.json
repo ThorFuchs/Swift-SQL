@@ -6,5 +6,6 @@
   "RowValueInProjection.swift": "ProjectionContent",
   "ScalarAggregateFilter.swift": "AggregateCall",
   "MutationAsQuery.swift": "RenderedMutation",
-  "SchemaAsQuery.swift": "RenderedSchema"
+  "SchemaAsQuery.swift": "RenderedSchema",
+  "SchemaDefaultBinding.swift": "has no member 'bind'"
 }

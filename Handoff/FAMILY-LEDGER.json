@@ -1867,18 +1867,24 @@
       "form": "DEFAULT literal/expression; COLLATE",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits explicit literal column defaults and named collations; SQLite determines collation availability and effects.",
+      "admittedSubforms": [
+        "Literal NULL, integer, finite real, text and blob DEFAULT and named COLLATE"
+      ],
       "remainingSubforms": [
-        "DEFAULT literals and admitted schema expressions",
-        "Column COLLATE with named collation"
+        "Current-time and expression defaults, further native default contexts and named constraint clauses"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D05",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaColumnDefaultsAndCollationAreBoundedLiterals",
+        "Tests/CompileFail/SchemaDefaultBinding.swift",
+        "Tools/sqlite_oracle.py:f3b-column-defaults,f3b-column-collation-missing"
       ]
     },
     {
