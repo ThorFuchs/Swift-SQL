@@ -1,0 +1,36 @@
+{
+  "wave": "H0",
+  "status": "PARTIAL",
+  "scope": "Q22 coverage reconciliation for fixed SQLite 3.54.1 F2B/F2C materialization-hint syntax",
+  "testedBaselineCommit": "d3ca510",
+  "sourceEvidence": "Evidence/F2C/window-frames.json",
+  "sourceEvidenceSHA256": "e0424920bd98076aa20229be1af8c7fe6bebde8a351c569a4fa9e23159ae4241",
+  "nativeOracleFixture": {
+    "id": "f2b-cte-materialization",
+    "status": "PASS",
+    "rows": 1,
+    "bindings": 3,
+    "sqlUTF8Bytes": 173
+  },
+  "sqliteVersion": "3.54.1",
+  "sqliteSourceID": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+  "oracleFixtureSHA256": "15b213279238a3525a7cd6559be21b1d202ddd1fd6252c066aa5fa023ba236f3",
+  "familyLedgerSHA256": "9ee81146177e184592417beb3a9d20850d583d471d9f80aec752ce2c8c764d7b",
+  "handoffCustodyValidation": {
+    "status": "PASS",
+    "currentFamilyCount": 132,
+    "familyStatus": {
+      "DEFERRED": 6,
+      "EXCLUDED": 4,
+      "HOLD": 55,
+      "OWNER": 6,
+      "PARTIAL": 61
+    },
+    "upstreamInventoryByteComparison": "PASS"
+  },
+  "limitations": [
+    "Planner execution behavior is native SQLite policy, not guaranteed by syntax admission",
+    "WITH before DML and syntax admission for other SQLite versions remain unqualified",
+    "This is one reconciled family, not a complete H0 or release claim"
+  ]
+}

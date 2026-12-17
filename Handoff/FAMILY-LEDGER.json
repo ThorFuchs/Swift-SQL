@@ -1348,17 +1348,26 @@
       "form": "AS MATERIALIZED / NOT MATERIALIZED",
       "originalStage": "F2/G",
       "workPackage": "F2B",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "The fixed SQLite 3.54.1 F2B and F2C profiles admit explicit CTE MATERIALIZED and NOT MATERIALIZED hints. SQLite determines planner behavior; this is syntax admission, not a materialization guarantee.",
+      "admittedSubforms": [
+        "AS MATERIALIZED and AS NOT MATERIALIZED on structured CTEs in the fixed 3.54.1 F2B/F2C profiles"
+      ],
       "remainingSubforms": [
-        "AS MATERIALIZED and AS NOT MATERIALIZED hints with version gates"
+        "WITH before DML and admission for other SQLite versions remain unqualified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Select.swift",
         "Sources/SQL/Syntax/Expression.swift",
-        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q14",
+        "Specification/F2B-FEATURES.json",
+        "Sources/SQL/Syntax/WithSelect.swift",
+        "Sources/SQL/Emission/SQLiteEmitter.swift",
+        "Tools/sqlite_oracle.py:f2b-cte-materialization",
+        "Evidence/F2C/window-frames.json",
+        "Tools/OracleFixtures/main.swift:f2b-cte-materialization"
       ]
     },
     {
