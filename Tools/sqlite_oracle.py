@@ -117,6 +117,10 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3b-reference-update-no-action": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON UPDATE NO ACTION)", [], {"schemaReference": {"action": "NO ACTION", "implicit": False, "updateAction": "NO ACTION", "updateOutcome": "restricted"}}),
+        "f3b-reference-update-restrict": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON UPDATE RESTRICT)", [], {"schemaReference": {"action": "NO ACTION", "implicit": False, "updateAction": "RESTRICT", "updateOutcome": "restricted"}}),
+        "f3b-reference-update-set-null": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON UPDATE SET NULL)", [], {"schemaReference": {"action": "NO ACTION", "implicit": False, "updateAction": "SET NULL", "updateOutcome": "null"}}),
+        "f3b-reference-update-set-default": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON UPDATE SET DEFAULT)", [], {"schemaReference": {"action": "NO ACTION", "implicit": False, "updateAction": "SET DEFAULT", "updateOutcome": "default"}}),
         "f3b-reference-no-action": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON DELETE NO ACTION ON UPDATE CASCADE)", [], {"schemaReference": {"action": "NO ACTION", "implicit": False, "outcome": "restricted"}}),
         "f3b-reference-restrict": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON DELETE RESTRICT ON UPDATE CASCADE)", [], {"schemaReference": {"action": "RESTRICT", "implicit": False, "outcome": "restricted"}}),
         "f3b-reference-set-null": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON DELETE SET NULL ON UPDATE CASCADE)", [], {"schemaReference": {"action": "SET NULL", "implicit": False, "outcome": "null"}}),
@@ -816,7 +820,7 @@ def verify_schema_reference(sql, bindings, expected):
             raise AssertionError("foreign-key table altered prior schema")
         links = connection.execute('PRAGMA foreign_key_list("fk_child")').fetchall()
         target_column = None if expected["implicit"] else "id"
-        if len(links) != 1 or links[0][2:] != ("fk_parent", "parent_id", target_column, "CASCADE", expected["action"], "NONE"):
+        if len(links) != 1 or links[0][2:] != ("fk_parent", "parent_id", target_column, expected.get("updateAction", "CASCADE"), expected["action"], "NONE"):
             raise AssertionError("foreign-key metadata differs")
         try:
             connection.execute("INSERT INTO fk_child VALUES(123)")
@@ -826,6 +830,27 @@ def verify_schema_reference(sql, bindings, expected):
         else:
             raise AssertionError("foreign-key enforcement accepted a missing parent")
         connection.execute("INSERT INTO fk_child VALUES(1)")
+        if "updateOutcome" in expected:
+            try:
+                connection.execute("UPDATE fk_parent SET id=2 WHERE id=1")
+            except sqlite3.IntegrityError as error:
+                if expected["updateOutcome"] != "restricted" or "FOREIGN KEY constraint failed" not in str(error):
+                    raise AssertionError("unexpected ON UPDATE error") from error
+            else:
+                if expected["updateOutcome"] == "restricted":
+                    raise AssertionError("restricted update unexpectedly succeeded")
+            expected_children = {"restricted": [(1,)], "null": [(None,)], "default": [(9,)]}[expected["updateOutcome"]]
+            if connection.execute("SELECT parent_id FROM fk_child").fetchall() != expected_children:
+                raise AssertionError("ON UPDATE action produced unexpected rows")
+            expected_parents = [(1,), (9,)] if expected["updateOutcome"] == "restricted" else [(2,), (9,)]
+            if connection.execute("SELECT id FROM fk_parent ORDER BY id").fetchall() != expected_parents:
+                raise AssertionError("ON UPDATE action produced unexpected parent rows")
+            if connection.execute("PRAGMA foreign_key_check").fetchall() or not connection.in_transaction:
+                raise AssertionError("foreign-key check or transaction state differs")
+            connection.rollback()
+            if exact(snapshot()) != exact(before) or connection.execute("SELECT id FROM fk_parent ORDER BY id").fetchall() != [(1,), (9,)]:
+                raise AssertionError("foreign-key update rollback failed to restore schema and rows")
+            return
         connection.execute("UPDATE fk_parent SET id=2 WHERE id=1")
         if connection.execute("SELECT parent_id FROM fk_child").fetchall() != [(2,)]:
             raise AssertionError("ON UPDATE CASCADE failed")
@@ -1231,6 +1256,8 @@ def main():
 
         foreign_key_off = sqlite3.connect(":memory:")
         try:
+            for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+                foreign_key_off.setconfig(option, False)
             foreign_key_off.execute("PRAGMA foreign_keys=OFF")
             foreign_key_off.executescript("CREATE TABLE parent(id INTEGER PRIMARY KEY); CREATE TABLE child(p INTEGER REFERENCES parent(id));")
             foreign_key_off.execute("INSERT INTO child VALUES(123)")

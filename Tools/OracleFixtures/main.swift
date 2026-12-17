@@ -229,6 +229,18 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("f3b-reference-update-no-action", SchemaTable(QualifiedName("fk_child"), columns: [
+            SchemaColumn(Identifier("parent_id"), type: .integer, defaultValue: .literal(.integer(9)), reference: SchemaReference(Identifier("fk_parent"), column: Identifier("id"), onUpdate: .noAction))
+        ])),
+        Fixture("f3b-reference-update-restrict", SchemaTable(QualifiedName("fk_child"), columns: [
+            SchemaColumn(Identifier("parent_id"), type: .integer, defaultValue: .literal(.integer(9)), reference: SchemaReference(Identifier("fk_parent"), column: Identifier("id"), onUpdate: .restrict))
+        ])),
+        Fixture("f3b-reference-update-set-null", SchemaTable(QualifiedName("fk_child"), columns: [
+            SchemaColumn(Identifier("parent_id"), type: .integer, defaultValue: .literal(.integer(9)), reference: SchemaReference(Identifier("fk_parent"), column: Identifier("id"), onUpdate: .setNull))
+        ])),
+        Fixture("f3b-reference-update-set-default", SchemaTable(QualifiedName("fk_child"), columns: [
+            SchemaColumn(Identifier("parent_id"), type: .integer, defaultValue: .literal(.integer(9)), reference: SchemaReference(Identifier("fk_parent"), column: Identifier("id"), onUpdate: .setDefault))
+        ])),
         Fixture("f3b-reference-no-action", SchemaTable(QualifiedName("fk_child"), columns: [
             SchemaColumn(Identifier("parent_id"), type: .integer, defaultValue: .literal(.integer(9)), reference: SchemaReference(Identifier("fk_parent"), column: Identifier("id"), onDelete: .noAction, onUpdate: .cascade))
         ])),

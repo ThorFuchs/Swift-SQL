@@ -454,7 +454,7 @@ def main():
                 or references["actions"] != [{"case": "noAction", "sql": "NO ACTION"}, {"case": "restrict", "sql": "RESTRICT"}, {"case": "setNull", "sql": "SET NULL"}, {"case": "setDefault", "sql": "SET DEFAULT"}, {"case": "cascade", "sql": "CASCADE"}]
                 or reference_actions != references["actions"] or references["order"] != ["ON DELETE", "ON UPDATE"]
                 or references["bindings"] != "forbidden" or references["runtime"] != "foreign-key enforcement is a consumer connection setting"
-                or references["nativeCases"] != ["f3b-reference-no-action", "f3b-reference-restrict", "f3b-reference-set-null", "f3b-reference-set-default", "f3b-reference-cascade", "f3b-reference-implicit"]
+                or references["nativeCases"] != ["f3b-reference-no-action", "f3b-reference-restrict", "f3b-reference-set-null", "f3b-reference-set-default", "f3b-reference-cascade", "f3b-reference-implicit", "f3b-reference-update-no-action", "f3b-reference-update-restrict", "f3b-reference-update-set-null", "f3b-reference-update-set-default"]
                 or "public struct SchemaReference:" not in table_source):
             raise RuntimeError("F3B column references ledger differs from its declared forms")
         report["f3bFeatures"] = f3b

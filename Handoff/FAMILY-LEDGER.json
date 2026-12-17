@@ -1916,7 +1916,6 @@
         "Column REFERENCES with optional single target column and five ON DELETE/UPDATE actions"
       ],
       "remainingSubforms": [
-        "Native ON UPDATE behavior for actions other than CASCADE",
         "Composite table-level foreign keys, MATCH, deferrability and further native contexts"
       ],
       "profileEvidence": [
@@ -1927,7 +1926,7 @@
         "Specification/Swift-SQL-F3B.html#F3B-D06",
         "Specification/F3B-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:schemaColumnReferencesPreserveActionsAndBudgets",
-        "Tools/sqlite_oracle.py:f3b-reference-no-action,f3b-reference-restrict,f3b-reference-set-null,f3b-reference-set-default,f3b-reference-cascade,f3b-reference-implicit"
+        "Tools/sqlite_oracle.py:f3b-reference-no-action,f3b-reference-restrict,f3b-reference-set-null,f3b-reference-set-default,f3b-reference-cascade,f3b-reference-implicit,f3b-reference-update-no-action,f3b-reference-update-restrict,f3b-reference-update-set-null,f3b-reference-update-set-default"
       ]
     },
     {

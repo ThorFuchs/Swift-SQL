@@ -547,7 +547,9 @@ single target column and optional ON DELETE and ON UPDATE actions. The five
 explicit ``SchemaReferenceAction`` values are syntax choices. SQLite foreign
 key enforcement is controlled by the consumer's connection; this API neither
 enables nor probes it. SQLite resolves the parent key and determines action
-behavior. Composite table-level foreign keys, MATCH and deferrability are not
+behavior. Native SQLite fixtures cover all five ON DELETE and ON UPDATE actions
+with enforcement enabled, plus an explicit disabled control. Composite table-level
+foreign keys, MATCH and deferrability are not
 part of this form.
 
 ```swift

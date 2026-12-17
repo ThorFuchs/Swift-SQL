@@ -203,7 +203,11 @@
       "f3b-reference-set-null",
       "f3b-reference-set-default",
       "f3b-reference-cascade",
-      "f3b-reference-implicit"
+      "f3b-reference-implicit",
+      "f3b-reference-update-no-action",
+      "f3b-reference-update-restrict",
+      "f3b-reference-update-set-null",
+      "f3b-reference-update-set-default"
     ],
     "runtime": "foreign-key enforcement is a consumer connection setting"
   }
