@@ -18,6 +18,8 @@ public enum InsertSource: Sendable {
     case values(ValuesQuery)
     /// SQLite DEFAULT VALUES.
     case defaultValues
+    /// A structured SELECT, compound, VALUES or WITH query.
+    case query(Query)
 }
 
 /// An immutable structured INSERT statement. Construction never executes SQL.
@@ -63,6 +65,18 @@ public struct Insert: Sendable {
     public init(defaultValuesInto table: QualifiedName, conflict: InsertConflict? = nil) {
         guard !table.parts.isEmpty, table.parts.count <= 2 else { self.init(error: .invalidQualification(.table, components: table.parts.count)); return }
         self.init(table: table, columns: nil, source: .defaultValues, conflict: conflict, nodes: 2)
+    }
+
+    /// Constructs INSERT from a structured query. SQLite validates result-column width.
+    public init(into table: QualifiedName, columns: [Identifier]? = nil, query: Query, conflict: InsertConflict? = nil) {
+        if let error = query.diagnostic { self.init(error: error); return }
+        guard !table.parts.isEmpty, table.parts.count <= 2 else { self.init(error: .invalidQualification(.table, components: table.parts.count)); return }
+        if let columns {
+            guard !columns.isEmpty else { self.init(error: .emptyClause(.insertColumns)); return }
+            guard columns.count <= SyntaxLimits.maximumClauseItems else { self.init(error: .limitExceeded(.clauseItems)); return }
+        }
+        guard query.nodeCount <= SyntaxLimits.maximumNodes - 2 else { self.init(error: .limitExceeded(.nodes)); return }
+        self.init(table: table, columns: columns, source: .query(query), conflict: conflict, nodes: query.nodeCount + 2)
     }
 
     /// Adds a structured RETURNING list; SQLite determines expression legality.

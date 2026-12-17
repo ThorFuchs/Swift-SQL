@@ -33,6 +33,8 @@ let ftsTableWitness = try Select { AllColumns() }.fromFTS5(QualifiedName("docs_f
 precondition(ftsTableWitness.sql == "SELECT * FROM \"docs_fts\"(?1) AS \"f\"" && ftsTableWitness.bindings == [.text("red")])
 let insertWitness: RenderedMutation = try Insert(into: QualifiedName("items"), columns: [Identifier("id")], values: ValuesQuery([[.bind(.integer(1))]])).emit(profile: .f3a)
 precondition(insertWitness.sql == "INSERT INTO \"items\" (\"id\") VALUES (?1)" && insertWitness.bindings == [.integer(1)])
+let insertQueryWitness = try Insert(into: QualifiedName("items"), columns: [Identifier("id")], query: .select(Select { Bind(.integer(2)) })).emit(profile: .f3a)
+precondition(insertQueryWitness.sql == "INSERT INTO \"items\" (\"id\") SELECT ?1" && insertQueryWitness.bindings == [.integer(2)])
 
 struct Documents: Sendable {
     let id = Field<Int64>("id")

@@ -34,6 +34,26 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f3a-insert-select": (
+            "INSERT INTO mut_items(id,label) SELECT ?,? RETURNING id,label", [2,'a'],
+            {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": [(2,'a')]}},
+        ),
+        "f3a-insert-compound": (
+            "INSERT INTO mut_items(id,label) SELECT ?,? UNION ALL SELECT ?,?", [2,'a',3,'b'],
+            {"mutation": {"after": [(1,'existing'),(2,'a'),(3,'b'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-insert-select-width": (
+            "INSERT INTO mut_items(id) SELECT ?,?", [2,'a'],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "error": "2 values for 1 columns", "inTransaction": True}},
+        ),
+        "f3a-insert-values-query": (
+            "INSERT INTO mut_items(id,label) VALUES (?,?)", [2,'a'],
+            {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-insert-with-query": (
+            "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
+            {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
+        ),
         "f3a-insert-values": (
             "INSERT INTO mut_items(id,label) VALUES (?,?),(?,?)", [2,'a',3,'b'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(3,'b'),(5,'keep')], "returned": []}},

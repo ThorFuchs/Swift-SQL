@@ -137,6 +137,15 @@ private func fixtures() throws -> [Fixture] {
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
     return try [
+        Fixture("f3a-insert-select", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .select(Select([item(.bind(.integer(2))), item(.bind(.text("a")))])))
+            .returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),
+        Fixture("f3a-insert-compound", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .compound(CompoundSelect(Select([item(.bind(.integer(2))), item(.bind(.text("a")))]))
+            .appending(.unionAll, Select([item(.bind(.integer(3))), item(.bind(.text("b")))]))))),
+        Fixture("f3a-insert-select-width", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id")], query: .select(Select([item(.bind(.integer(2))), item(.bind(.text("a")))])))),
+        Fixture("f3a-insert-values-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]])))),
+        Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
+            CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
+        ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
         Fixture("f3a-insert-values", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))], [.bind(.integer(3)), .bind(.text("b"))]]))),
         Fixture("f3a-insert-returning", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))], [.bind(.integer(3)), .bind(.text("b"))]])).returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),
         Fixture("f3a-insert-default", Insert(defaultValuesInto: QualifiedName("mut_items")).returning([.wildcard(table: nil)])),

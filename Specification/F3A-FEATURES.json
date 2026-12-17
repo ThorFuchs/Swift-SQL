@@ -2,7 +2,7 @@
   "format": "swift-sql-f3a-feature-v1",
   "profile": "SQLiteProfile.f3a",
   "sqliteProfileVersion": "3.54.1",
-  "scope": "INSERT VALUES and DEFAULT VALUES, optional OR conflict action and RETURNING; no full DML claim",
+  "scope": "INSERT VALUES, DEFAULT VALUES and structured query sources, optional OR conflict action and RETURNING; no full DML claim",
   "insert": {
     "feature": "insertStatement",
     "rule": "F3A-I01",
@@ -60,6 +60,22 @@
         "sha256": "478b68d32fcf1e5cfd3d70148c9654742164f5041779a7eceb27656584849570",
         "accessDate": "2026-12-16"
       }
-    ]
+    ],
+    "querySource": {
+      "rule": "F3A-I02",
+      "forms": [
+        "SELECT",
+        "compound",
+        "VALUES",
+        "WITH query"
+      ],
+      "nativeCases": [
+        "f3a-insert-select",
+        "f3a-insert-compound",
+        "f3a-insert-select-width",
+        "f3a-insert-values-query",
+        "f3a-insert-with-query"
+      ]
+    }
   }
 }

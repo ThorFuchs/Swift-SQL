@@ -62,6 +62,7 @@ struct SQLiteEmitter {
         switch statement.source {
         case .defaultValues: try write(" DEFAULT VALUES")
         case .values(let values): try write(" "); try valuesQuery(values, expressionDepth: 1)
+        case .query(let query): try write(" "); try queryBody(query, expressionDepth: 1)
         }
         if let items = statement.returningItems {
             try listSize(items.count); try write(" RETURNING ")

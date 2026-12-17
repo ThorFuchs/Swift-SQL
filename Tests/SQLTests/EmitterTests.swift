@@ -2,6 +2,24 @@ import SQL
 import Testing
 
 @Test
+func insertQuerySharesBindingsAndStatementBudgets() throws {
+    let source = Select { Bind(.integer(2)); Bind(.text("a")) }
+    let query = Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .select(source))
+        .returning([.expression(.bind(.integer(3)), alias: nil)])
+    let output = try query.emit(profile: .f3a, limits: SQLLimits(nodes: 9, depth: 1))
+    #expect(output.sql == "INSERT INTO \"mut_items\" (\"id\", \"label\") SELECT ?1, ?2 RETURNING ?3")
+    #expect(output.bindings == [.integer(2), .text("a"), .integer(3)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f3a, limits: SQLLimits(nodes: 8)) }
+    #expect(throws: SQLError.unsupportedFeature(.insertStatement)) { try query.emit(profile: .f2d) }
+    let first = Select { Bind(.integer(2)); Bind(.text("a")) }
+    let second = Select { Bind(.integer(3)); Bind(.text("b")) }
+    let compound = CompoundSelect(first).appending(.unionAll, second)
+    let result = try Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .compound(compound)).emit(profile: .f3a)
+    #expect(result.sql == "INSERT INTO \"mut_items\" (\"id\", \"label\") SELECT ?1, ?2 UNION ALL SELECT ?3, ?4")
+    #expect(result.bindings == [.integer(2), .text("a"), .integer(3), .text("b")])
+}
+
+@Test
 func insertValuesAndReturningRemainDistinctAndBounded() throws {
     let values = ValuesQuery([[.bind(.integer(1)), .bind(.text("a"))], [.bind(.integer(2)), .bind(.text("b"))]])
     let query = Insert(into: QualifiedName([Identifier("main"), Identifier("t")]), columns: [Identifier("id"), Identifier("name")], values: values, conflict: .ignore)

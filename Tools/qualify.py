@@ -340,6 +340,11 @@ def main():
                 or insert["negativeControl"] != "Tests/CompileFail/MutationAsQuery.swift"
                 or insert["nativeCases"] != ["f3a-insert-values", "f3a-insert-returning", "f3a-insert-default", "f3a-insert-duplicate-columns", "f3a-insert-ignore", "f3a-insert-replace", "f3a-insert-abort", "f3a-insert-fail", "f3a-insert-rollback"]):
             raise RuntimeError("F3A INSERT ledger differs from its declared forms")
+        query_source = insert["querySource"]
+        if (query_source["rule"] != "F3A-I02" or query_source["forms"] != ["SELECT", "compound", "VALUES", "WITH query"]
+                or query_source["nativeCases"] != ["f3a-insert-select", "f3a-insert-compound", "f3a-insert-select-width", "f3a-insert-values-query", "f3a-insert-with-query"]
+                or "case query(Query)" not in insert_source):
+            raise RuntimeError("F3A INSERT query-source ledger differs from its declared forms")
         report["f3aFeatures"] = {"insert": insert, "scope": f3a["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]

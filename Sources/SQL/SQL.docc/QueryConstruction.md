@@ -3,7 +3,7 @@
 ## INSERT values
 
 The experimental F3A profile admits structured INSERT VALUES or DEFAULT
-VALUES, optional SQLite conflict actions and RETURNING selections. Emission
+VALUES and structured query sources, optional SQLite conflict actions and RETURNING selections. Emission
 produces ``RenderedMutation``, a distinct type that carries SQL and bindings but
 no execution authority. It is not accepted automatically by the existing
 ``RenderedSQL`` query adapter; the consumer owns write transactions, policy,
@@ -19,6 +19,19 @@ let insert = Insert(into: QualifiedName("people"), columns: [Identifier("id"), I
 let result = try insert.emit(profile: .f3a)
 precondition(result.sql == "INSERT INTO \"people\" (\"id\", \"name\") VALUES (?1, ?2) RETURNING \"id\"")
 precondition(result.bindings == [.integer(1), .text("Ada")])
+```
+
+An INSERT query source can be a ``Query`` containing SELECT, compound, VALUES
+or WITH syntax. SQLite checks the source width and native name resolution.
+
+```swift
+import SQL
+
+let source = Select { Bind(.integer(2)); Bind(.text("Lin")) }
+let insert = Insert(into: QualifiedName("people"), columns: [Identifier("id"), Identifier("name")], query: .select(source))
+let result = try insert.emit(profile: .f3a)
+precondition(result.sql == "INSERT INTO \"people\" (\"id\", \"name\") SELECT ?1, ?2")
+precondition(result.bindings == [.integer(2), .text("Lin")])
 ```
 
 ## FTS5 table-valued queries
