@@ -108,6 +108,8 @@ public enum SQLiteFeature: String, Sendable {
     case schemaDrop
     /// Structured CREATE VIEW with a query definition.
     case schemaView
+    /// Structured CREATE TABLE AS a query.
+    case schemaTableAs
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -202,6 +204,7 @@ public struct SQLiteProfile: Sendable {
         case .upsertDoUpdate: f3aEnabled
         case .schemaDrop: f3bEnabled
         case .schemaView: f3bEnabled
+        case .schemaTableAs: f3bEnabled
         }
     }
 }

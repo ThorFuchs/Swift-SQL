@@ -117,6 +117,11 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3b-ctas-bound": ("CREATE TABLE ct_created AS SELECT CAST(? AS INTEGER) AS n, ? AS tag", ['42','x'], {"schemaTableAs": {"name": "ct_created", "schema": "main", "columns": [('n','INT',0,None,0),('tag','',0,None,0)], "rows": [(42,'x')], "created": True}}),
+        "f3b-ctas-temp": ("CREATE TEMP TABLE ct_temp AS SELECT ? AS n", [7], {"schemaTableAs": {"name": "ct_temp", "schema": "temp", "columns": [('n','',0,None,0)], "rows": [(7,)], "created": True}}),
+        "f3b-ctas-values": ("CREATE TABLE ct_values AS VALUES (?)", [8], {"schemaTableAs": {"name": "ct_values", "schema": "main", "columns": [('column1','',0,None,0)], "rows": [(8,)], "created": True}}),
+        "f3b-ctas-if-not-exists": ("CREATE TABLE IF NOT EXISTS ct_existing AS SELECT ? AS n", [99], {"schemaTableAs": {"name": "ct_existing", "schema": "main", "columns": [('n','INT',0,None,0)], "rows": [(11,)], "created": False}}),
+        "f3b-ctas-duplicate": ("CREATE TABLE ct_existing AS SELECT ? AS n", [99], {"schemaTableAs": {"name": "ct_existing", "schema": "main", "created": False, "error": "already exists", "errorPrefix": "table "}}),
         "f3b-create-view": ("CREATE VIEW view_created(answer) AS SELECT n FROM view_source", [], {"schemaView": {"name": "view_created", "schema": "main", "columns": ["answer"], "rows": [(1,), (2,)], "created": True}}),
         "f3b-create-temp-view": ("CREATE TEMP VIEW view_temp(x) AS SELECT 7", [], {"schemaView": {"name": "view_temp", "schema": "temp", "columns": ["x"], "rows": [(7,)], "created": True}}),
         "f3b-create-values-view": ("CREATE VIEW view_values(v) AS VALUES (7)", [], {"schemaView": {"name": "view_values", "schema": "main", "columns": ["v"], "rows": [(7,)], "created": True}}),
@@ -775,6 +780,56 @@ def parameter_slots(sql):
     return slots
 
 
+def verify_schema_table_as(sql, bindings, expected):
+    """Check CTAS schema, affinity, rows and rollback in a fresh database."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        connection.executescript("CREATE TABLE ct_existing(n INT); INSERT INTO ct_existing VALUES(11);")
+        def snapshot():
+            result = []
+            for schema in ("main", "temp"):
+                result += [(schema, *row) for row in connection.execute(
+                    f"SELECT type,name,tbl_name,sql FROM {schema}.sqlite_schema WHERE name GLOB 'ct_*' ORDER BY name").fetchall()]
+            return result
+        before = snapshot()
+        connection.execute("BEGIN")
+        try:
+            connection.execute(sql, bindings)
+        except sqlite3.Error as error:
+            if ("error" not in expected or expected["error"] not in str(error)
+                    or not str(error).startswith(expected.get("errorPrefix", ""))):
+                raise AssertionError("unexpected native CTAS error") from error
+        else:
+            if "error" in expected:
+                raise AssertionError("expected native CTAS error was not raised")
+        after = snapshot()
+        if expected["created"]:
+            added = [row for row in after if row not in before]
+            if len(added) != 1 or added[0][:4] != (expected["schema"], "table", expected["name"], expected["name"]) or not added[0][4] or '?' in added[0][4]:
+                raise AssertionError("created table metadata differs")
+            if [row for row in after if row != added[0]] != before:
+                raise AssertionError("CTAS unexpectedly changed existing metadata")
+        elif exact(after) != exact(before):
+            raise AssertionError("existing schema unexpectedly changed")
+        if "error" not in expected:
+            # Names are fixed independent fixture references, not SQL input.
+            schema = expected["schema"]; name = expected["name"]
+            info = connection.execute(f'PRAGMA {schema}.table_info("{name}")').fetchall()
+            columns = [(r[1], r[2], r[3], r[4], r[5]) for r in info]
+            rows = connection.execute(f'SELECT * FROM {schema}."{name}" ORDER BY 1').fetchall()
+            if exact(columns) != exact(expected["columns"]) or exact(rows) != exact(expected["rows"]):
+                raise AssertionError("CTAS columns, affinity or rows differ")
+        if not connection.in_transaction:
+            raise AssertionError("CTAS unexpectedly ended transaction")
+        connection.rollback()
+        if exact(snapshot()) != exact(before):
+            raise AssertionError("CTAS rollback failed to restore metadata")
+    finally:
+        connection.close()
+
+
 def verify_schema_view(sql, bindings, expected):
     """Check native view metadata, results and rollback against an independent database."""
     connection = sqlite3.connect(":memory:")
@@ -1041,6 +1096,13 @@ def main():
                     plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
                     if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
                         raise AssertionError("native query plan contradicts the explicit index requirement")
+                if isinstance(expected, dict) and "schemaTableAs" in expected:
+                    verify_schema_table_as(reference_sql, reference_bindings, expected["schemaTableAs"])
+                    verify_schema_table_as(sql, bindings, expected["schemaTableAs"])
+                    outcome = "expected-native-error" if "error" in expected["schemaTableAs"] else "schema-and-rollback"
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict) and "schemaView" in expected:
                     verify_schema_view(reference_sql, reference_bindings, expected["schemaView"])
                     verify_schema_view(sql, bindings, expected["schemaView"])

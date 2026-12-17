@@ -479,3 +479,22 @@ let result = try view.emit(profile: .f3b)
 precondition(result.sql == "CREATE VIEW \"answer\" (\"n\") AS SELECT 7")
 precondition(result.bindings.isEmpty)
 ```
+
+## Creating a table from a query
+
+``SchemaTableAs`` constructs `CREATE TABLE AS` with optional `TEMP` and
+`IF NOT EXISTS` and a structured query. Unlike a stored view definition,
+SQLite permits bound values in the source query; they remain separate ordered
+bindings. SQLite derives table columns and declared types from the query and
+determines native behavior. The ``RenderedSchema`` result grants no execution
+or transaction authority.
+
+```swift
+import SQL
+
+let source = Query.select(Select([.expression(.bind(.integer(42)), alias: Identifier("n"))]))
+let statement = SchemaTableAs(QualifiedName("results"), query: source)
+let result = try statement.emit(profile: .f3b)
+precondition(result.sql == "CREATE TABLE \"results\" AS SELECT ?1 AS \"n\"")
+precondition(result.bindings == [.integer(42)])
+```

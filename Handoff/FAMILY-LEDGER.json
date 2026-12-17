@@ -1789,17 +1789,23 @@
       "form": "CREATE TABLE AS SELECT",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits CREATE TABLE AS structured query with optional TEMP and IF NOT EXISTS; native-allowed query bindings remain separate and execution is consumer-owned.",
+      "admittedSubforms": [
+        "CREATE TABLE AS structured query with optional TEMP and IF NOT EXISTS, including query bindings"
+      ],
       "remainingSubforms": [
-        "CREATE TABLE AS structured SELECT"
+        "Further query forms, native derived-affinity and schema-context probes"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D03",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaTableAsPreservesBindingsAndBudgets",
+        "Tools/sqlite_oracle.py:f3b-ctas-bound,f3b-ctas-temp,f3b-ctas-values,f3b-ctas-if-not-exists,f3b-ctas-duplicate"
       ]
     },
     {

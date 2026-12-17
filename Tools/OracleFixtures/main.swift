@@ -41,6 +41,12 @@ private struct Fixture: Encodable {
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
+    init(_ id: String, _ statement: SchemaTableAs, profile: SQLiteProfile = .f3b) throws {
+        self.id = id
+        let output = try statement.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
     init(_ id: String, _ statement: SchemaView, profile: SQLiteProfile = .f3b) throws {
         self.id = id
         let output = try statement.emit(profile: profile)
@@ -217,6 +223,14 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("f3b-ctas-bound", SchemaTableAs(QualifiedName("ct_created"), query: .select(Select([
+            .expression(.cast(.bind(.text("42")), as: .integer), alias: Identifier("n")),
+            .expression(.bind(.text("x")), alias: Identifier("tag"))
+        ])))),
+        Fixture("f3b-ctas-temp", SchemaTableAs(QualifiedName("ct_temp"), temporary: true, query: .select(Select([.expression(.bind(.integer(7)), alias: Identifier("n"))])))),
+        Fixture("f3b-ctas-values", SchemaTableAs(QualifiedName("ct_values"), query: .values(ValuesQuery([[.bind(.integer(8))]])))),
+        Fixture("f3b-ctas-if-not-exists", SchemaTableAs(QualifiedName("ct_existing"), ifNotExists: true, query: .select(Select([.expression(.bind(.integer(99)), alias: Identifier("n"))])))),
+        Fixture("f3b-ctas-duplicate", SchemaTableAs(QualifiedName("ct_existing"), query: .select(Select([.expression(.bind(.integer(99)), alias: Identifier("n"))])))),
         Fixture("f3b-create-view", SchemaView(QualifiedName("view_created"), columns: [Identifier("answer")], query: .select(Select([item(column("n"))]).from(table("view_source"))))),
         Fixture("f3b-create-temp-view", SchemaView(QualifiedName("view_temp"), columns: [Identifier("x")], temporary: true, query: .select(Select([item(.literal(.integer(7)))])))),
         Fixture("f3b-create-values-view", SchemaView(QualifiedName("view_values"), columns: [Identifier("v")], query: .values(ValuesQuery([[.literal(.integer(7))]])))),

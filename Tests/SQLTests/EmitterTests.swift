@@ -2,6 +2,19 @@ import SQL
 import Testing
 
 @Test
+func schemaTableAsPreservesBindingsAndBudgets() throws {
+    let query = Query.select(Select([.expression(.bind(.integer(42)), alias: Identifier("n")), .expression(.bind(.text("x")), alias: Identifier("tag"))]))
+    let table = SchemaTableAs(QualifiedName("result"), temporary: true, ifNotExists: true, query: query)
+    let result = try table.emit(profile: .f3b, limits: SQLLimits(nodes: 7, bindings: 2))
+    #expect(result.sql == "CREATE TEMP TABLE IF NOT EXISTS \"result\" AS SELECT ?1 AS \"n\", ?2 AS \"tag\"")
+    #expect(result.bindings == [.integer(42), .text("x")])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try table.emit(profile: .f3b, limits: SQLLimits(nodes: 6)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try table.emit(profile: .f3b, limits: SQLLimits(bindings: 1)) }
+    #expect(throws: SQLError.unsupportedFeature(.schemaTableAs)) { try table.emit(profile: .f3a) }
+    #expect(throws: SQLError.invalidQualification(.schemaObject, components: 0)) { try SchemaTableAs(QualifiedName([]), query: query).emit(profile: .f3b) }
+}
+
+@Test
 func schemaViewRejectsBindingsAndPreservesBudgets() throws {
     let query = Query.select(Select([.expression(.literal(.integer(7)), alias: nil)]))
     let view = SchemaView(QualifiedName("v"), columns: [Identifier("n")], temporary: true, ifNotExists: true, query: query)

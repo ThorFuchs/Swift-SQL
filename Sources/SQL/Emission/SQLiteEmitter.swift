@@ -85,6 +85,18 @@ struct SQLiteEmitter {
         return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
+    mutating func emit(_ statement: SchemaTableAs) throws(SQLError) -> RenderedSchema {
+        try validateLimits()
+        if let error = statement.diagnostic { throw error }
+        guard profile.admits(.schemaTableAs) else { throw .unsupportedFeature(.schemaTableAs) }
+        try visit(); try write(statement.temporary ? "CREATE TEMP TABLE " : "CREATE TABLE ")
+        if statement.ifNotExists { try write("IF NOT EXISTS ") }
+        try visit(); try qualified(statement.name, role: .schemaObject)
+        guard let query = statement.query else { throw .emptyClause(.projection) }
+        try write(" AS "); try queryBody(query, expressionDepth: 1)
+        return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
     mutating func emit(_ statement: Insert) throws(SQLError) -> RenderedMutation {
         try validateLimits()
         if let error = statement.diagnostic { throw error }

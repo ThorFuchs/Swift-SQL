@@ -415,6 +415,14 @@ def main():
                 or view["nativeBindingControl"] != "main and temporary CREATE VIEW reject parameters"
                 or "public struct SchemaView:" not in view_source):
             raise RuntimeError("F3B CREATE VIEW ledger differs from its declared forms")
+        table_as = f3b["tableAs"]
+        table_as_source = (ROOT / "Sources/SQL/Syntax/SchemaTableAs.swift").read_text()
+        if (table_as["feature"] != "schemaTableAs" or table_as["rule"] != "F3B-D03"
+                or table_as["forms"] != ["optional TEMP", "optional IF NOT EXISTS", "structured query source"]
+                or table_as["bindings"] != "separate ordered query bindings" or table_as["resultType"] != "RenderedSchema"
+                or table_as["nativeCases"] != ["f3b-ctas-bound", "f3b-ctas-temp", "f3b-ctas-values", "f3b-ctas-if-not-exists", "f3b-ctas-duplicate"]
+                or "public struct SchemaTableAs:" not in table_as_source):
+            raise RuntimeError("F3B CREATE TABLE AS ledger differs from its declared forms")
         report["f3bFeatures"] = f3b
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
