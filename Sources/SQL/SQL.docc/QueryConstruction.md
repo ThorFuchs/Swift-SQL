@@ -442,3 +442,21 @@ precondition(output.bindings == [.integer(4), .integer(2)])
 ```
 
 Use explicit `and` or `or` expressions instead of adding WHERE twice.
+
+## Dropping schema objects
+
+The experimental F3B profile admits ``SchemaDrop`` for tables, indexes, views
+and triggers, with optional `IF EXISTS`. Names are structured and quoted; no
+bind parameters are admitted in this grammar. Emission produces a distinct
+``RenderedSchema`` value and never executes the statement. Consumers own the
+execution and transaction policy. SQLite determines dependencies, foreign-key
+behavior and errors. Admitting `DROP TRIGGER` does not admit trigger definitions.
+
+```swift
+import SQL
+
+let drop = SchemaDrop(.view, name: QualifiedName([Identifier("main"), Identifier("old_view")]), ifExists: true)
+let result = try drop.emit(profile: .f3b)
+precondition(result.sql == "DROP VIEW IF EXISTS \"main\".\"old_view\"")
+precondition(result.bindings.isEmpty)
+```

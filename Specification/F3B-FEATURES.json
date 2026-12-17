@@ -1,0 +1,43 @@
+{
+  "profile": "SQLiteProfile.f3b",
+  "sqliteProfileVersion": "3.54.1",
+  "drop": {
+    "feature": "schemaDrop",
+    "rule": "F3B-D01",
+    "kinds": [
+      {
+        "case": "table",
+        "sql": "TABLE"
+      },
+      {
+        "case": "index",
+        "sql": "INDEX"
+      },
+      {
+        "case": "view",
+        "sql": "VIEW"
+      },
+      {
+        "case": "trigger",
+        "sql": "TRIGGER"
+      }
+    ],
+    "optionalIfExists": true,
+    "nameComponents": "1..2",
+    "bindings": "forbidden",
+    "resultType": "RenderedSchema",
+    "nativeCases": [
+      "f3b-drop-table",
+      "f3b-drop-index",
+      "f3b-drop-view",
+      "f3b-drop-trigger",
+      "f3b-drop-if-exists",
+      "f3b-drop-index-if-exists",
+      "f3b-drop-view-if-exists",
+      "f3b-drop-trigger-if-exists",
+      "f3b-drop-missing"
+    ],
+    "negativeControl": "Tests/CompileFail/SchemaAsQuery.swift"
+  },
+  "scope": "DROP only; no full DDL or trigger-definition claim"
+}

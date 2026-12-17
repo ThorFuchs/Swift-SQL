@@ -117,6 +117,15 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3b-drop-table": ("DROP TABLE main.drop_table", [], {"schema": {"removed": "drop_table"}}),
+        "f3b-drop-index": ("DROP INDEX drop_index", [], {"schema": {"removed": "drop_index"}}),
+        "f3b-drop-view": ("DROP VIEW drop_view", [], {"schema": {"removed": "drop_view"}}),
+        "f3b-drop-trigger": ("DROP TRIGGER drop_trigger", [], {"schema": {"removed": "drop_trigger"}}),
+        "f3b-drop-if-exists": ("DROP TABLE IF EXISTS missing", [], {"schema": {"removed": None}}),
+        "f3b-drop-index-if-exists": ("DROP INDEX IF EXISTS missing", [], {"schema": {"removed": None}}),
+        "f3b-drop-view-if-exists": ("DROP VIEW IF EXISTS missing", [], {"schema": {"removed": None}}),
+        "f3b-drop-trigger-if-exists": ("DROP TRIGGER IF EXISTS missing", [], {"schema": {"removed": None}}),
+        "f3b-drop-missing": ("DROP TABLE missing", [], {"schema": {"removed": None, "error": "no such table: missing"}}),
         "f3a-upsert-update-tuple": (
             "INSERT INTO mut_items(id,label) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET label=?,(id,label)=(excluded.id,excluded.label) RETURNING id,label", [1,'new','first'],
             {"mutation": {"after": [(1,'new'),(5,'keep')], "returned": [(1,'new')]}},
@@ -761,6 +770,39 @@ def parameter_slots(sql):
     return slots
 
 
+def verify_schema_drop(sql, bindings, expected):
+    """Compare SQLite schema metadata before, after and after rollback on a disposable connection."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        connection.executescript("CREATE TABLE drop_table(id INTEGER); CREATE TABLE drop_base(id INTEGER); "
+                                 "CREATE INDEX drop_index ON drop_base(id); "
+                                 "CREATE VIEW drop_view AS SELECT id FROM drop_base; "
+                                 "CREATE TRIGGER drop_trigger AFTER INSERT ON drop_base BEGIN UPDATE drop_base SET id=id; END;")
+        snapshot = lambda: connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema WHERE name GLOB 'drop_*' ORDER BY name").fetchall()
+        before = snapshot()
+        if [row[1] for row in before] != ['drop_base', 'drop_index', 'drop_table', 'drop_trigger', 'drop_view']:
+            raise AssertionError("schema fixture baseline differs")
+        connection.execute("BEGIN")
+        try:
+            connection.execute(sql, bindings)
+        except sqlite3.Error as error:
+            if "error" not in expected or expected["error"] not in str(error):
+                raise AssertionError("unexpected native schema error") from error
+        else:
+            if "error" in expected:
+                raise AssertionError("expected native schema error was not raised")
+        after = [row for row in before if row[1] != expected["removed"]]
+        if exact(snapshot()) != exact(after) or not connection.in_transaction:
+            raise AssertionError("schema after-state or transaction differs")
+        connection.rollback()
+        if exact(snapshot()) != exact(before):
+            raise AssertionError("schema rollback failed to restore metadata")
+    finally:
+        connection.close()
+
+
 def verify_mutation(sql, bindings, expected):
     """Use a fresh disposable database, compare before/after and explicit rollback."""
     connection = sqlite3.connect(":memory:")
@@ -936,6 +978,13 @@ def main():
                     plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
                     if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
                         raise AssertionError("native query plan contradicts the explicit index requirement")
+                if isinstance(expected, dict) and "schema" in expected:
+                    verify_schema_drop(reference_sql, reference_bindings, expected["schema"])
+                    verify_schema_drop(sql, bindings, expected["schema"])
+                    outcome = "expected-native-error" if "error" in expected["schema"] else "schema-and-rollback"
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict) and "mutation" in expected:
                     verify_mutation(reference_sql, reference_bindings, expected["mutation"])
                     verify_mutation(sql, bindings, expected["mutation"])

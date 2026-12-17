@@ -33,7 +33,7 @@ def source_hashes():
              ROOT / "Specification/Swift-SQL-F2B.html", ROOT / "Specification/F2C-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2C.html", ROOT / "Specification/F2D-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2D.html", ROOT / "Specification/F3A-FEATURES.json",
-             ROOT / "Specification/Swift-SQL-F3A.html"]
+             ROOT / "Specification/Swift-SQL-F3A.html", ROOT / "Specification/F3B-FEATURES.json", ROOT / "Specification/Swift-SQL-F3B.html"]
     for folder in ("Sources", "Tests", "Tools"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
@@ -52,7 +52,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A/F2B/F2C/F2D/F3A forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A/F2B/F2C/F2D/F3A/F3B forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -393,6 +393,20 @@ def main():
                 or "public struct QueryTupleAssignment:" not in update_source):
             raise RuntimeError("F3A query tuple assignment ledger differs from its declared forms")
         report["f3aFeatures"] = {"insert": insert, "update": update, "delete": delete, "scope": f3a["scope"]}
+        f3b = json.loads((ROOT / "Specification/F3B-FEATURES.json").read_text())
+        drop = f3b["drop"]
+        drop_source = (ROOT / "Sources/SQL/Syntax/SchemaDrop.swift").read_text()
+        kinds_source = drop_source.split("public enum SchemaObjectKind:", 1)[1].split("/// An immutable", 1)[0]
+        drop_kinds = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', kinds_source, re.M)]
+        if (f3b["profile"] != "SQLiteProfile.f3b" or f3b["sqliteProfileVersion"] != "3.54.1"
+                or drop["feature"] != "schemaDrop" or drop["rule"] != "F3B-D01"
+                or drop["kinds"] != [{"case": "table", "sql": "TABLE"}, {"case": "index", "sql": "INDEX"}, {"case": "view", "sql": "VIEW"}, {"case": "trigger", "sql": "TRIGGER"}]
+                or drop_kinds != drop["kinds"] or drop["optionalIfExists"] is not True or drop["nameComponents"] != "1..2"
+                or drop["bindings"] != "forbidden" or drop["resultType"] != "RenderedSchema"
+                or drop["negativeControl"] != "Tests/CompileFail/SchemaAsQuery.swift"
+                or drop["nativeCases"] != ["f3b-drop-table", "f3b-drop-index", "f3b-drop-view", "f3b-drop-trigger", "f3b-drop-if-exists", "f3b-drop-index-if-exists", "f3b-drop-view-if-exists", "f3b-drop-trigger-if-exists", "f3b-drop-missing"]):
+            raise RuntimeError("F3B DROP ledger differs from its declared forms")
+        report["f3bFeatures"] = f3b
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

@@ -104,6 +104,8 @@ public enum SQLiteFeature: String, Sendable {
     case upsertDoNothing
     /// INSERT ON CONFLICT DO UPDATE with ordered scalar and tuple assignments.
     case upsertDoUpdate
+    /// Structured DROP TABLE, INDEX, VIEW and TRIGGER statements.
+    case schemaDrop
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -116,17 +118,19 @@ public struct SQLiteProfile: Sendable {
     private let f2cEnabled: Bool
     private let f2dEnabled: Bool
     private let f3aEnabled: Bool
+    private let f3bEnabled: Bool
 
     /// Creates a syntax profile without inspecting a runtime.
-    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false; self.f2bEnabled = false; self.f2cEnabled = false; self.f2dEnabled = false; self.f3aEnabled = false }
+    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false; self.f2bEnabled = false; self.f2cEnabled = false; self.f2dEnabled = false; self.f3aEnabled = false; self.f3bEnabled = false }
 
-    private init(version: SQLiteVersion, f2aEnabled: Bool, f2bEnabled: Bool = false, f2cEnabled: Bool = false, f2dEnabled: Bool = false, f3aEnabled: Bool = false) {
+    private init(version: SQLiteVersion, f2aEnabled: Bool, f2bEnabled: Bool = false, f2cEnabled: Bool = false, f2dEnabled: Bool = false, f3aEnabled: Bool = false, f3bEnabled: Bool = false) {
         self.version = version
         self.f2aEnabled = f2aEnabled
         self.f2bEnabled = f2bEnabled
         self.f2cEnabled = f2cEnabled
         self.f2dEnabled = f2dEnabled
         self.f3aEnabled = f3aEnabled
+        self.f3bEnabled = f3bEnabled
     }
 
     /// The F1 syntax baseline, SQLite 3.54.1.
@@ -146,6 +150,9 @@ public struct SQLiteProfile: Sendable {
 
     /// The experimental F3A subset plus earlier profiles; execution authority remains separate.
     public static let f3a = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true, f2bEnabled: true, f2cEnabled: true, f2dEnabled: true, f3aEnabled: true)
+
+    /// Experimental F3B schema subset plus prior profiles; no execution authority.
+    public static let f3b = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true, f2bEnabled: true, f2cEnabled: true, f2dEnabled: true, f3aEnabled: true, f3bEnabled: true)
 
     /// Reports syntax admission for the requested feature; this is not runtime detection.
     public func admits(_ feature: SQLiteFeature) -> Bool {
@@ -191,6 +198,7 @@ public struct SQLiteProfile: Sendable {
         case .tupleAssignments: f3aEnabled
         case .upsertDoNothing: f3aEnabled
         case .upsertDoUpdate: f3aEnabled
+        case .schemaDrop: f3bEnabled
         }
     }
 }

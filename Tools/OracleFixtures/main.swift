@@ -41,6 +41,12 @@ private struct Fixture: Encodable {
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
+    init(_ id: String, _ statement: SchemaDrop, profile: SQLiteProfile = .f3b) throws {
+        self.id = id
+        let output = try statement.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
     init(_ id: String, _ query: Insert, profile: SQLiteProfile = .f3a) throws {
         self.id = id
         let output = try query.emit(profile: profile)
@@ -205,6 +211,15 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("f3b-drop-table", SchemaDrop(.table, name: QualifiedName([Identifier("main"), Identifier("drop_table")]))),
+        Fixture("f3b-drop-index", SchemaDrop(.index, name: QualifiedName("drop_index"))),
+        Fixture("f3b-drop-view", SchemaDrop(.view, name: QualifiedName("drop_view"))),
+        Fixture("f3b-drop-trigger", SchemaDrop(.trigger, name: QualifiedName("drop_trigger"))),
+        Fixture("f3b-drop-if-exists", SchemaDrop(.table, name: QualifiedName("missing"), ifExists: true)),
+        Fixture("f3b-drop-index-if-exists", SchemaDrop(.index, name: QualifiedName("missing"), ifExists: true)),
+        Fixture("f3b-drop-view-if-exists", SchemaDrop(.view, name: QualifiedName("missing"), ifExists: true)),
+        Fixture("f3b-drop-trigger-if-exists", SchemaDrop(.trigger, name: QualifiedName("missing"), ifExists: true)),
+        Fixture("f3b-drop-missing", SchemaDrop(.table, name: QualifiedName("missing"))),
         Fixture("f3a-upsert-update-tuple", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("new"))]]))
             .onConflictDoUpdate(target: [Identifier("id")], contributions: [
                 .column(Assignment(Identifier("label"), value: .bind(.text("first")))),

@@ -25,6 +25,15 @@ public struct RenderedMutation: Sendable, Equatable {
     }
 }
 
+/// Emitted schema SQL and separate bindings; it carries no execution authority.
+/// This distinct type is not accepted by the SELECT query adapter automatically.
+public struct RenderedSchema: Sendable, Equatable {
+    /// The emitted SQL source without a terminating semicolon.
+    public let sql: String
+    /// The ordered bindings; schema DROP emits no bindings.
+    public let bindings: [SQLValue]
+}
+
 struct SQLiteEmitter {
     let profile: SQLiteProfile
     let limits: SQLLimits
@@ -42,6 +51,16 @@ struct SQLiteEmitter {
         try validateLimits()
         try select(statement, expressionDepth: 1)
         return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    mutating func emit(_ statement: SchemaDrop) throws(SQLError) -> RenderedSchema {
+        try validateLimits()
+        if let error = statement.diagnostic { throw error }
+        guard profile.admits(.schemaDrop) else { throw .unsupportedFeature(.schemaDrop) }
+        try visit(); try write("DROP "); try write(statement.kind.rawValue); try write(" ")
+        if statement.ifExists { try write("IF EXISTS ") }
+        try visit(); try qualified(statement.name, role: .schemaObject)
+        return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
     mutating func emit(_ statement: Insert) throws(SQLError) -> RenderedMutation {

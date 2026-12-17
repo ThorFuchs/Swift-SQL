@@ -50,6 +50,8 @@ public enum SQLNameRole: String, Sendable {
     case column
     /// A table name with one or two components.
     case table
+    /// A schema object name with one or two components.
+    case schemaObject
 }
 
 /// Diagnostics deliberately contain no identifiers, literal values or bind data.

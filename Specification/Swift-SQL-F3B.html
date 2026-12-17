@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Swift-SQL F3B schema draft</title></head><body>
+<h1>Swift-SQL F3B schema syntax — Editor's Draft</h1>
+<p>This draft admits only the explicitly specified F3B forms. It grants no schema execution, transaction or release authority.</p>
+<p id="F3B-D01"><a href="#F3B-D01">F3B-D01</a> The F3B profile MUST admit structured DROP TABLE, INDEX, VIEW and TRIGGER with optional IF EXISTS and a one- or two-component object name. Identifiers MUST be quoted as identifiers; DROP MUST emit no bindings and MUST respect statement node and byte budgets. An invalid component count MUST be diagnosed without retaining the rejected name; NUL in an identifier MUST be diagnosed during emission. Emission MUST return the distinct RenderedSchema type, without implicit conversion to RenderedSQL or the SELECT adapter. SQLite determines object dependencies, foreign-key effects, transaction behavior and native errors. Admitting DROP TRIGGER does not admit trigger-definition grammar. Profiles that do not admit this feature MUST reject this form.</p>
+<p><a href="#F3B-D01">F3B-D01</a>: <a href="../Tests/SQLTests/EmitterTests.swift">role and budget tests</a>, <a href="../Tests/CompileFail/SchemaAsQuery.swift">query-boundary negative control</a> and <a href="../Tools/sqlite_oracle.py">native schema metadata and rollback fixtures</a>.</p>
+</body></html>

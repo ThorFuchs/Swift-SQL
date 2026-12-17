@@ -2,6 +2,20 @@ import SQL
 import Testing
 
 @Test
+func schemaDropPreservesRolesAndBudgets() throws {
+    let name = QualifiedName([Identifier("main"), Identifier("odd\"name")])
+    let statement = SchemaDrop(.view, name: name, ifExists: true)
+    let output = try statement.emit(profile: .f3b, limits: SQLLimits(nodes: 2))
+    #expect(output.sql == "DROP VIEW IF EXISTS \"main\".\"odd\"\"name\"")
+    #expect(output.bindings.isEmpty)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try statement.emit(profile: .f3b, limits: SQLLimits(nodes: 1)) }
+    #expect(throws: SQLError.limitExceeded(.sqlBytes)) { try statement.emit(profile: .f3b, limits: SQLLimits(sqlBytes: 4)) }
+    #expect(throws: SQLError.unsupportedFeature(.schemaDrop)) { try statement.emit(profile: .f3a) }
+    #expect(throws: SQLError.invalidQualification(.schemaObject, components: 0)) { try SchemaDrop(.index, name: QualifiedName([])).emit(profile: .f3b) }
+    #expect(throws: SQLError.nulInIdentifier) { try SchemaDrop(.trigger, name: QualifiedName("bad\0name")).emit(profile: .f3b) }
+}
+
+@Test
 func insertUpsertTupleContributionsPreserveOrderAndBudgets() throws {
     let excludedID = Expression.column(QualifiedName([Identifier("excluded"), Identifier("id")]))
     let excludedLabel = Expression.column(QualifiedName([Identifier("excluded"), Identifier("label")]))

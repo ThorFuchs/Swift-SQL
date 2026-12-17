@@ -2049,12 +2049,14 @@
       "form": "DROP TABLE / INDEX / VIEW / TRIGGER [IF EXISTS]",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits structured DROP TABLE, INDEX, VIEW and TRIGGER, with optional IF EXISTS; execution and dependency effects remain consumer-owned.",
+      "admittedSubforms": [
+        "DROP TABLE, INDEX, VIEW and TRIGGER with optional IF EXISTS and structured name"
+      ],
       "remainingSubforms": [
-        "DROP TABLE, INDEX and VIEW with IF EXISTS",
-        "DROP TRIGGER requires explicit scope decision"
+        "Further dependency, foreign-key and schema-context probes",
+        "Trigger definition grammar remains deferred"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -2063,7 +2065,12 @@
         "https://www.sqlite.org/lang_droptable.html (accessed 2026-12-16; SHA256 aa22a485393e5ddbd263c18b831b5e09e48fc2c27e34f0cbd46ab4410d635769)",
         "https://www.sqlite.org/lang_dropindex.html (accessed 2026-12-16; SHA256 0f1ec147e695827f654709063cf09f0be67e49bdc8a63824445889320814d4cf)",
         "https://www.sqlite.org/lang_dropview.html (accessed 2026-12-16; SHA256 7ed51f1fd967acd4bdea094e3a1eef3cbfc909a24ff0315eb9ff05be082160b1)",
-        "https://www.sqlite.org/lang_droptrigger.html (accessed 2026-12-16; SHA256 10927109fba8f6e7f2a7fa4f0823755553b1258561b2fac0ad9ae1be6b77025c)"
+        "https://www.sqlite.org/lang_droptrigger.html (accessed 2026-12-16; SHA256 10927109fba8f6e7f2a7fa4f0823755553b1258561b2fac0ad9ae1be6b77025c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D01",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaDropPreservesRolesAndBudgets",
+        "Tests/CompileFail/SchemaAsQuery.swift",
+        "Tools/sqlite_oracle.py:f3b-drop-table,f3b-drop-index,f3b-drop-view,f3b-drop-trigger,f3b-drop-if-exists,f3b-drop-index-if-exists,f3b-drop-view-if-exists,f3b-drop-trigger-if-exists,f3b-drop-missing"
       ]
     },
     {
