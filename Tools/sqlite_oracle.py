@@ -117,6 +117,18 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3a-upsert-update": (
+            "INSERT INTO mut_items(id,label) VALUES (?,?),(?,?) ON CONFLICT(id) DO UPDATE SET label=excluded.label WHERE excluded.label=? RETURNING id,label", [1,'new',2,'insert','new'],
+            {"mutation": {"after": [(1,'new'),(2,'insert'),(5,'keep')], "returned": [(1,'new'),(2,'insert')]}},
+        ),
+        "f3a-upsert-update-filtered": (
+            "INSERT INTO mut_items(id,label) VALUES (?,?) ON CONFLICT DO UPDATE SET label=excluded.label WHERE excluded.label=?", [1,'new','different'],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-upsert-update-abort": (
+            "INSERT OR IGNORE INTO mut_items(id,label) VALUES (?,?),(?,?) ON CONFLICT(id) DO UPDATE SET label=NULL", [2,'insert',1,'new'],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "error": "NOT NULL constraint failed: mut_items.label", "inTransaction": True}},
+        ),
         "f3a-upsert-nothing": (
             "INSERT INTO mut_items(id,label) VALUES (?,?),(?,?) ON CONFLICT DO NOTHING RETURNING id,label", [1,'dupe',2,'new'],
             {"mutation": {"after": [(1,'existing'),(2,'new'),(5,'keep')], "returned": [(2,'new')]}},

@@ -2,6 +2,23 @@ import SQL
 import Testing
 
 @Test
+func insertUpsertDoUpdatePreservesOrderAndBudgets() throws {
+    let excluded = Expression.column(QualifiedName([Identifier("excluded"), Identifier("label")]))
+    let statement = Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("new"))]]))
+        .onConflictDoUpdate(target: [Identifier("id")], assignments: [Assignment(Identifier("label"), value: excluded)], predicate: .binary(excluded, .equal, .bind(.text("new"))))
+        .returning([.expression(.column(QualifiedName("id")), alias: nil), .expression(.column(QualifiedName("label")), alias: nil)])
+    let result = try statement.emit(profile: .f3a, limits: SQLLimits(nodes: 16, depth: 2))
+    #expect(result.sql == "INSERT INTO \"mut_items\" (\"id\", \"label\") VALUES (?1, ?2) ON CONFLICT (\"id\") DO UPDATE SET \"label\" = \"excluded\".\"label\" WHERE (\"excluded\".\"label\" = ?3) RETURNING \"id\", \"label\"")
+    #expect(result.bindings == [.integer(1), .text("new"), .text("new")])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try statement.emit(profile: .f3a, limits: SQLLimits(nodes: 15)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try statement.emit(profile: .f3a, limits: SQLLimits(depth: 1)) }
+    #expect(throws: SQLError.duplicateClause(.upsert)) { try statement.onConflictDoNothing().emit(profile: .f3a) }
+    #expect(throws: SQLError.emptyClause(.assignments)) { try Insert(into: QualifiedName("t"), values: ValuesQuery([[.literal(.integer(1))]])).onConflictDoUpdate(assignments: []).emit(profile: .f3a) }
+    #expect(throws: SQLError.invalidUpsertSource) { try Insert(defaultValuesInto: QualifiedName("t")).onConflictDoUpdate(assignments: [Assignment(Identifier("a"), value: .literal(.integer(1)))]).emit(profile: .f3a) }
+    #expect(throws: SQLError.unsupportedFeature(.insertStatement)) { try statement.emit(profile: .f2d) }
+}
+
+@Test
 func insertUpsertDoNothingPreservesOrderAndBudgets() throws {
     let insert = Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("new"))]]))
         .returning([.expression(.column(QualifiedName("id")), alias: nil)])

@@ -77,6 +77,24 @@ struct SQLiteEmitter {
             }
             try write(" DO NOTHING")
         }
+        if let upsert = statement.upsertDoUpdate {
+            guard profile.admits(.upsertDoUpdate) else { throw .unsupportedFeature(.upsertDoUpdate) }
+            try visit(); try write(" ON CONFLICT")
+            if let target = upsert.target {
+                try listSize(target.count); try write(" (")
+                for (index, column) in target.enumerated() {
+                    if index != 0 { try write(", ") }
+                    try identifier(column)
+                }
+                try write(")")
+            }
+            try listSize(upsert.assignments.count); try write(" DO UPDATE SET ")
+            for (index, assignment) in upsert.assignments.enumerated() {
+                if index != 0 { try write(", ") }
+                try visit(); try identifier(assignment.column); try write(" = "); try expression(assignment.value, depth: 1)
+            }
+            if let predicate = upsert.predicate { try write(" WHERE "); try expression(predicate, depth: 1) }
+        }
         try returning(statement.returningItems)
         return RenderedMutation(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }

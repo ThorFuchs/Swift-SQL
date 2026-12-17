@@ -45,8 +45,11 @@ INSERT may add ``Insert/onConflictDoNothing(target:)`` with an optional nonempty
 column target. SQLite resolves uniqueness conflicts; NOT NULL and other unrelated
 errors are not suppressed. UPSERT is unavailable after DEFAULT VALUES.
 For INSERT SELECT, SQLite's parsing rules may require a WHERE clause before
-ON CONFLICT. Conflict targets with expressions, collations or WHERE and DO UPDATE
-remain outside this form.
+ON CONFLICT. ``Insert/onConflictDoUpdate(target:assignments:predicate:)`` adds scalar
+assignments and an optional update predicate; use a qualified column expression
+for SQLite’s `excluded` relation. SQLite uses ABORT for errors in DO UPDATE.
+Conflict targets with expressions, collations or WHERE, tuple assignments in
+DO UPDATE, and multiple UPSERT clauses remain outside these forms.
 UPDATE can also use one structured named FROM source. SQLite determines which
 source row supplies values when multiple rows match a target row.
 Ordered ``AssignmentContribution`` values can mix single-column assignments
@@ -62,6 +65,16 @@ let update = Update(QualifiedName("people"), assignments: [Assignment(Identifier
 let result = try update.emit(profile: .f3a)
 precondition(result.sql == "UPDATE \"people\" SET \"name\" = ?1 WHERE (\"id\" = ?2)")
 precondition(result.bindings == [.text("Lin"), .integer(1)])
+```
+
+```swift
+import SQL
+
+let excludedName = Expression.column(QualifiedName([Identifier("excluded"), Identifier("name")]))
+let result = try Insert(into: QualifiedName("people"), columns: [Identifier("id"), Identifier("name")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("Lin"))]]))
+    .onConflictDoUpdate(target: [Identifier("id")], assignments: [Assignment(Identifier("name"), value: excludedName)]).emit(profile: .f3a)
+precondition(result.sql == "INSERT INTO \"people\" (\"id\", \"name\") VALUES (?1, ?2) ON CONFLICT (\"id\") DO UPDATE SET \"name\" = \"excluded\".\"name\"")
+precondition(result.bindings == [.integer(1), .text("Lin")])
 ```
 
 ```swift

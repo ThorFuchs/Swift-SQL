@@ -102,6 +102,8 @@ public enum SQLiteFeature: String, Sendable {
     case tupleAssignments
     /// INSERT ON CONFLICT DO NOTHING with an optional column target.
     case upsertDoNothing
+    /// INSERT ON CONFLICT DO UPDATE with scalar assignments.
+    case upsertDoUpdate
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -188,6 +190,7 @@ public struct SQLiteProfile: Sendable {
         case .updateFrom: f3aEnabled
         case .tupleAssignments: f3aEnabled
         case .upsertDoNothing: f3aEnabled
+        case .upsertDoUpdate: f3aEnabled
         }
     }
 }

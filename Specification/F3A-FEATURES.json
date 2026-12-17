@@ -94,6 +94,23 @@
         "f3a-upsert-target-missing",
         "f3a-upsert-not-null"
       ]
+    },
+    "upsertDoUpdate": {
+      "feature": "upsertDoUpdate",
+      "rule": "F3A-I04",
+      "forms": [
+        "one DO UPDATE clause",
+        "optional nonempty column target",
+        "ordered scalar assignments",
+        "optional update WHERE",
+        "qualified excluded columns",
+        "optional RETURNING"
+      ],
+      "nativeCases": [
+        "f3a-upsert-update",
+        "f3a-upsert-update-filtered",
+        "f3a-upsert-update-abort"
+      ]
     }
   },
   "update": {

@@ -205,6 +205,13 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("f3a-upsert-update", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("new"))], [.bind(.integer(2)), .bind(.text("insert"))]]))
+            .onConflictDoUpdate(target: [Identifier("id")], assignments: [Assignment(Identifier("label"), value: column("excluded", "label"))], predicate: .binary(column("excluded", "label"), .equal, .bind(.text("new"))))
+            .returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),
+        Fixture("f3a-upsert-update-filtered", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("new"))]]))
+            .onConflictDoUpdate(assignments: [Assignment(Identifier("label"), value: column("excluded", "label"))], predicate: .binary(column("excluded", "label"), .equal, .bind(.text("different"))))),
+        Fixture("f3a-upsert-update-abort", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .bind(.text("insert"))], [.bind(.integer(1)), .bind(.text("new"))]]), conflict: .ignore)
+            .onConflictDoUpdate(target: [Identifier("id")], assignments: [Assignment(Identifier("label"), value: .literal(.null))])),
         Fixture("f3a-upsert-nothing", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("dupe"))], [.bind(.integer(2)), .bind(.text("new"))]]))
             .onConflictDoNothing().returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),
         Fixture("f3a-upsert-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .select(

@@ -29,6 +29,19 @@ public struct UpsertDoNothing: Sendable {
     init(target: [Identifier]?) { self.target = target }
 }
 
+/// A bounded ON CONFLICT DO UPDATE clause with scalar assignments.
+public struct UpsertDoUpdate: Sendable {
+    /// Conflict target columns, or nil for any applicable uniqueness conflict.
+    public let target: [Identifier]?
+    /// Ordered scalar column assignments.
+    public let assignments: [Assignment]
+    /// Optional update predicate.
+    public let predicate: Expression?
+    init(target: [Identifier]?, assignments: [Assignment], predicate: Expression?) {
+        self.target = target; self.assignments = assignments; self.predicate = predicate
+    }
+}
+
 /// An immutable structured INSERT statement. Construction never executes SQL.
 public struct Insert: Sendable {
     /// The one- or two-component target table name.
@@ -43,18 +56,20 @@ public struct Insert: Sendable {
     public private(set) var returningItems: [Selection]?
     /// Optional ON CONFLICT DO NOTHING clause.
     public private(set) var upsertDoNothing: UpsertDoNothing?
+    /// Optional ON CONFLICT DO UPDATE clause.
+    public private(set) var upsertDoUpdate: UpsertDoUpdate?
     /// The first construction diagnostic, if any.
     public private(set) var diagnostic: SQLError?
     private var retainedNodes: Int
 
     private init(error: SQLError) {
         table = QualifiedName(""); columns = nil; source = .defaultValues; conflict = nil
-        returningItems = nil; upsertDoNothing = nil; diagnostic = error; retainedNodes = 1
+        returningItems = nil; upsertDoNothing = nil; upsertDoUpdate = nil; diagnostic = error; retainedNodes = 1
     }
 
     private init(table: QualifiedName, columns: [Identifier]?, source: InsertSource, conflict: InsertConflict?, nodes: Int) {
         self.table = table; self.columns = columns; self.source = source; self.conflict = conflict
-        self.returningItems = nil; self.upsertDoNothing = nil; self.diagnostic = nil; self.retainedNodes = nodes
+        self.returningItems = nil; self.upsertDoNothing = nil; self.upsertDoUpdate = nil; self.diagnostic = nil; self.retainedNodes = nodes
     }
 
     /// Constructs an INSERT from structured VALUES rows and an optional column list.
@@ -92,7 +107,7 @@ public struct Insert: Sendable {
     public func onConflictDoNothing(target: [Identifier]? = nil) -> Self {
         guard diagnostic == nil else { return self }
         var copy = self
-        guard copy.upsertDoNothing == nil else { copy.diagnostic = .duplicateClause(.upsert); return copy }
+        guard copy.upsertDoNothing == nil, copy.upsertDoUpdate == nil else { copy.diagnostic = .duplicateClause(.upsert); return copy }
         if case .defaultValues = copy.source { copy.diagnostic = .invalidUpsertSource; return copy }
         if let target {
             guard !target.isEmpty else { copy.diagnostic = .emptyClause(.upsert); return copy }
@@ -101,6 +116,36 @@ public struct Insert: Sendable {
         guard copy.retainedNodes < SyntaxLimits.maximumNodes else { copy.diagnostic = .limitExceeded(.nodes); return copy }
         copy.retainedNodes += 1
         copy.upsertDoNothing = UpsertDoNothing(target: target)
+        return copy
+    }
+
+    /// Adds one ON CONFLICT DO UPDATE with scalar assignments and an optional predicate.
+    public func onConflictDoUpdate(target: [Identifier]? = nil, assignments: [Assignment], predicate: Expression? = nil) -> Self {
+        guard diagnostic == nil else { return self }
+        var copy = self
+        guard copy.upsertDoNothing == nil, copy.upsertDoUpdate == nil else { copy.diagnostic = .duplicateClause(.upsert); return copy }
+        if case .defaultValues = copy.source { copy.diagnostic = .invalidUpsertSource; return copy }
+        if let target {
+            guard !target.isEmpty else { copy.diagnostic = .emptyClause(.upsert); return copy }
+            guard target.count <= SyntaxLimits.maximumClauseItems else { copy.diagnostic = .limitExceeded(.clauseItems); return copy }
+        }
+        guard !assignments.isEmpty else { copy.diagnostic = .emptyClause(.assignments); return copy }
+        guard assignments.count <= SyntaxLimits.maximumClauseItems else { copy.diagnostic = .limitExceeded(.clauseItems); return copy }
+        guard copy.retainedNodes < SyntaxLimits.maximumNodes else { copy.diagnostic = .limitExceeded(.nodes); return copy }
+        copy.retainedNodes += 1
+        for assignment in assignments {
+            guard copy.retainedNodes < SyntaxLimits.maximumNodes else { copy.diagnostic = .limitExceeded(.nodes); return copy }
+            copy.retainedNodes += 1
+            if case .invalid(let error) = assignment.value.syntax { copy.diagnostic = error; return copy }
+            guard assignment.value.nodeCount <= SyntaxLimits.maximumNodes - copy.retainedNodes else { copy.diagnostic = .limitExceeded(.nodes); return copy }
+            copy.retainedNodes += assignment.value.nodeCount
+        }
+        if let predicate {
+            if case .invalid(let error) = predicate.syntax { copy.diagnostic = error; return copy }
+            guard predicate.nodeCount <= SyntaxLimits.maximumNodes - copy.retainedNodes else { copy.diagnostic = .limitExceeded(.nodes); return copy }
+            copy.retainedNodes += predicate.nodeCount
+        }
+        copy.upsertDoUpdate = UpsertDoUpdate(target: target, assignments: assignments, predicate: predicate)
         return copy
     }
 

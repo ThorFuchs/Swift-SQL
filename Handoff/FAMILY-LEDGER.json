@@ -1541,13 +1541,14 @@
       "originalStage": "F3",
       "workPackage": "F3A",
       "status": "PARTIAL",
-      "note": "F3A admits one DO NOTHING clause with an optional column-only conflict target; SQLite resolves uniqueness and native errors.",
+      "note": "F3A admits one DO NOTHING or scalar DO UPDATE clause with an optional column-only conflict target; SQLite resolves uniqueness and native errors.",
       "admittedSubforms": [
-        "ON CONFLICT with an optional nonempty column-only target and DO NOTHING"
+        "ON CONFLICT with an optional nonempty column-only target and DO NOTHING",
+        "ON CONFLICT DO UPDATE with scalar assignments, excluded columns and optional update WHERE"
       ],
       "remainingSubforms": [
         "Indexed expressions, collations, ordering and target WHERE",
-        "DO UPDATE, excluded relation and multiple UPSERT clauses"
+        "Tuple DO UPDATE assignments and multiple UPSERT clauses"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1557,7 +1558,10 @@
         "Specification/Swift-SQL-F3A.html#F3A-I03",
         "Specification/F3A-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:insertUpsertDoNothingPreservesOrderAndBudgets",
-        "Tools/sqlite_oracle.py:f3a-upsert-nothing,f3a-upsert-query,f3a-upsert-query-ambiguous,f3a-upsert-target,f3a-upsert-target-missing,f3a-upsert-not-null"
+        "Tools/sqlite_oracle.py:f3a-upsert-nothing,f3a-upsert-query,f3a-upsert-query-ambiguous,f3a-upsert-target,f3a-upsert-target-missing,f3a-upsert-not-null",
+        "Specification/Swift-SQL-F3A.html#F3A-I04",
+        "Tests/SQLTests/EmitterTests.swift:insertUpsertDoUpdatePreservesOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-upsert-update,f3a-upsert-update-filtered,f3a-upsert-update-abort"
       ]
     },
     {
@@ -1566,13 +1570,14 @@
       "originalStage": "F3",
       "workPackage": "F3A",
       "status": "PARTIAL",
-      "note": "F3A admits one DO NOTHING clause with an optional column-only conflict target; SQLite resolves uniqueness and native errors.",
+      "note": "F3A admits one DO NOTHING or scalar DO UPDATE clause with an optional column-only conflict target; SQLite resolves uniqueness and native errors.",
       "admittedSubforms": [
-        "ON CONFLICT with an optional nonempty column-only target and DO NOTHING"
+        "ON CONFLICT with an optional nonempty column-only target and DO NOTHING",
+        "ON CONFLICT DO UPDATE with scalar assignments, excluded columns and optional update WHERE"
       ],
       "remainingSubforms": [
         "Indexed expressions, collations, ordering and target WHERE",
-        "DO UPDATE, excluded relation and multiple UPSERT clauses"
+        "Tuple DO UPDATE assignments and multiple UPSERT clauses"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1582,7 +1587,10 @@
         "Specification/Swift-SQL-F3A.html#F3A-I03",
         "Specification/F3A-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:insertUpsertDoNothingPreservesOrderAndBudgets",
-        "Tools/sqlite_oracle.py:f3a-upsert-nothing,f3a-upsert-query,f3a-upsert-query-ambiguous,f3a-upsert-target,f3a-upsert-target-missing,f3a-upsert-not-null"
+        "Tools/sqlite_oracle.py:f3a-upsert-nothing,f3a-upsert-query,f3a-upsert-query-ambiguous,f3a-upsert-target,f3a-upsert-target-missing,f3a-upsert-not-null",
+        "Specification/Swift-SQL-F3A.html#F3A-I04",
+        "Tests/SQLTests/EmitterTests.swift:insertUpsertDoUpdatePreservesOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-upsert-update,f3a-upsert-update-filtered,f3a-upsert-update-abort"
       ]
     },
     {
