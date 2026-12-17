@@ -35,6 +35,10 @@ let insertWitness: RenderedMutation = try Insert(into: QualifiedName("items"), c
 precondition(insertWitness.sql == "INSERT INTO \"items\" (\"id\") VALUES (?1)" && insertWitness.bindings == [.integer(1)])
 let insertQueryWitness = try Insert(into: QualifiedName("items"), columns: [Identifier("id")], query: .select(Select { Bind(.integer(2)) })).emit(profile: .f3a)
 precondition(insertQueryWitness.sql == "INSERT INTO \"items\" (\"id\") SELECT ?1" && insertQueryWitness.bindings == [.integer(2)])
+let updateWitness = try Update(QualifiedName("items"), assignments: [Assignment(Identifier("name"), value: .bind(.text("x")))]).emit(profile: .f3a)
+let deleteWitness = try Delete(from: QualifiedName("items")).where(Expression.column(QualifiedName("id")).eq(Bind(.integer(1)))).emit(profile: .f3a)
+precondition(updateWitness.sql == "UPDATE \"items\" SET \"name\" = ?1" && updateWitness.bindings == [.text("x")])
+precondition(deleteWitness.sql == "DELETE FROM \"items\" WHERE (\"id\" = ?1)" && deleteWitness.bindings == [.integer(1)])
 
 struct Documents: Sendable {
     let id = Field<Int64>("id")

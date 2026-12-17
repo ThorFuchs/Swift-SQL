@@ -2,6 +2,29 @@ import SQL
 import Testing
 
 @Test
+func updateAndDeletePreserveRolesBindingsAndBudgets() throws {
+    let id = Expression.column(QualifiedName([Identifier("x"), Identifier("id")]))
+    let condition = Expression.binary(id, .equal, .bind(.integer(1)))
+    let update = Update(QualifiedName("t"), alias: Identifier("x"), assignments: [Assignment(Identifier("label"), value: .bind(.text("new")))], conflict: .ignore)
+        .where(condition).returning([.expression(.column(QualifiedName("id")), alias: nil), .expression(.bind(.integer(3)), alias: nil)])
+    #expect(throws: SQLError.unsupportedFeature(.updateStatement)) { try update.emit(profile: .f2d) }
+    let updated = try update.emit(profile: .f3a, limits: SQLLimits(nodes: 11, depth: 2))
+    #expect(updated.sql == "UPDATE OR IGNORE \"t\" AS \"x\" SET \"label\" = ?1 WHERE (\"x\".\"id\" = ?2) RETURNING \"id\", ?3")
+    #expect(updated.bindings == [.text("new"), .integer(1), .integer(3)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try update.emit(profile: .f3a, limits: SQLLimits(nodes: 10)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try update.emit(profile: .f3a, limits: SQLLimits(depth: 1)) }
+    #expect(throws: SQLError.emptyClause(.assignments)) { try Update(QualifiedName("t"), assignments: []).emit(profile: .f3a) }
+    #expect(throws: SQLError.duplicateClause(.where)) { try update.where(condition).emit(profile: .f3a) }
+    let delete = Delete(from: QualifiedName("t"), alias: Identifier("x")).where(condition).returning([.expression(.column(QualifiedName("id")), alias: nil)])
+    #expect(throws: SQLError.unsupportedFeature(.deleteStatement)) { try delete.emit(profile: .f2d) }
+    let deleted = try delete.emit(profile: .f3a, limits: SQLLimits(nodes: 7, depth: 2))
+    #expect(deleted.sql == "DELETE FROM \"t\" AS \"x\" WHERE (\"x\".\"id\" = ?1) RETURNING \"id\"")
+    #expect(deleted.bindings == [.integer(1)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try delete.emit(profile: .f3a, limits: SQLLimits(nodes: 6)) }
+    #expect(throws: SQLError.invalidReturningWildcard) { try Delete(from: QualifiedName("t")).returning([.wildcard(table: Identifier("t"))]).emit(profile: .f3a) }
+}
+
+@Test
 func insertQuerySharesBindingsAndStatementBudgets() throws {
     let source = Select { Bind(.integer(2)); Bind(.text("a")) }
     let query = Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .select(source))

@@ -32,6 +32,8 @@ public enum SQLClause: String, Sendable {
     case insertColumns
     /// A RETURNING clause.
     case returning
+    /// An UPDATE assignment list.
+    case assignments
     /// The ORDER BY clause.
     case orderBy
     /// The LIMIT clause.

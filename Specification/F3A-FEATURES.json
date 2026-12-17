@@ -2,7 +2,7 @@
   "format": "swift-sql-f3a-feature-v1",
   "profile": "SQLiteProfile.f3a",
   "sqliteProfileVersion": "3.54.1",
-  "scope": "INSERT VALUES, DEFAULT VALUES and structured query sources, optional OR conflict action and RETURNING; no full DML claim",
+  "scope": "INSERT VALUES, DEFAULT VALUES and query sources; UPDATE and DELETE with optional WHERE and RETURNING; no full DML claim",
   "insert": {
     "feature": "insertStatement",
     "rule": "F3A-I01",
@@ -77,5 +77,52 @@
         "f3a-insert-with-query"
       ]
     }
+  },
+  "update": {
+    "feature": "updateStatement",
+    "rule": "F3A-U01",
+    "shape": "named table, optional alias, nonempty ordered single-column assignments, optional WHERE and RETURNING",
+    "conflicts": [
+      {
+        "case": "rollback",
+        "sql": "ROLLBACK"
+      },
+      {
+        "case": "abort",
+        "sql": "ABORT"
+      },
+      {
+        "case": "fail",
+        "sql": "FAIL"
+      },
+      {
+        "case": "ignore",
+        "sql": "IGNORE"
+      },
+      {
+        "case": "replace",
+        "sql": "REPLACE"
+      }
+    ],
+    "resultType": "RenderedMutation",
+    "nativeCases": [
+      "f3a-update-returning",
+      "f3a-update-duplicate",
+      "f3a-update-ignore",
+      "f3a-update-abort",
+      "f3a-update-fail",
+      "f3a-update-rollback",
+      "f3a-update-replace"
+    ]
+  },
+  "delete": {
+    "feature": "deleteStatement",
+    "rule": "F3A-D01",
+    "shape": "named table, optional alias, optional WHERE and RETURNING",
+    "resultType": "RenderedMutation",
+    "nativeCases": [
+      "f3a-delete-returning",
+      "f3a-delete-all"
+    ]
   }
 }

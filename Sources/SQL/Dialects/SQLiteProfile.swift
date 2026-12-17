@@ -92,6 +92,10 @@ public enum SQLiteFeature: String, Sendable {
     case fts5TableQuery
     /// Structured INSERT statements in the F3A profile.
     case insertStatement
+    /// Structured UPDATE statements in the F3A profile.
+    case updateStatement
+    /// Structured DELETE statements in the F3A profile.
+    case deleteStatement
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -173,6 +177,8 @@ public struct SQLiteProfile: Sendable {
         case .fts5Functions: f2dEnabled
         case .fts5TableQuery: f2dEnabled
         case .insertStatement: f3aEnabled
+        case .updateStatement: f3aEnabled
+        case .deleteStatement: f3aEnabled
         }
     }
 }

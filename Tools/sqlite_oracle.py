@@ -34,6 +34,41 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f3a-update-returning": (
+            "UPDATE mut_items AS m SET label=? WHERE m.id=? RETURNING id,label", ['changed',1],
+            {"mutation": {"after": [(1,'changed'),(5,'keep')], "returned": [(1,'changed')]}},
+        ),
+        "f3a-update-duplicate": (
+            "UPDATE mut_items SET label=?,label=? WHERE id=?", ['first','last',1],
+            {"mutation": {"after": [(1,'last'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-update-ignore": (
+            "UPDATE OR IGNORE mut_items SET label=NULL WHERE id=?", [1],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-update-abort": (
+            "UPDATE OR ABORT mut_items SET label=NULL WHERE id=?", [1],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "error": "NOT NULL constraint failed: mut_items.label", "inTransaction": True}},
+        ),
+        "f3a-update-fail": (
+            "UPDATE OR FAIL mut_items SET label=NULL WHERE id=?", [1],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "error": "NOT NULL constraint failed: mut_items.label", "inTransaction": True}},
+        ),
+        "f3a-update-rollback": (
+            "UPDATE OR ROLLBACK mut_items SET label=NULL WHERE id=?", [1],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "error": "NOT NULL constraint failed: mut_items.label", "inTransaction": False}},
+        ),
+        "f3a-update-replace": (
+            "UPDATE OR REPLACE mut_items SET label=NULL WHERE id=?", [1],
+            {"mutation": {"after": [(1,'default'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-delete-returning": (
+            "DELETE FROM mut_items AS m WHERE m.id=? RETURNING id,label", [5],
+            {"mutation": {"after": [(1,'existing')], "returned": [(5,'keep')]}},
+        ),
+        "f3a-delete-all": (
+            "DELETE FROM mut_items", [], {"mutation": {"after": [], "returned": []}},
+        ),
         "f3a-insert-select": (
             "INSERT INTO mut_items(id,label) SELECT ?,? RETURNING id,label", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": [(2,'a')]}},

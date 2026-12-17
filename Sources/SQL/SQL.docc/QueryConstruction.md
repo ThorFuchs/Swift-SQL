@@ -34,6 +34,24 @@ precondition(result.sql == "INSERT INTO \"people\" (\"id\", \"name\") SELECT ?1,
 precondition(result.bindings == [.integer(2), .text("Lin")])
 ```
 
+## UPDATE and DELETE
+
+``Update`` accepts ordered column assignments, an optional target alias,
+optional SQLite conflict action, WHERE and RETURNING. ``Delete`` supports an
+optional alias, WHERE and RETURNING. Both emit ``RenderedMutation``; SQLite and
+the consumer determine effects, transaction policy and returned rows. Omitting
+WHERE retains SQLite's native all-rows behavior.
+
+```swift
+import SQL
+
+let update = Update(QualifiedName("people"), assignments: [Assignment(Identifier("name"), value: .bind(.text("Lin")))])
+    .where(Expression.column(QualifiedName("id")).eq(Bind(.integer(1))))
+let result = try update.emit(profile: .f3a)
+precondition(result.sql == "UPDATE \"people\" SET \"name\" = ?1 WHERE (\"id\" = ?2)")
+precondition(result.bindings == [.text("Lin"), .integer(1)])
+```
+
 ## FTS5 table-valued queries
 
 An FTS5 table can be used as an explicitly aliased FROM source or JOIN with

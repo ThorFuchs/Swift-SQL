@@ -345,7 +345,18 @@ def main():
                 or query_source["nativeCases"] != ["f3a-insert-select", "f3a-insert-compound", "f3a-insert-select-width", "f3a-insert-values-query", "f3a-insert-with-query"]
                 or "case query(Query)" not in insert_source):
             raise RuntimeError("F3A INSERT query-source ledger differs from its declared forms")
-        report["f3aFeatures"] = {"insert": insert, "scope": f3a["scope"]}
+        update = f3a["update"]
+        delete = f3a["delete"]
+        update_source = (ROOT / "Sources/SQL/Syntax/UpdateDelete.swift").read_text()
+        update_conflict_source = update_source.split("public enum UpdateConflict:", 1)[1].split("struct MutationState", 1)[0]
+        update_conflicts = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', update_conflict_source, re.M)]
+        if (update["feature"] != "updateStatement" or update["rule"] != "F3A-U01" or update["conflicts"] != expected_conflicts
+                or update_conflicts != expected_conflicts or update["resultType"] != "RenderedMutation"
+                or update["nativeCases"] != ["f3a-update-returning", "f3a-update-duplicate", "f3a-update-ignore", "f3a-update-abort", "f3a-update-fail", "f3a-update-rollback", "f3a-update-replace"]
+                or delete["feature"] != "deleteStatement" or delete["rule"] != "F3A-D01" or delete["resultType"] != "RenderedMutation"
+                or delete["nativeCases"] != ["f3a-delete-returning", "f3a-delete-all"]):
+            raise RuntimeError("F3A UPDATE/DELETE ledger differs from its declared forms")
+        report["f3aFeatures"] = {"insert": insert, "update": update, "delete": delete, "scope": f3a["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

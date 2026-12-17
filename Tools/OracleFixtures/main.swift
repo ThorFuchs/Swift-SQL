@@ -47,6 +47,18 @@ private struct Fixture: Encodable {
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
+    init(_ id: String, _ query: Update, profile: SQLiteProfile = .f3a) throws {
+        self.id = id
+        let output = try query.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
+    init(_ id: String, _ query: Delete, profile: SQLiteProfile = .f3a) throws {
+        self.id = id
+        let output = try query.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
     init(_ id: String, _ query: CompoundSelect, profile: SQLiteProfile = .f2b) throws {
         self.id = id
         let output = try query.emit(profile: profile)
@@ -137,6 +149,25 @@ private func fixtures() throws -> [Fixture] {
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
     return try [
+        Fixture("f3a-update-returning", Update(QualifiedName("mut_items"), alias: Identifier("m"), assignments: [Assignment(Identifier("label"), value: .bind(.text("changed")))])
+            .where(.binary(column("m", "id"), .equal, .bind(.integer(1))))
+            .returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),
+        Fixture("f3a-update-duplicate", Update(QualifiedName("mut_items"), assignments: [Assignment(Identifier("label"), value: .bind(.text("first"))), Assignment(Identifier("label"), value: .bind(.text("last")))])
+            .where(.binary(column("id"), .equal, .bind(.integer(1))))),
+        Fixture("f3a-update-ignore", Update(QualifiedName("mut_items"), assignments: [Assignment(Identifier("label"), value: .literal(.null))], conflict: .ignore)
+            .where(.binary(column("id"), .equal, .bind(.integer(1))))),
+        Fixture("f3a-update-abort", Update(QualifiedName("mut_items"), assignments: [Assignment(Identifier("label"), value: .literal(.null))], conflict: .abort)
+            .where(.binary(column("id"), .equal, .bind(.integer(1))))),
+        Fixture("f3a-update-fail", Update(QualifiedName("mut_items"), assignments: [Assignment(Identifier("label"), value: .literal(.null))], conflict: .fail)
+            .where(.binary(column("id"), .equal, .bind(.integer(1))))),
+        Fixture("f3a-update-rollback", Update(QualifiedName("mut_items"), assignments: [Assignment(Identifier("label"), value: .literal(.null))], conflict: .rollback)
+            .where(.binary(column("id"), .equal, .bind(.integer(1))))),
+        Fixture("f3a-update-replace", Update(QualifiedName("mut_items"), assignments: [Assignment(Identifier("label"), value: .literal(.null))], conflict: .replace)
+            .where(.binary(column("id"), .equal, .bind(.integer(1))))),
+        Fixture("f3a-delete-returning", Delete(from: QualifiedName("mut_items"), alias: Identifier("m"))
+            .where(.binary(column("m", "id"), .equal, .bind(.integer(5))))
+            .returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),
+        Fixture("f3a-delete-all", Delete(from: QualifiedName("mut_items"))),
         Fixture("f3a-insert-select", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .select(Select([item(.bind(.integer(2))), item(.bind(.text("a")))])))
             .returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),
         Fixture("f3a-insert-compound", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .compound(CompoundSelect(Select([item(.bind(.integer(2))), item(.bind(.text("a")))]))

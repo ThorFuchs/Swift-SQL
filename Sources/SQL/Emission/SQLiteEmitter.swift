@@ -64,7 +64,41 @@ struct SQLiteEmitter {
         case .values(let values): try write(" "); try valuesQuery(values, expressionDepth: 1)
         case .query(let query): try write(" "); try queryBody(query, expressionDepth: 1)
         }
-        if let items = statement.returningItems {
+        try returning(statement.returningItems)
+        return RenderedMutation(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    mutating func emit(_ statement: Update) throws(SQLError) -> RenderedMutation {
+        try validateLimits()
+        if let error = statement.diagnostic { throw error }
+        guard profile.admits(.updateStatement) else { throw .unsupportedFeature(.updateStatement) }
+        try visit(); try write("UPDATE ")
+        if let conflict = statement.conflict { try write("OR "); try write(conflict.rawValue); try write(" ") }
+        try visit(); try qualified(statement.table, role: .table)
+        if let alias = statement.alias { try write(" AS "); try identifier(alias) }
+        try listSize(statement.assignments.count); try write(" SET ")
+        for (index, assignment) in statement.assignments.enumerated() {
+            if index != 0 { try write(", ") }
+            try visit(); try identifier(assignment.column); try write(" = "); try expression(assignment.value, depth: 1)
+        }
+        if let predicate = statement.predicate { try write(" WHERE "); try expression(predicate, depth: 1) }
+        try returning(statement.returningItems)
+        return RenderedMutation(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    mutating func emit(_ statement: Delete) throws(SQLError) -> RenderedMutation {
+        try validateLimits()
+        if let error = statement.diagnostic { throw error }
+        guard profile.admits(.deleteStatement) else { throw .unsupportedFeature(.deleteStatement) }
+        try visit(); try write("DELETE FROM "); try visit(); try qualified(statement.table, role: .table)
+        if let alias = statement.alias { try write(" AS "); try identifier(alias) }
+        if let predicate = statement.predicate { try write(" WHERE "); try expression(predicate, depth: 1) }
+        try returning(statement.returningItems)
+        return RenderedMutation(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    private mutating func returning(_ items: [Selection]?) throws(SQLError) {
+        if let items {
             try listSize(items.count); try write(" RETURNING ")
             for (index, item) in items.enumerated() {
                 if index != 0 { try write(", ") }
@@ -77,7 +111,6 @@ struct SQLiteEmitter {
                 }
             }
         }
-        return RenderedMutation(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
     mutating func emit(_ compound: CompoundSelect) throws(SQLError) -> RenderedSQL {
