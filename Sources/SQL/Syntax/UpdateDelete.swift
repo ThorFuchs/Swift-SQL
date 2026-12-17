@@ -74,6 +74,8 @@ public struct Update: Sendable {
     public let assignments: [Assignment]
     /// Optional SQLite conflict action.
     public let conflict: UpdateConflict?
+    /// An optional named FROM source.
+    public private(set) var source: TableReference?
     private var state: MutationState
     /// The first construction diagnostic, if any.
     public var diagnostic: SQLError? { state.diagnostic }
@@ -83,12 +85,12 @@ public struct Update: Sendable {
     public var returningItems: [Selection]? { state.returningItems }
 
     private init(error: SQLError) {
-        table = QualifiedName(""); alias = nil; assignments = []; conflict = nil
+        table = QualifiedName(""); alias = nil; assignments = []; conflict = nil; source = nil
         state = MutationState(); state.diagnostic = error
     }
 
     private init(table: QualifiedName, alias: Identifier?, assignments: [Assignment], conflict: UpdateConflict?, state: MutationState) {
-        self.table = table; self.alias = alias; self.assignments = assignments; self.conflict = conflict; self.state = state
+        self.table = table; self.alias = alias; self.assignments = assignments; self.conflict = conflict; self.source = nil; self.state = state
     }
 
     /// Constructs UPDATE with a nonempty bounded assignment list.
@@ -105,6 +107,15 @@ public struct Update: Sendable {
 
     /// Adds a WHERE predicate without changing its semantics.
     public func `where`(_ condition: Expression) -> Self { var copy = self; copy.state.addPredicate(condition); return copy }
+    /// Adds one named FROM source. SQLite determines matching and duplicate-row semantics.
+    public func from(_ source: TableReference) -> Self {
+        guard diagnostic == nil else { return self }
+        var copy = self
+        guard copy.source == nil else { copy.state.diagnostic = .duplicateClause(.from); return copy }
+        guard !source.name.parts.isEmpty, source.name.parts.count <= 2 else { copy.state.diagnostic = .invalidQualification(.table, components: source.name.parts.count); return copy }
+        if copy.state.admitNode() { copy.source = source }
+        return copy
+    }
     /// Adds a structured RETURNING list.
     public func returning(_ items: [Selection]) -> Self { var copy = self; copy.state.addReturning(items); return copy }
     /// Emits mutation SQL and separate bindings without granting execution authority.

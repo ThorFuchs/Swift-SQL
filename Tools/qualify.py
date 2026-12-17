@@ -356,6 +356,12 @@ def main():
                 or delete["feature"] != "deleteStatement" or delete["rule"] != "F3A-D01" or delete["resultType"] != "RenderedMutation"
                 or delete["nativeCases"] != ["f3a-delete-returning", "f3a-delete-all"]):
             raise RuntimeError("F3A UPDATE/DELETE ledger differs from its declared forms")
+        update_from = update["fromSource"]
+        if (update_from["feature"] != "updateFrom" or update_from["rule"] != "F3A-U02"
+                or update_from["forms"] != ["one named table", "optional alias", "optional admitted index requirement"]
+                or update_from["nativeCases"] != ["f3a-update-from", "f3a-update-from-index"]
+                or "public func from(_ source: TableReference)" not in update_source):
+            raise RuntimeError("F3A UPDATE FROM ledger differs from its declared forms")
         report["f3aFeatures"] = {"insert": insert, "update": update, "delete": delete, "scope": f3a["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]

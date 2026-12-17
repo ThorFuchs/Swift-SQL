@@ -34,6 +34,14 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f3a-update-from": (
+            "UPDATE mut_items AS m SET label=s.newlabel FROM mut_source AS s WHERE m.id=s.id AND m.id>? RETURNING id,label,?", [1,99],
+            {"mutation": {"after": [(1,'existing'),(5,'from-five')], "returned": [(5,'from-five',99)]}},
+        ),
+        "f3a-update-from-index": (
+            "UPDATE mut_items AS m SET label=s.newlabel FROM mut_source AS s INDEXED BY mut_source_idx WHERE m.id=s.id", [],
+            {"mutation": {"after": [(1,'from-one'),(5,'from-five')], "returned": []}},
+        ),
         "f3a-update-returning": (
             "UPDATE mut_items AS m SET label=? WHERE m.id=? RETURNING id,label", ['changed',1],
             {"mutation": {"after": [(1,'changed'),(5,'keep')], "returned": [(1,'changed')]}},
@@ -696,7 +704,10 @@ def verify_mutation(sql, bindings, expected):
         for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
             connection.setconfig(option, False)
         connection.executescript("CREATE TABLE mut_items(id INTEGER PRIMARY KEY, label TEXT NOT NULL DEFAULT 'default'); "
-                                 "INSERT INTO mut_items VALUES(1,'existing'),(5,'keep');")
+                                 "INSERT INTO mut_items VALUES(1,'existing'),(5,'keep'); "
+                                 "CREATE TABLE mut_source(id INTEGER PRIMARY KEY, newlabel TEXT); "
+                                 "CREATE INDEX mut_source_idx ON mut_source(id); "
+                                 "INSERT INTO mut_source VALUES(1,'from-one'),(5,'from-five');")
         before = [(1, 'existing'), (5, 'keep')]
         snapshot = lambda: connection.execute("SELECT id,label FROM mut_items ORDER BY id").fetchall()
         if exact(snapshot()) != exact(before):

@@ -41,6 +41,8 @@ optional SQLite conflict action, WHERE and RETURNING. ``Delete`` supports an
 optional alias, WHERE and RETURNING. Both emit ``RenderedMutation``; SQLite and
 the consumer determine effects, transaction policy and returned rows. Omitting
 WHERE retains SQLite's native all-rows behavior.
+UPDATE can also use one structured named FROM source. SQLite determines which
+source row supplies values when multiple rows match a target row.
 
 ```swift
 import SQL

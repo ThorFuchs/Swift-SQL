@@ -2,6 +2,24 @@ import SQL
 import Testing
 
 @Test
+func updateFromSharesStatementBudgetsAndBindingOrder() throws {
+    let targetID = Expression.column(QualifiedName([Identifier("m"), Identifier("id")]))
+    let sourceID = Expression.column(QualifiedName([Identifier("s"), Identifier("id")]))
+    let sourceValue = Expression.column(QualifiedName([Identifier("s"), Identifier("newlabel")]))
+    let condition = Expression.binary(.binary(targetID, .equal, sourceID), .and, .binary(targetID, .greaterThan, .bind(.integer(1))))
+    let source = TableReference(QualifiedName("mut_source"), alias: Identifier("s"))
+    let query = Update(QualifiedName("mut_items"), alias: Identifier("m"), assignments: [Assignment(Identifier("label"), value: sourceValue)])
+        .from(source).where(condition).returning([.expression(.column(QualifiedName("id")), alias: nil), .expression(.column(QualifiedName("label")), alias: nil), .expression(.bind(.integer(99)), alias: nil)])
+    let result = try query.emit(profile: .f3a, limits: SQLLimits(nodes: 18, depth: 3))
+    #expect(result.sql == "UPDATE \"mut_items\" AS \"m\" SET \"label\" = \"s\".\"newlabel\" FROM \"mut_source\" AS \"s\" WHERE ((\"m\".\"id\" = \"s\".\"id\") AND (\"m\".\"id\" > ?1)) RETURNING \"id\", \"label\", ?2")
+    #expect(result.bindings == [.integer(1), .integer(99)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f3a, limits: SQLLimits(nodes: 17)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f3a, limits: SQLLimits(depth: 2)) }
+    #expect(throws: SQLError.duplicateClause(.from)) { try query.from(source).emit(profile: .f3a) }
+    #expect(throws: SQLError.unsupportedFeature(.updateStatement)) { try query.emit(profile: .f2d) }
+}
+
+@Test
 func updateAndDeletePreserveRolesBindingsAndBudgets() throws {
     let id = Expression.column(QualifiedName([Identifier("x"), Identifier("id")]))
     let condition = Expression.binary(id, .equal, .bind(.integer(1)))

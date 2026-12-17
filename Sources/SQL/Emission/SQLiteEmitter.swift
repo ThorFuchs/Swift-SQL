@@ -81,6 +81,10 @@ struct SQLiteEmitter {
             if index != 0 { try write(", ") }
             try visit(); try identifier(assignment.column); try write(" = "); try expression(assignment.value, depth: 1)
         }
+        if let source = statement.source {
+            guard profile.admits(.updateFrom) else { throw .unsupportedFeature(.updateFrom) }
+            try write(" FROM "); try table(source)
+        }
         if let predicate = statement.predicate { try write(" WHERE "); try expression(predicate, depth: 1) }
         try returning(statement.returningItems)
         return RenderedMutation(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)

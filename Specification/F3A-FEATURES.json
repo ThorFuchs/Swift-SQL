@@ -113,7 +113,20 @@
       "f3a-update-fail",
       "f3a-update-rollback",
       "f3a-update-replace"
-    ]
+    ],
+    "fromSource": {
+      "feature": "updateFrom",
+      "rule": "F3A-U02",
+      "forms": [
+        "one named table",
+        "optional alias",
+        "optional admitted index requirement"
+      ],
+      "nativeCases": [
+        "f3a-update-from",
+        "f3a-update-from-index"
+      ]
+    }
   },
   "delete": {
     "feature": "deleteStatement",

@@ -96,6 +96,8 @@ public enum SQLiteFeature: String, Sendable {
     case updateStatement
     /// Structured DELETE statements in the F3A profile.
     case deleteStatement
+    /// A named FROM source on UPDATE.
+    case updateFrom
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -179,6 +181,7 @@ public struct SQLiteProfile: Sendable {
         case .insertStatement: f3aEnabled
         case .updateStatement: f3aEnabled
         case .deleteStatement: f3aEnabled
+        case .updateFrom: f3aEnabled
         }
     }
 }

@@ -149,6 +149,13 @@ private func fixtures() throws -> [Fixture] {
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
     return try [
+        Fixture("f3a-update-from", Update(QualifiedName("mut_items"), alias: Identifier("m"), assignments: [Assignment(Identifier("label"), value: column("s", "newlabel"))])
+            .from(table("mut_source", as: "s"))
+            .where(.binary(.binary(column("m", "id"), .equal, column("s", "id")), .and, .binary(column("m", "id"), .greaterThan, .bind(.integer(1)))))
+            .returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil), .expression(.bind(.integer(99)), alias: nil)])),
+        Fixture("f3a-update-from-index", Update(QualifiedName("mut_items"), alias: Identifier("m"), assignments: [Assignment(Identifier("label"), value: column("s", "newlabel"))])
+            .from(TableReference(QualifiedName("mut_source"), alias: Identifier("s"), index: .indexedBy(Identifier("mut_source_idx"))))
+            .where(.binary(column("m", "id"), .equal, column("s", "id")))),
         Fixture("f3a-update-returning", Update(QualifiedName("mut_items"), alias: Identifier("m"), assignments: [Assignment(Identifier("label"), value: .bind(.text("changed")))])
             .where(.binary(column("m", "id"), .equal, .bind(.integer(1))))
             .returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),
