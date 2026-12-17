@@ -124,6 +124,22 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     return try [
+        Fixture("f2c-window-values", Select([
+            item(column("id")),
+            item(.window(.lagDefault(column("val"), .bind(.integer(1)), .bind(.integer(-1))), over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
+            item(.window(.leadDefault(column("val"), .literal(.integer(1)), .literal(.integer(-1))), over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
+            item(.window(.firstValue(column("val")), over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
+            item(.window(.lastValue(column("val")), over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
+            item(.window(.nthValue(column("val"), .bind(.integer(2))), over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
+        ]).from(table("window_data")).orderBy([OrderingTerm(.expression(column("id")))]), profile: .f2c),
+        Fixture("f2c-window-offset-arities", Select([
+            item(column("id")),
+            item(.window(.lag(column("val")), over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
+            item(.window(.lagOffset(column("val"), .literal(.integer(1))), over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
+            item(.window(.lead(column("val")), over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
+            item(.window(.leadOffset(column("val"), .literal(.integer(1))), over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),
+        ]).from(table("window_data")).orderBy([OrderingTerm(.expression(column("id")))]), profile: .f2c),
+        Fixture("f2c-nth-invalid", Select([item(.window(.nthValue(column("val"), .literal(.integer(0))), over: WindowSpec()))]).from(table("window_data")), profile: .f2c),
         Fixture("f2c-inline-windows", Select([
             item(column("id")),
             item(.window(.rowNumber, over: WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))),

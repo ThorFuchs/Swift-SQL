@@ -566,6 +566,8 @@ public struct Expression: Sendable {
         case windowFunction(WindowFunction, WindowSpec)
         /// ntile with a structured bucket-count expression.
         case windowNtile(Expression, WindowSpec)
+        /// A positional value function with a fixed argument form.
+        case windowValue(WindowValueCall, WindowSpec)
         /// An aggregate, optional FILTER and inline window specification.
         case aggregateWindow(Expression, predicate: Expression?, WindowSpec)
         /// The special count(*) form.
@@ -864,6 +866,11 @@ public struct Expression: Sendable {
     /// Forms ntile with a bucket count evaluated by SQLite at execution time.
     public static func ntile(_ buckets: Expression, over spec: WindowSpec) -> Self {
         windowExpression([buckets], spec: spec) { .windowNtile(buckets, spec) }
+    }
+
+    /// Forms a positional value function over a bounded inline window.
+    public static func window(_ call: WindowValueCall, over spec: WindowSpec) -> Self {
+        windowExpression(call.arguments, spec: spec) { .windowValue(call, spec) }
     }
 
     /// Forms an aggregate over an inline window with an optional FILTER predicate.

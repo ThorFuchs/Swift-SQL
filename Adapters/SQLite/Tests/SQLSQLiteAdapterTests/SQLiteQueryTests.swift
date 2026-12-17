@@ -17,6 +17,10 @@ func inlineWindowExecutesThroughAdapter() async throws {
             .from(TableReference(QualifiedName("window_items"))).orderBy([OrderingTerm(.expression(n))]).emit(profile: .f2c))
         let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
         #expect(rows.map(\.values) == [[.integer(1), .integer(1), .real(0), .integer(1)], [.integer(1), .integer(1), .real(0), .integer(1)], [.integer(2), .integer(3), .real(1), .integer(2)]])
+        let previous = SQLiteQuery(try Select { n; Expression.window(.lagDefault(n, .bind(.integer(1)), .bind(.integer(0))), over: window) }
+            .from(TableReference(QualifiedName("window_items"))).orderBy([OrderingTerm(.expression(n))]).emit(profile: .f2c))
+        let previousRows = try await db.read { tx throws(SQLiteError) in try previous.query(in: tx) }
+        #expect(previousRows.map(\.values) == [[.integer(1), .integer(0)], [.integer(1), .integer(1)], [.integer(2), .integer(1)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

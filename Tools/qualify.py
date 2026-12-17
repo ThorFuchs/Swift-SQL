@@ -190,8 +190,23 @@ def main():
             raise RuntimeError("F2C inline window ledger differs from its declared vocabulary")
         if windows["ntile"] != {"arity": 1, "rule": "F2C-W03", "nativeCases": ["f2c-inline-windows", "f2c-ntile-invalid"]}:
             raise RuntimeError("F2C ntile ledger differs from its declared vocabulary")
+        value_calls = windows["valueCalls"]
+        expected_value_calls = [
+            {"case": "lag", "sql": "lag", "arity": 1}, {"case": "lagOffset", "sql": "lag", "arity": 2},
+            {"case": "lagDefault", "sql": "lag", "arity": 3}, {"case": "lead", "sql": "lead", "arity": 1},
+            {"case": "leadOffset", "sql": "lead", "arity": 2}, {"case": "leadDefault", "sql": "lead", "arity": 3},
+            {"case": "firstValue", "sql": "first_value", "arity": 1}, {"case": "lastValue", "sql": "last_value", "arity": 1},
+            {"case": "nthValue", "sql": "nth_value", "arity": 2},
+        ]
+        value_source = window_source.split("public enum WindowValueCall:", 1)[1].split("var sqlName:", 1)[0]
+        value_cases = [(name, len(args.split(","))) for name, args in re.findall(r'^\s*case\s+(\w+)\(([^)]*)\)', value_source, re.M)]
+        if (value_calls["rule"] != "F2C-W04" or value_calls["forms"] != expected_value_calls
+                or value_cases != [(item["case"], item["arity"]) for item in expected_value_calls]
+                or value_calls["nativeCases"] != ["f2c-window-values", "f2c-window-offset-arities", "f2c-nth-invalid"]):
+            raise RuntimeError("F2C window value ledger differs from its declared signatures")
         report["f2cFeatures"] = {"aggregateFilterFunctions": expected_aggregates,
-                                 "inlineWindowFunctions": expected_windows, "ntile": windows["ntile"], "scope": f2c["scope"]}
+                                 "inlineWindowFunctions": expected_windows, "ntile": windows["ntile"],
+                                 "valueCalls": value_calls, "scope": f2c["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

@@ -34,6 +34,22 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2c-window-values": (
+            "SELECT id, lag(val,?,?) OVER (PARTITION BY grp ORDER BY val,id), "
+            "lead(val,1,-1) OVER (PARTITION BY grp ORDER BY val,id), "
+            "first_value(val) OVER (PARTITION BY grp ORDER BY val,id), "
+            "last_value(val) OVER (PARTITION BY grp ORDER BY val,id), "
+            "nth_value(val,?) OVER (PARTITION BY grp ORDER BY val,id) FROM window_data ORDER BY id",
+            [1,-1,2], [(1,-1,10,10,10,None), (2,10,20,10,10,10), (3,10,-1,10,20,10),
+                       (4,-1,5,None,None,None), (5,None,-1,None,5,5)],
+        ),
+        "f2c-nth-invalid": ("SELECT nth_value(val,0) OVER () FROM window_data", [], {"error": "second argument to nth_value must be a positive integer"}),
+        "f2c-window-offset-arities": (
+            "SELECT id, lag(val) OVER (PARTITION BY grp ORDER BY val,id), lag(val,1) OVER (PARTITION BY grp ORDER BY val,id), "
+            "lead(val) OVER (PARTITION BY grp ORDER BY val,id), lead(val,1) OVER (PARTITION BY grp ORDER BY val,id) FROM window_data ORDER BY id",
+            [], [(1,None,None,10,10), (2,10,10,20,20), (3,10,10,None,None),
+                 (4,None,None,5,5), (5,None,None,None,None)],
+        ),
         "f2c-inline-windows": (
             "SELECT id, row_number() OVER (PARTITION BY grp ORDER BY val,id), "
             "rank() OVER (PARTITION BY grp ORDER BY val), dense_rank() OVER (PARTITION BY grp ORDER BY val), "

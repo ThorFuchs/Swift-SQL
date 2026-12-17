@@ -12,6 +12,46 @@ public enum WindowFunction: String, Sendable {
     case cumulativeDistribution = "cume_dist"
 }
 
+/// Fixed argument forms for SQLite's positional window value functions.
+public enum WindowValueCall: Sendable {
+    /// lag(value), using SQLite's default offset and default value.
+    case lag(Expression)
+    /// lag(value, offset).
+    case lagOffset(Expression, Expression)
+    /// lag(value, offset, default).
+    case lagDefault(Expression, Expression, Expression)
+    /// lead(value), using SQLite's default offset and default value.
+    case lead(Expression)
+    /// lead(value, offset).
+    case leadOffset(Expression, Expression)
+    /// lead(value, offset, default).
+    case leadDefault(Expression, Expression, Expression)
+    /// first_value(value).
+    case firstValue(Expression)
+    /// last_value(value).
+    case lastValue(Expression)
+    /// nth_value(value, position).
+    case nthValue(Expression, Expression)
+
+    var sqlName: String {
+        switch self {
+        case .lag, .lagOffset, .lagDefault: "lag"
+        case .lead, .leadOffset, .leadDefault: "lead"
+        case .firstValue: "first_value"
+        case .lastValue: "last_value"
+        case .nthValue: "nth_value"
+        }
+    }
+
+    var arguments: [Expression] {
+        switch self {
+        case .lag(let value), .lead(let value), .firstValue(let value), .lastValue(let value): [value]
+        case .lagOffset(let value, let offset), .leadOffset(let value, let offset), .nthValue(let value, let offset): [value, offset]
+        case .lagDefault(let value, let offset, let fallback), .leadDefault(let value, let offset, let fallback): [value, offset, fallback]
+        }
+    }
+}
+
 /// One expression ordering within an inline window specification.
 public struct WindowOrdering: Sendable {
     /// The structured ordering expression.

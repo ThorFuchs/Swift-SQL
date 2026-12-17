@@ -10,6 +10,21 @@ DISTINCT window aggregates are rejected. Named windows and explicit frames are
 outside this subset.
 `Expression.ntile(_:over:)` accepts one structured bucket-count expression;
 SQLite validates its value when executing the query.
+``WindowValueCall`` provides the fixed one-, two- and three-argument forms of
+`lag` and `lead`, plus `first_value`, `last_value` and `nth_value`. SQLite
+determines offset, fallback, NULL and default-frame behavior. In particular,
+`last_value` uses the current default frame, not necessarily the last row of
+the entire partition.
+
+```swift
+import SQL
+
+let previous = Expression.window(.lagDefault(.column(QualifiedName("value")), .bind(.integer(1)), .bind(.integer(0))),
+                                 over: WindowSpec(orderBy: [WindowOrdering(.column(QualifiedName("id")))]))
+let result = try Select { previous }.emit(profile: .f2c)
+precondition(result.sql == "SELECT (lag(\"value\", ?1, ?2) OVER (ORDER BY \"id\"))")
+precondition(result.bindings == [.integer(1), .integer(0)])
+```
 
 ```swift
 import SQL

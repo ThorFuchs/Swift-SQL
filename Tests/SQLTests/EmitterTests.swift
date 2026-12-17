@@ -2,6 +2,33 @@ import SQL
 import Testing
 
 @Test
+func windowValueCallsHaveFixedShapesAndSharedBudgets() throws {
+    let value = Expression.bind(.integer(1))
+    let offset = Expression.bind(.integer(2))
+    let fallback = Expression.bind(.integer(3))
+    let forms: [(WindowValueCall, String)] = [
+        (.lag(value), "lag(?1)"), (.lagOffset(value, offset), "lag(?1, ?2)"),
+        (.lagDefault(value, offset, fallback), "lag(?1, ?2, ?3)"),
+        (.lead(value), "lead(?1)"), (.leadOffset(value, offset), "lead(?1, ?2)"),
+        (.leadDefault(value, offset, fallback), "lead(?1, ?2, ?3)"),
+        (.firstValue(value), "first_value(?1)"), (.lastValue(value), "last_value(?1)"),
+        (.nthValue(value, offset), "nth_value(?1, ?2)"),
+    ]
+    for (form, spelling) in forms {
+        let query = Select { Expression.window(form, over: WindowSpec()) }
+        #expect(try query.emit(profile: .f2c).sql == "SELECT (\(spelling) OVER ())")
+        #expect(throws: SQLError.unsupportedFeature(.inlineWindows)) { try query.emit(profile: .f2b) }
+    }
+    let spec = WindowSpec(partitionBy: [.bind(.integer(4))], orderBy: [WindowOrdering(.bind(.integer(5)))])
+    let query = Select { Expression.window(.lagDefault(value, offset, fallback), over: spec) }
+    let result = try query.emit(profile: .f2c, limits: SQLLimits(nodes: 10, depth: 3))
+    #expect(result.sql == "SELECT (lag(?1, ?2, ?3) OVER (PARTITION BY ?4 ORDER BY ?5))")
+    #expect(result.bindings == [.integer(1), .integer(2), .integer(3), .integer(4), .integer(5)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2c, limits: SQLLimits(nodes: 9)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2c, limits: SQLLimits(depth: 2)) }
+}
+
+@Test
 func inlineWindowsEnforceProfilesRolesAndBudgets() throws {
     let spec = WindowSpec(partitionBy: [.column(QualifiedName("grp"))],
                           orderBy: [WindowOrdering(.column(QualifiedName("value")))])
