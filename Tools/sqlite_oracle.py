@@ -117,6 +117,9 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3b-check-named": ("CREATE TABLE st_checked(n INTEGER CONSTRAINT positive CHECK(n>0))", [], {"schemaCheck": {"name": "st_checked", "constraint": "positive"}}),
+        "f3b-check-unnamed": ("CREATE TABLE st_unnamed(n INTEGER CHECK(n>0))", [], {"schemaCheck": {"name": "st_unnamed", "constraint": None}}),
+        "f3b-check-subquery": ("CREATE TABLE st_check_subquery(n CHECK((SELECT 1)))", [], {"schemaCheck": {"name": "st_check_subquery", "error": "subqueries prohibited in CHECK constraints"}}),
         "f3b-reference-update-no-action": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON UPDATE NO ACTION)", [], {"schemaReference": {"action": "NO ACTION", "implicit": False, "updateAction": "NO ACTION", "updateOutcome": "restricted"}}),
         "f3b-reference-update-restrict": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON UPDATE RESTRICT)", [], {"schemaReference": {"action": "NO ACTION", "implicit": False, "updateAction": "RESTRICT", "updateOutcome": "restricted"}}),
         "f3b-reference-update-set-null": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON UPDATE SET NULL)", [], {"schemaReference": {"action": "NO ACTION", "implicit": False, "updateAction": "SET NULL", "updateOutcome": "null"}}),
@@ -797,6 +800,48 @@ def parameter_slots(sql):
     return slots
 
 
+def verify_schema_check(sql, bindings, expected):
+    """Check actual CHECK behavior, NULL semantics and rollback in a fresh database."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        before = connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name").fetchall()
+        connection.execute("BEGIN")
+        try:
+            connection.execute(sql, bindings)
+        except sqlite3.Error as error:
+            if "error" not in expected or expected["error"] not in str(error):
+                raise AssertionError("unexpected native CHECK schema error") from error
+        else:
+            if "error" in expected:
+                raise AssertionError("expected native CHECK schema error was not raised")
+            # The object name is a fixed independent fixture reference, not SQL input.
+            name = expected["name"]
+            rows = connection.execute("SELECT sql FROM sqlite_schema WHERE type='table' AND name=?", (name,)).fetchall()
+            if len(rows) != 1 or "CHECK" not in rows[0][0].upper() or (expected["constraint"] and expected["constraint"] not in rows[0][0]):
+                raise AssertionError("CHECK schema metadata differs")
+            connection.execute(f'INSERT INTO "{name}"(n) VALUES(3)')
+            connection.execute(f'INSERT INTO "{name}"(n) VALUES(NULL)')
+            for value in (0, -1):
+                try:
+                    connection.execute(f'INSERT INTO "{name}"(n) VALUES(?)', (value,))
+                except sqlite3.IntegrityError as error:
+                    if "CHECK constraint failed" not in str(error) or (expected["constraint"] and expected["constraint"] not in str(error)):
+                        raise AssertionError("unexpected CHECK constraint error") from error
+                else:
+                    raise AssertionError("CHECK accepted a false condition")
+            if connection.execute(f'SELECT n FROM "{name}" ORDER BY n').fetchall() != [(None,), (3,)]:
+                raise AssertionError("CHECK rows or NULL semantics differ")
+        if not connection.in_transaction:
+            raise AssertionError("CHECK schema statement ended transaction")
+        connection.rollback()
+        if exact(connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name").fetchall()) != exact(before):
+            raise AssertionError("CHECK rollback failed to restore schema")
+    finally:
+        connection.close()
+
+
 def verify_schema_reference(sql, bindings, expected):
     """Check FK metadata and actions with enforcement enabled in a disposable database."""
     connection = sqlite3.connect(":memory:")
@@ -1267,6 +1312,15 @@ def main():
             foreign_key_off.close()
         report["foreignKeySwitchControl"] = "PASS: explicit OFF permits a missing parent; ON action fixtures enforce references"
 
+        try:
+            connection.execute("CREATE TABLE prohibited_check(n INTEGER CHECK(n > ?))", (1,))
+        except sqlite3.OperationalError as error:
+            if "parameters prohibited in CHECK constraints" not in str(error):
+                raise RuntimeError("unexpected CHECK parameter control error") from error
+        else:
+            raise RuntimeError("CHECK parameter control unexpectedly succeeded")
+        report["schemaCheckBindingNegativeControl"] = "PASS: native SQLite rejects bind parameters in CHECK constraints"
+
         for fixture in document["fixtures"]:
             result = {"id": fixture["id"], "status": "FAIL"}
             try:
@@ -1285,6 +1339,13 @@ def main():
                     plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
                     if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
                         raise AssertionError("native query plan contradicts the explicit index requirement")
+                if isinstance(expected, dict) and "schemaCheck" in expected:
+                    verify_schema_check(reference_sql, reference_bindings, expected["schemaCheck"])
+                    verify_schema_check(sql, bindings, expected["schemaCheck"])
+                    outcome = "expected-native-error" if "error" in expected["schemaCheck"] else "schema-and-rollback"
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict) and "schemaReference" in expected:
                     verify_schema_reference(reference_sql, reference_bindings, expected["schemaReference"])
                     verify_schema_reference(sql, bindings, expected["schemaReference"])

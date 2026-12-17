@@ -39,7 +39,7 @@
     ],
     "negativeControl": "Tests/CompileFail/SchemaAsQuery.swift"
   },
-  "scope": "DROP, CREATE VIEW, CREATE TABLE AS and basic CREATE TABLE with literals, collation and column references; no full DDL or trigger-definition claim",
+  "scope": "DROP, CREATE VIEW, CREATE TABLE AS and basic CREATE TABLE with literals, collation, references and column CHECK; no full DDL or trigger-definition claim",
   "view": {
     "feature": "schemaView",
     "rule": "F3B-D02",
@@ -151,6 +151,7 @@
       "DEFAULT",
       "COLLATE",
       "REFERENCES",
+      "CHECK",
       "basic constraints"
     ],
     "bindings": "forbidden",
@@ -210,5 +211,21 @@
       "f3b-reference-update-set-default"
     ],
     "runtime": "foreign-key enforcement is a consumer connection setting"
+  },
+  "columnChecks": {
+    "feature": "schemaColumnChecks",
+    "rule": "F3B-D07",
+    "forms": [
+      "one column CHECK",
+      "optional constraint name",
+      "structured condition"
+    ],
+    "bindings": "rejected recursively",
+    "nativeCases": [
+      "f3b-check-named",
+      "f3b-check-unnamed",
+      "f3b-check-subquery"
+    ],
+    "nativeBindingControl": "CHECK rejects parameters"
   }
 }

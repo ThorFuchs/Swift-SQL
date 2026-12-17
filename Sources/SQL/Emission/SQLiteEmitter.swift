@@ -104,6 +104,7 @@ struct SQLiteEmitter {
         try visit(); try write(statement.temporary ? "CREATE TEMP TABLE " : "CREATE TABLE ")
         if statement.ifNotExists { try write("IF NOT EXISTS ") }
         try visit(); try qualified(statement.name, role: .schemaObject)
+        schemaDefinition = true
         try listSize(statement.columns.count); try write(" (")
         for (index, column) in statement.columns.enumerated() {
             if index != 0 { try write(", ") }
@@ -113,6 +114,7 @@ struct SQLiteEmitter {
             if column.defaultValue != nil { clauseCount += 1 }
             if column.collation != nil { clauseCount += 1 }
             if column.reference != nil { clauseCount += 1 }
+            if column.check != nil { clauseCount += 1 }
             try listSize(clauseCount)
             if let defaultValue = column.defaultValue {
                 guard profile.admits(.schemaColumnDefaults) else { throw .unsupportedFeature(.schemaColumnDefaults) }
@@ -129,6 +131,12 @@ struct SQLiteEmitter {
                 if let target = reference.column { try write(" ("); try identifier(target); try write(")") }
                 if let action = reference.onDelete { try visit(); try write(" ON DELETE "); try write(action.rawValue) }
                 if let action = reference.onUpdate { try visit(); try write(" ON UPDATE "); try write(action.rawValue) }
+            }
+            if let check = column.check {
+                guard profile.admits(.schemaColumnChecks) else { throw .unsupportedFeature(.schemaColumnChecks) }
+                try visit()
+                if let name = check.name { try write(" CONSTRAINT "); try identifier(name) }
+                try write(" CHECK ("); try expression(check.condition, depth: 1); try write(")")
             }
             for constraint in column.constraints {
                 try visit(); try write(" "); try write(constraint.rawValue)

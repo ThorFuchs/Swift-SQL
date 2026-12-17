@@ -1892,17 +1892,23 @@
       "form": "CHECK; named constraint",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits one structured named or unnamed column CHECK; binds are rejected recursively and SQLite determines expression legality and truth semantics.",
+      "admittedSubforms": [
+        "Named or unnamed column CHECK with structured condition"
+      ],
       "remainingSubforms": [
-        "CHECK expressions and named constraints"
+        "Table-level CHECK, other named constraint forms and further expression/native contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D07",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaColumnCheckRejectsBindingsAndPreservesBudgets",
+        "Tools/sqlite_oracle.py:f3b-check-named,f3b-check-unnamed,f3b-check-subquery"
       ]
     },
     {

@@ -561,3 +561,22 @@ let result = try child.emit(profile: .f3b)
 precondition(result.sql == "CREATE TABLE \"child\" (\"parent_id\" INTEGER REFERENCES \"parent\" (\"id\") ON DELETE CASCADE)")
 precondition(result.bindings.isEmpty)
 ```
+
+## Column checks
+
+``SchemaCheck`` supplies a structured named or unnamed column `CHECK`
+condition. The condition shares the table's limits and rejects bind parameters,
+including in nested expressions. SQLite determines expression legality and
+constraint behavior; in particular, SQLite rejects subqueries in CHECK and a
+NULL result does not fail the constraint. Table-level checks and other named
+constraint forms remain outside this subset.
+
+```swift
+import SQL
+
+let positive = SchemaCheck(.binary(.column(QualifiedName("n")), .greaterThan, .literal(.integer(0))), name: Identifier("positive"))
+let table = SchemaTable(QualifiedName("items"), columns: [SchemaColumn(Identifier("n"), type: .integer, check: positive)])
+let result = try table.emit(profile: .f3b)
+precondition(result.sql == "CREATE TABLE \"items\" (\"n\" INTEGER CONSTRAINT \"positive\" CHECK ((\"n\" > 0)))")
+precondition(result.bindings.isEmpty)
+```

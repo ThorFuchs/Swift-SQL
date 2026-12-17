@@ -59,6 +59,31 @@ public struct SchemaReference: Sendable {
     }
 }
 
+/// A bounded named or unnamed column CHECK expression.
+public struct SchemaCheck: Sendable {
+    /// Optional structured constraint name.
+    public let name: Identifier?
+    /// The bounded condition; invalid construction retains a null placeholder.
+    public let condition: Expression
+    /// The first construction diagnostic, if any.
+    public let diagnostic: SQLError?
+
+    private init(error: SQLError) {
+        name = nil; condition = .literal(.null); diagnostic = error
+    }
+
+    private init(name: Identifier?, condition: Expression) {
+        self.name = name; self.condition = condition; diagnostic = nil
+    }
+
+    /// Constructs a structured CHECK without inspecting or executing a database.
+    public init(_ condition: Expression, name: Identifier? = nil) {
+        if case .invalid(let error) = condition.syntax { self.init(error: error); return }
+        guard condition.nodeCount < SyntaxLimits.maximumNodes else { self.init(error: .limitExceeded(.nodes)); return }
+        self.init(name: name, condition: condition)
+    }
+}
+
 /// One bounded structured CREATE TABLE column definition.
 public struct SchemaColumn: Sendable {
     /// The unqualified column name.
@@ -71,21 +96,26 @@ public struct SchemaColumn: Sendable {
     public let collation: Identifier?
     /// Optional structured foreign-key reference.
     public let reference: SchemaReference?
+    /// Optional structured CHECK constraint.
+    public let check: SchemaCheck?
     /// Basic constraints in their original order.
     public let constraints: [SchemaColumnConstraint]
     /// The first construction diagnostic, if any.
     public let diagnostic: SQLError?
 
     /// Constructs a bounded column definition without executing SQL.
-    public init(_ name: Identifier, type: SQLDeclaredType? = nil, defaultValue: SchemaDefault? = nil, collation: Identifier? = nil, reference: SchemaReference? = nil, constraints: [SchemaColumnConstraint] = []) {
+    public init(_ name: Identifier, type: SQLDeclaredType? = nil, defaultValue: SchemaDefault? = nil, collation: Identifier? = nil, reference: SchemaReference? = nil, check: SchemaCheck? = nil, constraints: [SchemaColumnConstraint] = []) {
         var clauseCount = constraints.count
         if defaultValue != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
         if collation != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
         if reference != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
+        if check != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
         if clauseCount > SyntaxLimits.maximumClauseItems {
-            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.constraints = []; self.diagnostic = .limitExceeded(.clauseItems)
+            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.check = nil; self.constraints = []; self.diagnostic = .limitExceeded(.clauseItems)
+        } else if let error = check?.diagnostic {
+            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.check = nil; self.constraints = []; self.diagnostic = error
         } else {
-            self.name = name; self.type = type; self.defaultValue = defaultValue; self.collation = collation; self.reference = reference; self.constraints = constraints; self.diagnostic = nil
+            self.name = name; self.type = type; self.defaultValue = defaultValue; self.collation = collation; self.reference = reference; self.check = check; self.constraints = constraints; self.diagnostic = nil
         }
     }
 }
@@ -128,6 +158,12 @@ public struct SchemaTable: Sendable {
                 additional += 1
                 if reference.onDelete != nil { additional += 1 }
                 if reference.onUpdate != nil { additional += 1 }
+            }
+            if let check = column.check {
+                additional += 1
+                guard additional <= SyntaxLimits.maximumNodes - nodes,
+                      check.condition.nodeCount <= SyntaxLimits.maximumNodes - nodes - additional else { self.init(error: .limitExceeded(.nodes)); return }
+                additional += check.condition.nodeCount
             }
             guard additional <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
             nodes += additional

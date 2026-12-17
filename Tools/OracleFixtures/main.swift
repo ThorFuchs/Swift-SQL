@@ -229,6 +229,15 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("f3b-check-named", SchemaTable(QualifiedName("st_checked"), columns: [
+            SchemaColumn(Identifier("n"), type: .integer, check: SchemaCheck(.binary(column("n"), .greaterThan, .literal(.integer(0))), name: Identifier("positive")))
+        ])),
+        Fixture("f3b-check-unnamed", SchemaTable(QualifiedName("st_unnamed"), columns: [
+            SchemaColumn(Identifier("n"), type: .integer, check: SchemaCheck(.binary(column("n"), .greaterThan, .literal(.integer(0)))))
+        ])),
+        Fixture("f3b-check-subquery", SchemaTable(QualifiedName("st_check_subquery"), columns: [
+            SchemaColumn(Identifier("n"), check: SchemaCheck(.scalarSubquery(.select(Select([item(.literal(.integer(1)))])))))
+        ])),
         Fixture("f3b-reference-update-no-action", SchemaTable(QualifiedName("fk_child"), columns: [
             SchemaColumn(Identifier("parent_id"), type: .integer, defaultValue: .literal(.integer(9)), reference: SchemaReference(Identifier("fk_parent"), column: Identifier("id"), onUpdate: .noAction))
         ])),

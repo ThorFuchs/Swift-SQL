@@ -2,6 +2,23 @@ import SQL
 import Testing
 
 @Test
+func schemaColumnCheckRejectsBindingsAndPreservesBudgets() throws {
+    let condition = Expression.binary(.column(QualifiedName("n")), .greaterThan, .literal(.integer(0)))
+    let check = SchemaCheck(condition, name: Identifier("positive"))
+    let table = SchemaTable(QualifiedName("items"), columns: [SchemaColumn(Identifier("n"), type: .integer, check: check)])
+    let result = try table.emit(profile: .f3b, limits: SQLLimits(nodes: 7, depth: 2))
+    #expect(result.sql == "CREATE TABLE \"items\" (\"n\" INTEGER CONSTRAINT \"positive\" CHECK ((\"n\" > 0)))")
+    #expect(result.bindings.isEmpty)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try table.emit(profile: .f3b, limits: SQLLimits(nodes: 6)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try table.emit(profile: .f3b, limits: SQLLimits(depth: 1)) }
+    #expect(throws: SQLError.unsupportedFeature(.schemaCreateTable)) { try table.emit(profile: .f3a) }
+    let bad = SchemaCheck(.binary(.column(QualifiedName("n")), .greaterThan, .bind(.integer(0))))
+    #expect(throws: SQLError.schemaBindingForbidden) { try SchemaTable(QualifiedName("t"), columns: [SchemaColumn(Identifier("n"), check: bad)]).emit(profile: .f3b) }
+    let nested = SchemaCheck(.scalarSubquery(.select(Select([.expression(.bind(.integer(1)), alias: nil)]))))
+    #expect(throws: SQLError.schemaBindingForbidden) { try SchemaTable(QualifiedName("t"), columns: [SchemaColumn(Identifier("n"), check: nested)]).emit(profile: .f3b) }
+}
+
+@Test
 func schemaColumnReferencesPreserveActionsAndBudgets() throws {
     let reference = SchemaReference(Identifier("parent"), column: Identifier("id"), onDelete: .cascade, onUpdate: .setNull)
     let table = SchemaTable(QualifiedName("child"), columns: [SchemaColumn(Identifier("parent_id"), type: .integer, reference: reference)])

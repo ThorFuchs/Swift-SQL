@@ -440,7 +440,7 @@ def main():
         column_defaults = f3b["columnDefaultsAndCollation"]
         if (column_defaults["features"] != ["schemaColumnDefaults", "schemaColumnCollation"] or column_defaults["rule"] != "F3B-D05"
                 or column_defaults["literalKinds"] != ["null", "integer", "finite real", "text", "blob"]
-                or column_defaults["order"] != ["DEFAULT", "COLLATE", "REFERENCES", "basic constraints"] or column_defaults["bindings"] != "forbidden"
+                or column_defaults["order"] != ["DEFAULT", "COLLATE", "REFERENCES", "CHECK", "basic constraints"] or column_defaults["bindings"] != "forbidden"
                 or column_defaults["collation"] != "named identifier; provider independent"
                 or column_defaults["nativeCases"] != ["f3b-column-defaults", "f3b-column-collation-missing"]
                 or column_defaults["negativeControl"] != "Tests/CompileFail/SchemaDefaultBinding.swift"
@@ -457,6 +457,13 @@ def main():
                 or references["nativeCases"] != ["f3b-reference-no-action", "f3b-reference-restrict", "f3b-reference-set-null", "f3b-reference-set-default", "f3b-reference-cascade", "f3b-reference-implicit", "f3b-reference-update-no-action", "f3b-reference-update-restrict", "f3b-reference-update-set-null", "f3b-reference-update-set-default"]
                 or "public struct SchemaReference:" not in table_source):
             raise RuntimeError("F3B column references ledger differs from its declared forms")
+        checks = f3b["columnChecks"]
+        if (checks["feature"] != "schemaColumnChecks" or checks["rule"] != "F3B-D07"
+                or checks["forms"] != ["one column CHECK", "optional constraint name", "structured condition"]
+                or checks["bindings"] != "rejected recursively" or checks["nativeBindingControl"] != "CHECK rejects parameters"
+                or checks["nativeCases"] != ["f3b-check-named", "f3b-check-unnamed", "f3b-check-subquery"]
+                or "public struct SchemaCheck:" not in table_source):
+            raise RuntimeError("F3B column CHECK ledger differs from its declared forms")
         report["f3bFeatures"] = f3b
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
@@ -591,7 +598,7 @@ def main():
         oracle_result = run("sqlite-oracle", oracle_command, env=oracle_environment, expect=None)
         oracle = json.loads(oracle_result.stdout)
         report["nativeOracle"] = {key: oracle[key] for key in (
-            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "schemaViewBindingNegativeControl", "foreignKeySwitchControl", "fixtureSHA256"
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "schemaViewBindingNegativeControl", "schemaCheckBindingNegativeControl", "foreignKeySwitchControl", "fixtureSHA256"
         ) if key in oracle}
         if oracle_result.returncode != 0 or oracle.get("status") != "PASS":
             if oracle.get("status") == "HOLD":
