@@ -26,6 +26,12 @@ func inlineWindowExecutesThroughAdapter() async throws {
             .from(TableReference(QualifiedName("window_items"))).orderBy([OrderingTerm(.expression(n))]).emit(profile: .f2c))
         let framedRows = try await db.read { tx throws(SQLiteError) in try framed.query(in: tx) }
         #expect(framedRows.map(\.values) == [[.integer(1), .integer(1)], [.integer(1), .integer(2)], [.integer(2), .integer(3)]])
+        let name = Identifier("ranked")
+        let named = SQLiteQuery(try Select { n; Expression.window(.rank, over: name) }
+            .from(TableReference(QualifiedName("window_items"))).windows([NamedWindow(name, window)])
+            .orderBy([OrderingTerm(.expression(n))]).emit(profile: .f2c))
+        let namedRows = try await db.read { tx throws(SQLiteError) in try named.query(in: tx) }
+        #expect(namedRows.map(\.values) == [[.integer(1), .integer(1)], [.integer(1), .integer(1)], [.integer(2), .integer(3)]])
         await db.close()
     } catch { await db.close(); throw error }
 }

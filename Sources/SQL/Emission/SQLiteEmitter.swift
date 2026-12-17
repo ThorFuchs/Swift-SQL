@@ -271,6 +271,16 @@ struct SQLiteEmitter {
             try expressionList(grouping, depth: expressionDepth)
         }
         if let having = statement.havingPredicate { try write(" HAVING "); try expression(having, depth: expressionDepth) }
+        if let windows = statement.namedWindows {
+            guard profile.admits(.namedWindows) else { throw .unsupportedFeature(.namedWindows) }
+            guard !windows.isEmpty else { throw .emptyClause(.window) }
+            try listSize(windows.count); try write(" WINDOW ")
+            for (index, window) in windows.enumerated() {
+                if index != 0 { try write(", ") }
+                try visit(); try identifier(window.name); try write(" AS ")
+                try windowSpec(window.specification, depth: expressionDepth)
+            }
+        }
         if let ordering = statement.ordering {
             guard !ordering.isEmpty else { throw .emptyClause(.orderBy) }
             try listSize(ordering.count)
@@ -499,6 +509,26 @@ struct SQLiteEmitter {
                 try write(" FILTER (WHERE "); try expression(predicate, depth: depth + 1); try write(")")
             }
             try write(" OVER "); try windowSpec(spec, depth: depth + 1); try write(")")
+        case .namedWindowFunction(let function, let name):
+            guard profile.admits(.namedWindows) else { throw .unsupportedFeature(.namedWindows) }
+            try write("("); try write(function.rawValue); try write("() OVER ")
+            try windowName(name, depth: depth + 1); try write(")")
+        case .namedWindowNtile(let buckets, let name):
+            guard profile.admits(.namedWindows) else { throw .unsupportedFeature(.namedWindows) }
+            try write("(ntile("); try expression(buckets, depth: depth + 1); try write(") OVER ")
+            try windowName(name, depth: depth + 1); try write(")")
+        case .namedWindowValue(let call, let name):
+            guard profile.admits(.namedWindows) else { throw .unsupportedFeature(.namedWindows) }
+            try write("("); try write(call.sqlName); try write("("); try expressionList(call.arguments, depth: depth + 1)
+            try write(") OVER "); try windowName(name, depth: depth + 1); try write(")")
+        case .namedAggregateWindow(let aggregate, let predicate, let name):
+            guard profile.admits(.namedWindows) else { throw .unsupportedFeature(.namedWindows) }
+            try write("("); try expression(aggregate, depth: depth + 1)
+            if let predicate {
+                guard profile.admits(.aggregateFilter) else { throw .unsupportedFeature(.aggregateFilter) }
+                try write(" FILTER (WHERE "); try expression(predicate, depth: depth + 1); try write(")")
+            }
+            try write(" OVER "); try windowName(name, depth: depth + 1); try write(")")
         case .countAll: try write("count(*)")
         case .grouped(let child):
             try write("("); try expression(child, depth: depth + 1); try write(")")
@@ -525,11 +555,16 @@ struct SQLiteEmitter {
     private mutating func windowSpec(_ spec: WindowSpec, depth: Int) throws(SQLError) {
         guard depth <= limits.depth else { throw .limitExceeded(.depth) }
         try visit(); try write("(")
+        if let base = spec.base {
+            guard profile.admits(.namedWindows) else { throw .unsupportedFeature(.namedWindows) }
+            try identifier(base)
+        }
         if !spec.partitionBy.isEmpty {
+            if spec.base != nil { try write(" ") }
             try write("PARTITION BY "); try expressionList(spec.partitionBy, depth: depth + 1)
         }
         if !spec.orderBy.isEmpty {
-            if !spec.partitionBy.isEmpty { try write(" ") }
+            if spec.base != nil || !spec.partitionBy.isEmpty { try write(" ") }
             try listSize(spec.orderBy.count); try write("ORDER BY ")
             for (index, term) in spec.orderBy.enumerated() {
                 if index != 0 { try write(", ") }
@@ -543,10 +578,15 @@ struct SQLiteEmitter {
         }
         if let frame = spec.frame {
             guard profile.admits(.windowFrames) else { throw .unsupportedFeature(.windowFrames) }
-            if !spec.partitionBy.isEmpty || !spec.orderBy.isEmpty { try write(" ") }
+            if spec.base != nil || !spec.partitionBy.isEmpty || !spec.orderBy.isEmpty { try write(" ") }
             try windowFrame(frame, depth: depth + 1)
         }
         try write(")")
+    }
+
+    private mutating func windowName(_ name: Identifier, depth: Int) throws(SQLError) {
+        guard depth <= limits.depth else { throw .limitExceeded(.depth) }
+        try visit(); try identifier(name)
     }
 
     private mutating func windowFrame(_ frame: WindowFrame, depth: Int) throws(SQLError) {

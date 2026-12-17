@@ -283,6 +283,14 @@ extension AggregateCall {
     public func over(_ spec: WindowSpec, filter predicate: some SQLExpressible) -> Expression {
         .aggregateWindow(self, predicate: predicate.sqlExpression, over: spec)
     }
+
+    /// Adds a named window reference to this aggregate.
+    public func over(_ name: Identifier) -> Expression { .aggregateWindow(self, over: name) }
+
+    /// Adds FILTER and a named window reference to this aggregate.
+    public func over(_ name: Identifier, filter predicate: some SQLExpressible) -> Expression {
+        .aggregateWindow(self, predicate: predicate.sqlExpression, over: name)
+    }
 }
 
 extension CaseArm {

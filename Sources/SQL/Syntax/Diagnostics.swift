@@ -26,6 +26,8 @@ public enum SQLClause: String, Sendable {
     case groupBy
     /// The HAVING clause.
     case having
+    /// The WINDOW clause.
+    case window
     /// The ORDER BY clause.
     case orderBy
     /// The LIMIT clause.

@@ -570,6 +570,14 @@ public struct Expression: Sendable {
         case windowValue(WindowValueCall, WindowSpec)
         /// An aggregate, optional FILTER and inline window specification.
         case aggregateWindow(Expression, predicate: Expression?, WindowSpec)
+        /// A zero-argument function referencing a named window.
+        case namedWindowFunction(WindowFunction, Identifier)
+        /// ntile referencing a named window.
+        case namedWindowNtile(Expression, Identifier)
+        /// A positional value function referencing a named window.
+        case namedWindowValue(WindowValueCall, Identifier)
+        /// An aggregate, optional FILTER and named window reference.
+        case namedAggregateWindow(Expression, predicate: Expression?, Identifier)
         /// The special count(*) form.
         case countAll
         /// A retained explicit parenthesis group.
@@ -863,14 +871,29 @@ public struct Expression: Sendable {
         windowExpression([], spec: spec) { .windowFunction(function, spec) }
     }
 
+    /// Forms a zero-argument analytic function over a named window.
+    public static func window(_ function: WindowFunction, over name: Identifier) -> Self {
+        windowExpression([], spec: WindowSpec()) { .namedWindowFunction(function, name) }
+    }
+
     /// Forms ntile with a bucket count evaluated by SQLite at execution time.
     public static func ntile(_ buckets: Expression, over spec: WindowSpec) -> Self {
         windowExpression([buckets], spec: spec) { .windowNtile(buckets, spec) }
     }
 
+    /// Forms ntile over a named window.
+    public static func ntile(_ buckets: Expression, over name: Identifier) -> Self {
+        windowExpression([buckets], spec: WindowSpec()) { .namedWindowNtile(buckets, name) }
+    }
+
     /// Forms a positional value function over a bounded inline window.
     public static func window(_ call: WindowValueCall, over spec: WindowSpec) -> Self {
         windowExpression(call.arguments, spec: spec) { .windowValue(call, spec) }
+    }
+
+    /// Forms a positional value function over a named window.
+    public static func window(_ call: WindowValueCall, over name: Identifier) -> Self {
+        windowExpression(call.arguments, spec: WindowSpec()) { .namedWindowValue(call, name) }
     }
 
     /// Forms an aggregate over an inline window with an optional FILTER predicate.
@@ -881,6 +904,16 @@ public struct Expression: Sendable {
         var children = [aggregate.expression]
         if let predicate { children.append(predicate) }
         return windowExpression(children, spec: spec) { .aggregateWindow(aggregate.expression, predicate: predicate, spec) }
+    }
+
+    /// Forms an aggregate over a named window with an optional FILTER predicate.
+    public static func aggregateWindow(_ aggregate: AggregateCall, predicate: Self? = nil, over name: Identifier) -> Self {
+        if case .function(_, _, let distinct) = aggregate.expression.syntax, distinct {
+            return Self(.invalid(.distinctWindowAggregate))
+        }
+        var children = [aggregate.expression]
+        if let predicate { children.append(predicate) }
+        return windowExpression(children, spec: WindowSpec()) { .namedAggregateWindow(aggregate.expression, predicate: predicate, name) }
     }
 
     private static func windowExpression(_ children: [Expression], spec: WindowSpec, _ syntax: () -> Syntax) -> Self {

@@ -171,6 +171,8 @@ public struct WindowOrdering: Sendable {
 
 /// An inline window's bounded PARTITION BY and ORDER BY expression lists.
 public struct WindowSpec: Sendable {
+    /// Optional base-window identifier, resolved by SQLite.
+    public let base: Identifier?
     /// Partition expressions in source order.
     public let partitionBy: [Expression]
     /// Window ordering expressions in source order.
@@ -183,17 +185,17 @@ public struct WindowSpec: Sendable {
     let depth: Int
 
     private init(error: SQLError) {
-        self.partitionBy = []; self.orderBy = []; self.frame = nil; self.diagnostic = error
+        self.base = nil; self.partitionBy = []; self.orderBy = []; self.frame = nil; self.diagnostic = error
         self.nodeCount = 1; self.depth = 1
     }
 
-    private init(partitionBy: [Expression], orderBy: [WindowOrdering], frame: WindowFrame?, nodes: Int, depth: Int) {
-        self.partitionBy = partitionBy; self.orderBy = orderBy; self.frame = frame; self.diagnostic = nil
+    private init(base: Identifier?, partitionBy: [Expression], orderBy: [WindowOrdering], frame: WindowFrame?, nodes: Int, depth: Int) {
+        self.base = base; self.partitionBy = partitionBy; self.orderBy = orderBy; self.frame = frame; self.diagnostic = nil
         self.nodeCount = nodes; self.depth = depth
     }
 
     /// Creates an inline window without retaining invalid or over-budget lists.
-    public init(partitionBy: [Expression] = [], orderBy: [WindowOrdering] = [], frame: WindowFrame? = nil) {
+    public init(base: Identifier? = nil, partitionBy: [Expression] = [], orderBy: [WindowOrdering] = [], frame: WindowFrame? = nil) {
         guard partitionBy.count <= SyntaxLimits.maximumClauseItems, orderBy.count <= SyntaxLimits.maximumClauseItems else {
             self.init(error: .limitExceeded(.clauseItems)); return
         }
@@ -219,6 +221,19 @@ public struct WindowSpec: Sendable {
             guard frame.nodeCount <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
             nodes += frame.nodeCount; depth = max(depth, frame.depth + 1)
         }
-        self.init(partitionBy: partitionBy, orderBy: orderBy, frame: frame, nodes: nodes, depth: depth)
+        self.init(base: base, partitionBy: partitionBy, orderBy: orderBy, frame: frame, nodes: nodes, depth: depth)
+    }
+}
+
+/// A named WINDOW clause definition and its bounded structured specification.
+public struct NamedWindow: Sendable {
+    /// The window name, emitted as a single quoted identifier.
+    public let name: Identifier
+    /// The parenthesized definition and optional base window.
+    public let specification: WindowSpec
+
+    /// Describes one WINDOW name AS (...) definition.
+    public init(_ name: Identifier, _ specification: WindowSpec) {
+        self.name = name; self.specification = specification
     }
 }

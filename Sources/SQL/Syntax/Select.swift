@@ -187,6 +187,8 @@ public struct Select: Sendable {
     public private(set) var grouping: [Expression]?
     /// The optional HAVING expression.
     public private(set) var havingPredicate: Expression?
+    /// Optional ordered named WINDOW definitions.
+    public private(set) var namedWindows: [NamedWindow]?
     /// The optional ordered list of ORDER BY terms.
     public private(set) var ordering: [OrderingTerm]?
     /// The optional LIMIT and OFFSET syntax.
@@ -407,6 +409,23 @@ public struct Select: Sendable {
         var copy = self
         if copy.havingPredicate != nil { copy.record(.duplicateClause(.having)) }
         else if copy.admit(condition) { copy.havingPredicate = condition }
+        return copy
+    }
+
+    /// Adds one WINDOW clause. Names and inheritance are resolved by SQLite.
+    public func windows(_ definitions: [NamedWindow]) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.namedWindows == nil else { copy.record(.duplicateClause(.window)); return copy }
+        guard definitions.count <= SyntaxLimits.maximumClauseItems else { copy.record(.limitExceeded(.clauseItems)); return copy }
+        for definition in definitions {
+            let spec = definition.specification
+            if let error = spec.diagnostic { copy.record(error); return copy }
+            guard spec.depth <= SyntaxLimits.maximumDepth else { copy.record(.limitExceeded(.depth)); return copy }
+            guard copy.admit(1), copy.admit(spec.nodeCount) else { return copy }
+            copy.retainedExpressionDepth = max(copy.retainedExpressionDepth, spec.depth)
+        }
+        copy.namedWindows = definitions
         return copy
     }
 

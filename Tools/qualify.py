@@ -216,9 +216,17 @@ def main():
                 or frames["boundaries"] != ["UNBOUNDED PRECEDING", "expression PRECEDING", "CURRENT ROW", "expression FOLLOWING", "UNBOUNDED FOLLOWING"]
                 or frames["nativeCases"] != ["f2c-window-frames", "f2c-frame-exclusions", "f2c-frame-invalid-offset"]):
             raise RuntimeError("F2C frame ledger differs from its declared vocabulary")
+        named = windows["namedWindows"]
+        if (named["feature"] != "namedWindows" or named["rule"] != "F2C-W06"
+                or named["forms"] != ["WINDOW name AS (specification)", "OVER name", "OVER (base specification)"]
+                or named["referenceRoles"] != ["zero-argument window", "ntile", "positional window", "aggregate", "filtered aggregate"]
+                or named["nativeCases"] != ["f2c-named-windows", "f2c-named-window-missing", "f2c-named-window-override"]
+                or "public struct NamedWindow:" not in window_source
+                or "public func windows(_ definitions: [NamedWindow])" not in (ROOT / "Sources/SQL/Syntax/Select.swift").read_text()):
+            raise RuntimeError("F2C named-window ledger differs from its declared vocabulary")
         report["f2cFeatures"] = {"aggregateFilterFunctions": expected_aggregates,
                                  "inlineWindowFunctions": expected_windows, "ntile": windows["ntile"],
-                                 "valueCalls": value_calls, "frames": frames, "scope": f2c["scope"]}
+                                 "valueCalls": value_calls, "frames": frames, "namedWindows": named, "scope": f2c["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

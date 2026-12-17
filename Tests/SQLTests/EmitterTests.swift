@@ -2,6 +2,34 @@ import SQL
 import Testing
 
 @Test
+func namedWindowsPreserveBindingsAndStatementBudgets() throws {
+    let base = Identifier("base")
+    let name = Identifier("w\"x")
+    let definitions = [
+        NamedWindow(base, WindowSpec(partitionBy: [.bind(.integer(3))])),
+        NamedWindow(name, WindowSpec(base: base, orderBy: [WindowOrdering(.bind(.integer(4)))],
+                                     frame: WindowFrame(.rows, start: .preceding(.bind(.integer(5))), end: .currentRow))),
+    ]
+    let query = Select {
+        Expression.window(.rowNumber, over: name)
+        AggregateCall(.sum, .bind(.integer(1))).over(name, filter: Bind(.integer(2)))
+    }.windows(definitions)
+    let result = try query.emit(profile: .f2c, limits: SQLLimits(nodes: 21, depth: 3))
+    #expect(result.sql == "SELECT (row_number() OVER \"w\"\"x\"), (sum(?1) FILTER (WHERE ?2) OVER \"w\"\"x\") WINDOW \"base\" AS (PARTITION BY ?3), \"w\"\"x\" AS (\"base\" ORDER BY ?4 ROWS BETWEEN ?5 PRECEDING AND CURRENT ROW)")
+    #expect(result.bindings == [.integer(1), .integer(2), .integer(3), .integer(4), .integer(5)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2c, limits: SQLLimits(nodes: 20)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2c, limits: SQLLimits(depth: 2)) }
+    #expect(throws: SQLError.unsupportedFeature(.namedWindows)) { try query.emit(profile: .f2b) }
+    #expect(throws: SQLError.emptyClause(.window)) { try Select { Literal(.integer(1)) }.windows([]).emit(profile: .f2c) }
+    #expect(throws: SQLError.duplicateClause(.window)) { try query.windows(definitions).emit(profile: .f2c) }
+    let other = Select { Expression.ntile(.bind(.integer(2)), over: name); Expression.window(.lag(.bind(.integer(9))), over: name) }
+    #expect(try other.emit(profile: .f2c).sql == "SELECT (ntile(?1) OVER \"w\"\"x\"), (lag(?2) OVER \"w\"\"x\")")
+    let inlineBase = Select { Expression.window(.rank, over: WindowSpec(base: name)) }
+    #expect(try inlineBase.emit(profile: .f2c).sql == "SELECT (rank() OVER (\"w\"\"x\"))")
+    #expect(throws: SQLError.distinctWindowAggregate) { try Select { AggregateCall(.count, .literal(.integer(1)), distinct: true).over(name) }.emit(profile: .f2c) }
+}
+
+@Test
 func windowFramesPreserveBoundariesExclusionsAndBudgets() throws {
     let frame = WindowFrame(.rows, start: .preceding(.bind(.integer(3))),
                             end: .following(.bind(.integer(4))), exclusion: .ties)

@@ -6,7 +6,7 @@ The F2C profile admits `row_number`, `rank`, `dense_rank`, `percent_rank`,
 `cume_dist` and the typed
 aggregate calls over inline partition and ordering expressions. SQLite determines
 placement, peer and default-frame semantics; no implicit tie breaker is added.
-DISTINCT window aggregates are rejected. Named windows are outside this subset.
+DISTINCT window aggregates are rejected.
 `Expression.ntile(_:over:)` accepts one structured bucket-count expression;
 SQLite validates its value when executing the query.
 ``WindowValueCall`` provides the fixed one-, two- and three-argument forms of
@@ -38,6 +38,23 @@ let window = WindowSpec(orderBy: [WindowOrdering(.column(QualifiedName("id")))],
 let result = try Select { AggregateCall(.sum, .column(QualifiedName("value"))).over(window) }.emit(profile: .f2c)
 precondition(result.sql == "SELECT (sum(\"value\") OVER (ORDER BY \"id\" ROWS BETWEEN ?1 PRECEDING AND CURRENT ROW))")
 precondition(result.bindings == [.integer(1)])
+```
+
+Named windows are declared using ``NamedWindow`` and `Select.windows(_:)`.
+Pass an ``Identifier`` to `over:` to emit `OVER name`, or use
+`WindowSpec(base:)` to emit a parenthesized derived window. SQLite checks name
+resolution and inheritance restrictions; these two forms can behave differently
+when the named window already contains a frame.
+
+```swift
+import SQL
+
+let name = Identifier("w")
+let query = Select { Expression.window(.rank, over: name) }
+    .windows([NamedWindow(name, WindowSpec(orderBy: [WindowOrdering(.column(QualifiedName("value")))]))])
+let result = try query.emit(profile: .f2c)
+precondition(result.sql == "SELECT (rank() OVER \"w\") WINDOW \"w\" AS (ORDER BY \"value\")")
+precondition(result.bindings.isEmpty)
 ```
 
 ```swift

@@ -124,7 +124,28 @@ private func fixtures() throws -> [Fixture] {
     .limit(.bind(.integer(2)), offset: .bind(.integer(0)))
 
     let invalidFrame = WindowFrame(.rows, start: .preceding(.literal(.integer(-1))))
+    let baseWindow = Identifier("base")
+    let rankWindow = Identifier("ranked")
+    let runningWindow = Identifier("running")
+    let rankDefinition = NamedWindow(rankWindow, WindowSpec(base: baseWindow, orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))
+    let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     return try [
+        Fixture("f2c-named-windows", Select([
+            item(column("id")),
+            item(.window(.rowNumber, over: rankWindow)),
+            item(.window(.lagDefault(column("val"), .literal(.integer(1)), .literal(.integer(-1))), over: rankWindow)),
+            item(.ntile(.literal(.integer(2)), over: rankWindow)),
+            item(AggregateCall.countAll().over(rankWindow)),
+            item(AggregateCall(.sum, column("val")).over(runningWindow, filter: SQL.Expression.binary(column("val"), .greaterThan, .bind(.integer(10))))),
+            item(AggregateCall(.sum, column("val")).over(WindowSpec(base: rankWindow, frame: WindowFrame(.rows, start: .preceding(.bind(.integer(1))), end: .currentRow)))),
+        ]).from(table("window_data")).windows([
+            partitionDefinition, rankDefinition,
+            NamedWindow(runningWindow, WindowSpec(base: rankWindow, frame: WindowFrame(.rows, start: .preceding(.bind(.integer(1))), end: .currentRow))),
+        ]).orderBy([OrderingTerm(.expression(column("id")))]), profile: .f2c),
+        Fixture("f2c-named-window-missing", Select([item(.window(.rowNumber, over: Identifier("missing")))]), profile: .f2c),
+        Fixture("f2c-named-window-override", Select([item(.window(.rowNumber, over: rankWindow))]).windows([
+            NamedWindow(baseWindow, WindowSpec(partitionBy: [.literal(.integer(1))])), NamedWindow(rankWindow, WindowSpec(base: baseWindow, partitionBy: [.literal(.integer(2))])),
+        ]), profile: .f2c),
         Fixture("f2c-window-frames", Select([
             item(column("id")),
             item(AggregateCall(.sum, column("val")).over(WindowSpec(partitionBy: [column("grp")], orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))], frame: WindowFrame(.rows, start: .preceding(.bind(.integer(1))), end: .following(.bind(.integer(1))))))),

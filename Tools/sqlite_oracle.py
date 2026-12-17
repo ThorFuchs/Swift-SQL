@@ -34,6 +34,16 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2c-named-windows": (
+            "SELECT id, row_number() OVER ranked, lag(val,1,-1) OVER ranked, ntile(2) OVER ranked, count(*) OVER ranked, sum(val) FILTER (WHERE val>?) OVER running, "
+            "sum(val) OVER (ranked ROWS BETWEEN ? PRECEDING AND CURRENT ROW) FROM window_data "
+            "WINDOW base AS (PARTITION BY grp), ranked AS (base ORDER BY val,id), "
+            "running AS (ranked ROWS BETWEEN ? PRECEDING AND CURRENT ROW) ORDER BY id",
+            [10,1,1], [(1,1,-1,1,1,None,10), (2,2,10,1,2,None,20), (3,3,10,2,3,20,30),
+                       (4,1,-1,1,1,None,None), (5,2,None,2,2,None,5)],
+        ),
+        "f2c-named-window-missing": ('SELECT row_number() OVER "missing"', [], {"error": 'no such window: "missing"'}),
+        "f2c-named-window-override": ('SELECT row_number() OVER "ranked" WINDOW "base" AS (PARTITION BY 1), "ranked" AS ("base" PARTITION BY 2)', [], {"error": 'cannot override PARTITION clause of window: "base"'}),
         "f2c-window-frames": (
             "SELECT id, sum(val) OVER (PARTITION BY grp ORDER BY val,id ROWS BETWEEN ? PRECEDING AND ? FOLLOWING), "
             "sum(val) OVER (PARTITION BY grp ORDER BY val RANGE BETWEEN ? PRECEDING AND CURRENT ROW), "

@@ -74,6 +74,8 @@ public enum SQLiteFeature: String, Sendable {
     case inlineWindows
     /// Structured explicit frames on inline windows.
     case windowFrames
+    /// Named window definitions, references and base-window inheritance.
+    case namedWindows
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -136,6 +138,7 @@ public struct SQLiteProfile: Sendable {
         case .aggregateFilter: f2cEnabled
         case .inlineWindows: f2cEnabled
         case .windowFrames: f2cEnabled
+        case .namedWindows: f2cEnabled
         }
     }
 }

@@ -12,6 +12,9 @@ precondition(lagWitness.sql == "SELECT (lag(?1, ?2, ?3) OVER ())" && lagWitness.
 let frameWitness = WindowFrame(.rows, start: .preceding(.bind(.integer(1))), end: .currentRow)
 let framedWitness = try Select { AggregateCall.countAll().over(WindowSpec(frame: frameWitness)) }.emit(profile: .f2c)
 precondition(framedWitness.sql == "SELECT (count(*) OVER (ROWS BETWEEN ?1 PRECEDING AND CURRENT ROW))" && framedWitness.bindings == [.integer(1)])
+let namedWitness = Identifier("w")
+let namedResult = try Select { Expression.window(.rank, over: namedWitness) }.windows([NamedWindow(namedWitness, WindowSpec())]).emit(profile: .f2c)
+precondition(namedResult.sql == "SELECT (rank() OVER \"w\") WINDOW \"w\" AS ()")
 
 struct Documents: Sendable {
     let id = Field<Int64>("id")
