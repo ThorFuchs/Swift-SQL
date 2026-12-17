@@ -470,8 +470,8 @@
     }
   },
   "consumers": {
-    "linux": "PASS strict release external SQLConsumerWitness, including RenderedMutation emission without execution",
-    "wasi": "PASS strict release external SQLConsumerWitness on WasmKit 0.3.1; no native SQLite execution",
+    "linux": "PASS release external SQLConsumerWitness, including RenderedMutation emission without execution; this invocation did not pass the additional handoff strict flags",
+    "wasi": "PASS release external SQLConsumerWitness on WasmKit 0.3.1; this invocation did not pass the additional handoff strict flags; no native SQLite execution",
     "wasmSHA256": "69aac6cd3a4622ca2364e828fd2a2dda7fd6464465a9579c67cbce608ea2f8fa",
     "sqliteAdapter": "PASS 16 debug and 16 release existing query-adapter tests on SQLite 3.54.1 through Swift-SQLite 57e5063bb584c343d70843277741f6977acc59c3; no mutation adapter authority added",
     "adapterTestSHA256": "bee0e81f43399887a600875c73cc894435251afd60393a5d412b17c1e0f73a4a"
@@ -547,6 +547,7 @@
     "UPSERT, WITH-before-DML and build-gated UPDATE/DELETE ORDER/LIMIT remain open",
     "Consumers own mutation execution, transaction and RETURNING result policy",
     "Apple SDK, deployment and execution gates remain open",
-    "No release or complete H0/F2/F3-F5 claim"
+    "No release or complete H0/F2/F3-F5 claim",
+    "Correction: the Linux and WASI witness commands for this checkpoint omitted the additional handoff strict flags; do not treat these two witness runs as strict qualification."
   ]
 }

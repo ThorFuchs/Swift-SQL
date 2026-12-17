@@ -345,6 +345,12 @@ def main():
                 or query_source["nativeCases"] != ["f3a-insert-select", "f3a-insert-compound", "f3a-insert-select-width", "f3a-insert-values-query", "f3a-insert-with-query"]
                 or "case query(Query)" not in insert_source):
             raise RuntimeError("F3A INSERT query-source ledger differs from its declared forms")
+        upsert = insert["upsertDoNothing"]
+        if (upsert["feature"] != "upsertDoNothing" or upsert["rule"] != "F3A-I03"
+                or upsert["forms"] != ["one DO NOTHING clause", "optional nonempty column target", "VALUES or structured query source", "optional RETURNING"]
+                or upsert["nativeCases"] != ["f3a-upsert-nothing", "f3a-upsert-query", "f3a-upsert-query-ambiguous", "f3a-upsert-target", "f3a-upsert-target-missing", "f3a-upsert-not-null"]
+                or "public func onConflictDoNothing(target:" not in insert_source):
+            raise RuntimeError("F3A UPSERT ledger differs from its declared forms")
         update = f3a["update"]
         delete = f3a["delete"]
         update_source = (ROOT / "Sources/SQL/Syntax/UpdateDelete.swift").read_text()

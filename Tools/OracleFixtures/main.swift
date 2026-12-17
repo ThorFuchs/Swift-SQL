@@ -205,6 +205,21 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("f3a-upsert-nothing", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("dupe"))], [.bind(.integer(2)), .bind(.text("new"))]]))
+            .onConflictDoNothing().returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),
+        Fixture("f3a-upsert-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .select(
+            Select([item(.bind(.integer(2))), item(.bind(.text("query")))]).from(table("mut_source", as: "s"))
+                .where(.binary(column("s", "id"), .equal, .bind(.integer(1))))
+        )).onConflictDoNothing()),
+        Fixture("f3a-upsert-query-ambiguous", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .select(
+            Select([item(.bind(.integer(2))), item(.bind(.text("query")))]).from(table("mut_source"))
+        )).onConflictDoNothing()),
+        Fixture("f3a-upsert-target", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("dupe"))]]))
+            .onConflictDoNothing(target: [Identifier("id")])),
+        Fixture("f3a-upsert-target-missing", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .bind(.text("new"))]]))
+            .onConflictDoNothing(target: [Identifier("label")])),
+        Fixture("f3a-upsert-not-null", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .literal(.null)]]))
+            .onConflictDoNothing()),
         Fixture("f3a-insert-values", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))], [.bind(.integer(3)), .bind(.text("b"))]]))),
         Fixture("f3a-insert-returning", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))], [.bind(.integer(3)), .bind(.text("b"))]])).returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),
         Fixture("f3a-insert-default", Insert(defaultValuesInto: QualifiedName("mut_items")).returning([.wildcard(table: nil)])),

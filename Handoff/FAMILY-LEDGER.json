@@ -1540,17 +1540,24 @@
       "form": "ON CONFLICT indexed target + optional WHERE",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3A admits one DO NOTHING clause with an optional column-only conflict target; SQLite resolves uniqueness and native errors.",
+      "admittedSubforms": [
+        "ON CONFLICT with an optional nonempty column-only target and DO NOTHING"
+      ],
       "remainingSubforms": [
-        "ON CONFLICT indexed target with collations, order and optional WHERE"
+        "Indexed expressions, collations, ordering and target WHERE",
+        "DO UPDATE, excluded relation and multiple UPSERT clauses"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_upsert.html (accessed 2026-12-16; SHA256 32b85ae78ce6d6aa8cf759ecc32a8b3a80f0d3600be89c2fef1952fed38a9307)"
+        "https://www.sqlite.org/lang_upsert.html (accessed 2026-12-16; SHA256 32b85ae78ce6d6aa8cf759ecc32a8b3a80f0d3600be89c2fef1952fed38a9307)",
+        "Specification/Swift-SQL-F3A.html#F3A-I03",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:insertUpsertDoNothingPreservesOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-upsert-nothing,f3a-upsert-query,f3a-upsert-query-ambiguous,f3a-upsert-target,f3a-upsert-target-missing,f3a-upsert-not-null"
       ]
     },
     {
@@ -1558,18 +1565,24 @@
       "form": "DO NOTHING; DO UPDATE SET … WHERE …; excluded",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3A admits one DO NOTHING clause with an optional column-only conflict target; SQLite resolves uniqueness and native errors.",
+      "admittedSubforms": [
+        "ON CONFLICT with an optional nonempty column-only target and DO NOTHING"
+      ],
       "remainingSubforms": [
-        "DO NOTHING",
-        "DO UPDATE assignments, optional WHERE and excluded relation"
+        "Indexed expressions, collations, ordering and target WHERE",
+        "DO UPDATE, excluded relation and multiple UPSERT clauses"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_upsert.html (accessed 2026-12-16; SHA256 32b85ae78ce6d6aa8cf759ecc32a8b3a80f0d3600be89c2fef1952fed38a9307)"
+        "https://www.sqlite.org/lang_upsert.html (accessed 2026-12-16; SHA256 32b85ae78ce6d6aa8cf759ecc32a8b3a80f0d3600be89c2fef1952fed38a9307)",
+        "Specification/Swift-SQL-F3A.html#F3A-I03",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:insertUpsertDoNothingPreservesOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-upsert-nothing,f3a-upsert-query,f3a-upsert-query-ambiguous,f3a-upsert-target,f3a-upsert-target-missing,f3a-upsert-not-null"
       ]
     },
     {

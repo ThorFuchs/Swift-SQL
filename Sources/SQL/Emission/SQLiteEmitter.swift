@@ -64,6 +64,19 @@ struct SQLiteEmitter {
         case .values(let values): try write(" "); try valuesQuery(values, expressionDepth: 1)
         case .query(let query): try write(" "); try queryBody(query, expressionDepth: 1)
         }
+        if let upsert = statement.upsertDoNothing {
+            guard profile.admits(.upsertDoNothing) else { throw .unsupportedFeature(.upsertDoNothing) }
+            try visit(); try write(" ON CONFLICT")
+            if let target = upsert.target {
+                try listSize(target.count); try write(" (")
+                for (index, column) in target.enumerated() {
+                    if index != 0 { try write(", ") }
+                    try identifier(column)
+                }
+                try write(")")
+            }
+            try write(" DO NOTHING")
+        }
         try returning(statement.returningItems)
         return RenderedMutation(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }

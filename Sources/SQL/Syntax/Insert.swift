@@ -22,6 +22,13 @@ public enum InsertSource: Sendable {
     case query(Query)
 }
 
+/// A bounded ON CONFLICT DO NOTHING clause with an optional column target.
+public struct UpsertDoNothing: Sendable {
+    /// Conflict target columns, or nil for any applicable uniqueness conflict.
+    public let target: [Identifier]?
+    init(target: [Identifier]?) { self.target = target }
+}
+
 /// An immutable structured INSERT statement. Construction never executes SQL.
 public struct Insert: Sendable {
     /// The one- or two-component target table name.
@@ -34,18 +41,20 @@ public struct Insert: Sendable {
     public let conflict: InsertConflict?
     /// Optional RETURNING items in source order.
     public private(set) var returningItems: [Selection]?
+    /// Optional ON CONFLICT DO NOTHING clause.
+    public private(set) var upsertDoNothing: UpsertDoNothing?
     /// The first construction diagnostic, if any.
     public private(set) var diagnostic: SQLError?
     private var retainedNodes: Int
 
     private init(error: SQLError) {
         table = QualifiedName(""); columns = nil; source = .defaultValues; conflict = nil
-        returningItems = nil; diagnostic = error; retainedNodes = 1
+        returningItems = nil; upsertDoNothing = nil; diagnostic = error; retainedNodes = 1
     }
 
     private init(table: QualifiedName, columns: [Identifier]?, source: InsertSource, conflict: InsertConflict?, nodes: Int) {
         self.table = table; self.columns = columns; self.source = source; self.conflict = conflict
-        self.returningItems = nil; self.diagnostic = nil; self.retainedNodes = nodes
+        self.returningItems = nil; self.upsertDoNothing = nil; self.diagnostic = nil; self.retainedNodes = nodes
     }
 
     /// Constructs an INSERT from structured VALUES rows and an optional column list.
@@ -77,6 +86,22 @@ public struct Insert: Sendable {
         }
         guard query.nodeCount <= SyntaxLimits.maximumNodes - 2 else { self.init(error: .limitExceeded(.nodes)); return }
         self.init(table: table, columns: columns, source: .query(query), conflict: conflict, nodes: query.nodeCount + 2)
+    }
+
+    /// Adds one ON CONFLICT DO NOTHING clause; SQLite resolves the target and conflicts.
+    public func onConflictDoNothing(target: [Identifier]? = nil) -> Self {
+        guard diagnostic == nil else { return self }
+        var copy = self
+        guard copy.upsertDoNothing == nil else { copy.diagnostic = .duplicateClause(.upsert); return copy }
+        if case .defaultValues = copy.source { copy.diagnostic = .invalidUpsertSource; return copy }
+        if let target {
+            guard !target.isEmpty else { copy.diagnostic = .emptyClause(.upsert); return copy }
+            guard target.count <= SyntaxLimits.maximumClauseItems else { copy.diagnostic = .limitExceeded(.clauseItems); return copy }
+        }
+        guard copy.retainedNodes < SyntaxLimits.maximumNodes else { copy.diagnostic = .limitExceeded(.nodes); return copy }
+        copy.retainedNodes += 1
+        copy.upsertDoNothing = UpsertDoNothing(target: target)
+        return copy
     }
 
     /// Adds a structured RETURNING list; SQLite determines expression legality.

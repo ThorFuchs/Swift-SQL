@@ -117,6 +117,30 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3a-upsert-nothing": (
+            "INSERT INTO mut_items(id,label) VALUES (?,?),(?,?) ON CONFLICT DO NOTHING RETURNING id,label", [1,'dupe',2,'new'],
+            {"mutation": {"after": [(1,'existing'),(2,'new'),(5,'keep')], "returned": [(2,'new')]}},
+        ),
+        "f3a-upsert-query": (
+            "INSERT INTO mut_items(id,label) SELECT ?,? FROM mut_source AS s WHERE s.id=? ON CONFLICT DO NOTHING", [2,'query',1],
+            {"mutation": {"after": [(1,'existing'),(2,'query'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-upsert-query-ambiguous": (
+            "INSERT INTO mut_items(id,label) SELECT ?,? FROM mut_source ON CONFLICT DO NOTHING", [2,'query'],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "error": 'near "DO": syntax error', "inTransaction": True}},
+        ),
+        "f3a-upsert-target": (
+            "INSERT INTO mut_items(id,label) VALUES (?,?) ON CONFLICT(id) DO NOTHING", [1,'dupe'],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-upsert-target-missing": (
+            "INSERT INTO mut_items(id,label) VALUES (?,?) ON CONFLICT(label) DO NOTHING", [2,'new'],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "error": "ON CONFLICT clause does not match any PRIMARY KEY or UNIQUE constraint", "inTransaction": True}},
+        ),
+        "f3a-upsert-not-null": (
+            "INSERT INTO mut_items(id,label) VALUES (?,NULL) ON CONFLICT DO NOTHING", [2],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "error": "NOT NULL constraint failed: mut_items.label", "inTransaction": True}},
+        ),
         "f3a-insert-values": (
             "INSERT INTO mut_items(id,label) VALUES (?,?),(?,?)", [2,'a',3,'b'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(3,'b'),(5,'keep')], "returned": []}},

@@ -2,6 +2,21 @@ import SQL
 import Testing
 
 @Test
+func insertUpsertDoNothingPreservesOrderAndBudgets() throws {
+    let insert = Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("new"))]]))
+        .returning([.expression(.column(QualifiedName("id")), alias: nil)])
+        .onConflictDoNothing(target: [Identifier("id")])
+    let result = try insert.emit(profile: .f3a, limits: SQLLimits(nodes: 9))
+    #expect(result.sql == "INSERT INTO \"mut_items\" (\"id\", \"label\") VALUES (?1, ?2) ON CONFLICT (\"id\") DO NOTHING RETURNING \"id\"")
+    #expect(result.bindings == [.integer(1), .text("new")])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try insert.emit(profile: .f3a, limits: SQLLimits(nodes: 8)) }
+    #expect(throws: SQLError.duplicateClause(.upsert)) { try insert.onConflictDoNothing().emit(profile: .f3a) }
+    #expect(throws: SQLError.invalidUpsertSource) { try Insert(defaultValuesInto: QualifiedName("t")).onConflictDoNothing().emit(profile: .f3a) }
+    #expect(throws: SQLError.emptyClause(.upsert)) { try Insert(into: QualifiedName("t"), values: ValuesQuery([[.literal(.integer(1))]])).onConflictDoNothing(target: []).emit(profile: .f3a) }
+    #expect(throws: SQLError.unsupportedFeature(.insertStatement)) { try insert.emit(profile: .f2d) }
+}
+
+@Test
 func queryTupleAssignmentsPreserveOrderAndBudgets() throws {
     let query = Query.select(Select([.expression(.bind(.integer(2)), alias: nil), .expression(.bind(.text("new")), alias: nil)]))
     let tuple = QueryTupleAssignment([Identifier("id"), Identifier("label")], query: query)

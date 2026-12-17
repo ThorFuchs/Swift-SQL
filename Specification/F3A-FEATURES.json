@@ -76,6 +76,24 @@
         "f3a-insert-values-query",
         "f3a-insert-with-query"
       ]
+    },
+    "upsertDoNothing": {
+      "feature": "upsertDoNothing",
+      "rule": "F3A-I03",
+      "forms": [
+        "one DO NOTHING clause",
+        "optional nonempty column target",
+        "VALUES or structured query source",
+        "optional RETURNING"
+      ],
+      "nativeCases": [
+        "f3a-upsert-nothing",
+        "f3a-upsert-query",
+        "f3a-upsert-query-ambiguous",
+        "f3a-upsert-target",
+        "f3a-upsert-target-missing",
+        "f3a-upsert-not-null"
+      ]
     }
   },
   "update": {

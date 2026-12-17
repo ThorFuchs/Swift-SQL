@@ -34,6 +34,8 @@ public enum SQLClause: String, Sendable {
     case returning
     /// An UPDATE assignment list.
     case assignments
+    /// An INSERT UPSERT clause.
+    case upsert
     /// The ORDER BY clause.
     case orderBy
     /// The LIMIT clause.
@@ -110,6 +112,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case mismatchedInsertWidth
     /// RETURNING does not admit a qualified table wildcard.
     case invalidReturningWildcard
+    /// SQLite does not admit an UPSERT after DEFAULT VALUES.
+    case invalidUpsertSource
     /// Aggregate argument ordering cannot be attached to count(*).
     case invalidAggregateOrdering
     /// SQLite does not admit aggregate argument ordering in a window call.
@@ -156,6 +160,7 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .invalidWindowFrame: "Invalid window frame boundaries"
         case .mismatchedInsertWidth: "INSERT column and row widths differ"
         case .invalidReturningWildcard: "RETURNING does not admit a qualified wildcard"
+        case .invalidUpsertSource: "UPSERT is not admitted after DEFAULT VALUES"
         case .invalidAggregateOrdering: "Aggregate ordering is not admitted for count(*)"
         case .orderedWindowAggregate: "Aggregate argument ordering is not admitted in a window call"
         case .invalidRegisteredFunctionSignature: "Invalid registered scalar function argument bounds"

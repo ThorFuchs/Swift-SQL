@@ -41,6 +41,12 @@ optional SQLite conflict action, WHERE and RETURNING. ``Delete`` supports an
 optional alias, WHERE and RETURNING. Both emit ``RenderedMutation``; SQLite and
 the consumer determine effects, transaction policy and returned rows. Omitting
 WHERE retains SQLite's native all-rows behavior.
+INSERT may add ``Insert/onConflictDoNothing(target:)`` with an optional nonempty
+column target. SQLite resolves uniqueness conflicts; NOT NULL and other unrelated
+errors are not suppressed. UPSERT is unavailable after DEFAULT VALUES.
+For INSERT SELECT, SQLite's parsing rules may require a WHERE clause before
+ON CONFLICT. Conflict targets with expressions, collations or WHERE and DO UPDATE
+remain outside this form.
 UPDATE can also use one structured named FROM source. SQLite determines which
 source row supplies values when multiple rows match a target row.
 Ordered ``AssignmentContribution`` values can mix single-column assignments
@@ -56,6 +62,15 @@ let update = Update(QualifiedName("people"), assignments: [Assignment(Identifier
 let result = try update.emit(profile: .f3a)
 precondition(result.sql == "UPDATE \"people\" SET \"name\" = ?1 WHERE (\"id\" = ?2)")
 precondition(result.bindings == [.text("Lin"), .integer(1)])
+```
+
+```swift
+import SQL
+
+let result = try Insert(into: QualifiedName("people"), columns: [Identifier("id")], values: ValuesQuery([[.bind(.integer(1))]]))
+    .onConflictDoNothing(target: [Identifier("id")]).emit(profile: .f3a)
+precondition(result.sql == "INSERT INTO \"people\" (\"id\") VALUES (?1) ON CONFLICT (\"id\") DO NOTHING")
+precondition(result.bindings == [.integer(1)])
 ```
 
 ```swift
