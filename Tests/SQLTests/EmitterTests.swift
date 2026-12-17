@@ -2,6 +2,27 @@ import SQL
 import Testing
 
 @Test
+func jsonTableSourcesAndJoinsPreserveRolesAndBudgets() throws {
+    let query = Select { AllColumns() }.from(JSONTableFunction.each, arguments: [.bind(.text("[1,2]")), .bind(.text("$"))], as: Identifier("j"))
+    #expect(throws: SQLError.unsupportedFeature(.jsonTableFunctions)) { try query.emit(profile: .f2c) }
+    let result = try query.emit(profile: .f2d, limits: SQLLimits(nodes: 5, depth: 2))
+    #expect(result.sql == "SELECT * FROM json_each(?1, ?2) AS \"j\"")
+    #expect(result.bindings == [.text("[1,2]"), .text("$")])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2d, limits: SQLLimits(nodes: 4)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2d, limits: SQLLimits(depth: 1)) }
+    #expect(throws: SQLError.invalidJSONTableFunctionArity(.tree)) {
+        try Select { AllColumns() }.from(JSONTableFunction.tree, arguments: [], as: Identifier("j")).emit(profile: .f2d)
+    }
+    let joined = Select { Bind(.integer(1)) }.from(TableReference(QualifiedName("t")))
+        .join(.cross, JSONTableFunction.binaryEach, arguments: [.bind(.text("[2]"))], as: Identifier("j"), constraint: .none)
+    let joinedResult = try joined.emit(profile: .f2d)
+    #expect(joinedResult.sql == "SELECT ?1 FROM \"t\" CROSS JOIN jsonb_each(?2) AS \"j\"")
+    #expect(joinedResult.bindings == [.integer(1), .text("[2]")])
+    let invalid = Select { AllColumns() }.from(JSONTableFunction.binaryTree, arguments: Array(repeating: .literal(.null), count: 4097), as: Identifier("j"))
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try invalid.emit(profile: .f2d) }
+}
+
+@Test
 func jsonAggregatesKeepTypedRolesBindingsAndBudgets() throws {
     let call = AggregateCall.jsonGroupObject(.bind(.text("a")), value: .bind(.integer(1)))
         .ordered(by: [WindowOrdering(.bind(.integer(2)))])

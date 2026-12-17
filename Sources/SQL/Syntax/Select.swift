@@ -39,6 +39,8 @@ public indirect enum DerivedSource: Sendable {
     case values(ValuesQuery, alias: Identifier)
     /// An admitted structured query and its required source alias.
     case query(Query, alias: Identifier)
+    /// A JSON table-valued function and its explicit alias.
+    case jsonTable(JSONTableFunction, [Expression], alias: Identifier)
 }
 
 /// Join keywords; extended forms require the F2B profile.
@@ -106,6 +108,8 @@ public indirect enum JoinContribution: Sendable {
     case values(JoinKind, ValuesQuery, alias: Identifier, constraint: JoinConstraint)
     /// A JOIN to an aliased structured query.
     case query(JoinKind, Query, alias: Identifier, constraint: JoinConstraint)
+    /// A JOIN to a JSON table-valued function with its explicit alias.
+    case jsonTable(JoinKind, JSONTableFunction, [Expression], alias: Identifier, constraint: JoinConstraint)
 }
 
 /// An explicit direction for an ORDER BY term.
@@ -286,6 +290,16 @@ public struct Select: Sendable {
         return copy
     }
 
+    /// Adds an explicitly aliased JSON table-valued function source.
+    public func from(_ function: JSONTableFunction, arguments: [Expression], as alias: Identifier) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.source == nil && copy.derivedSource == nil else { copy.record(.duplicateClause(.from)); return copy }
+        guard copy.admit(1), copy.admitJSONTableArguments(arguments) else { return copy }
+        copy.derivedSource = .jsonTable(function, arguments, alias: alias)
+        return copy
+    }
+
     /// Appends a JOIN contribution, preserving join order.
     public func join(_ join: Join) -> Self {
         guard constructionError == nil else { return self }
@@ -372,6 +386,18 @@ public struct Select: Sendable {
         if case .on(let expression) = constraint, !copy.admit(expression) { return copy }
         copy.retainedExpressionDepth = max(copy.retainedExpressionDepth, query.embeddedDepth)
         copy.joinContributions.append(.query(kind, query, alias: alias, constraint: constraint))
+        return copy
+    }
+
+    /// Appends a JOIN to an explicitly aliased JSON table-valued function.
+    public func join(_ kind: JoinKind, _ function: JSONTableFunction, arguments: [Expression], as alias: Identifier, constraint: JoinConstraint) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.joinContributions.count < SyntaxLimits.maximumClauseItems else { copy.record(.limitExceeded(.clauseItems)); return copy }
+        if case .using(let columns) = constraint, columns.count > SyntaxLimits.maximumClauseItems { copy.record(.limitExceeded(.clauseItems)); return copy }
+        guard copy.admit(1), copy.admit(1), copy.admitJSONTableArguments(arguments) else { return copy }
+        if case .on(let expression) = constraint, !copy.admit(expression) { return copy }
+        copy.joinContributions.append(.jsonTable(kind, function, arguments, alias: alias, constraint: constraint))
         return copy
     }
 
@@ -502,6 +528,17 @@ public struct Select: Sendable {
             return false
         }
         return admit(1)
+    }
+
+    private mutating func admitJSONTableArguments(_ arguments: [Expression]) -> Bool {
+        guard arguments.count <= SyntaxLimits.maximumClauseItems else { record(.limitExceeded(.clauseItems)); return false }
+        for argument in arguments {
+            if case .invalid(let error) = argument.syntax { record(error); return false }
+            guard argument.depth < SyntaxLimits.maximumDepth else { record(.limitExceeded(.depth)); return false }
+            guard admit(argument) else { return false }
+            retainedExpressionDepth = max(retainedExpressionDepth, argument.depth + 1)
+        }
+        return true
     }
 
     /// Emits SQL and separate ordered bindings, or throws a typed diagnostic. The profile does not inspect a native engine.

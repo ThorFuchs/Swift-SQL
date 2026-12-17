@@ -286,14 +286,26 @@ def main():
             {"case": "groupObject", "sql": "json_group_object", "arity": 2, "distinct": False},
             {"case": "binaryGroupObject", "sql": "jsonb_group_object", "arity": 2, "distinct": False},
         ]
-        aggregate_json_source = (ROOT / "Sources/SQL/Syntax/JSONFunction.swift").read_text().split("public enum JSONAggregateFunction:", 1)[1]
+        aggregate_json_source = (ROOT / "Sources/SQL/Syntax/JSONFunction.swift").read_text().split("public enum JSONAggregateFunction:", 1)[1].split("/// SQLite JSON table-valued", 1)[0]
         aggregate_json_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', aggregate_json_source, re.M)]
         if (json_aggregates["feature"] != "jsonAggregates" or json_aggregates["rule"] != "F2D-J03"
                 or json_aggregates["functions"] != expected_json_aggregates
                 or aggregate_json_cases != [{"case": item["case"], "sql": item["sql"]} for item in expected_json_aggregates]
                 or json_aggregates["nativeCases"] != ["f2d-json-aggregates", "f2d-json-aggregates-empty", "f2d-json-aggregates-window", "f2d-json-aggregates-provenance", "f2d-json-aggregates-distinct-filter"]):
             raise RuntimeError("F2D JSON aggregate ledger differs from its declared signatures")
-        report["f2dFeatures"] = {"jsonFunctions": json_features, "jsonMutation": json_mutation, "jsonAggregates": json_aggregates, "scope": f2d["scope"]}
+        json_tables = f2d["jsonTableFunctions"]
+        expected_json_tables = [{"case": "each", "sql": "json_each", "arity": "1..2"},
+                                {"case": "tree", "sql": "json_tree", "arity": "1..2"},
+                                {"case": "binaryEach", "sql": "jsonb_each", "arity": "1..2"},
+                                {"case": "binaryTree", "sql": "jsonb_tree", "arity": "1..2"}]
+        table_json_source = (ROOT / "Sources/SQL/Syntax/JSONFunction.swift").read_text().split("public enum JSONTableFunction:", 1)[1]
+        table_json_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', table_json_source, re.M)]
+        if (json_tables["feature"] != "jsonTableFunctions" or json_tables["rule"] != "F2D-J04"
+                or json_tables["functions"] != expected_json_tables or json_tables["roles"] != ["aliased FROM", "aliased JOIN"]
+                or table_json_cases != [{"case": item["case"], "sql": item["sql"]} for item in expected_json_tables]
+                or json_tables["nativeCases"] != ["f2d-json-each", "f2d-jsonb-each", "f2d-json-tree", "f2d-jsonb-tree", "f2d-json-each-join", "f2d-json-table-invalid"]):
+            raise RuntimeError("F2D JSON table-function ledger differs from its declared signatures")
+        report["f2dFeatures"] = {"jsonFunctions": json_features, "jsonMutation": json_mutation, "jsonAggregates": json_aggregates, "jsonTableFunctions": json_tables, "scope": f2d["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

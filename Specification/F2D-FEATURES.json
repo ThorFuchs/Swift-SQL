@@ -2,7 +2,7 @@
   "format": "swift-sql-f2d-feature-v1",
   "profile": "SQLiteProfile.f2d",
   "sqliteProfileVersion": "3.54.1",
-  "scope": "Checked JSON/JSONB conversion, validation, extraction, constructors, mutation-as-expression, inspection and aggregate signatures; no complete F2D or capability claim",
+  "scope": "Checked JSON/JSONB scalar, aggregate and table-valued subsets; no complete F2D or capability claim",
   "jsonFunctions": {
     "feature": "jsonFunctions",
     "rule": "F2D-J01",
@@ -203,6 +203,47 @@
       "f2d-json-aggregates-window",
       "f2d-json-aggregates-provenance",
       "f2d-json-aggregates-distinct-filter"
+    ],
+    "source": "https://www.sqlite.org/json1.html",
+    "sourceSHA256": "9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "jsonTableFunctions": {
+    "feature": "jsonTableFunctions",
+    "rule": "F2D-J04",
+    "functions": [
+      {
+        "case": "each",
+        "sql": "json_each",
+        "arity": "1..2"
+      },
+      {
+        "case": "tree",
+        "sql": "json_tree",
+        "arity": "1..2"
+      },
+      {
+        "case": "binaryEach",
+        "sql": "jsonb_each",
+        "arity": "1..2"
+      },
+      {
+        "case": "binaryTree",
+        "sql": "jsonb_tree",
+        "arity": "1..2"
+      }
+    ],
+    "roles": [
+      "aliased FROM",
+      "aliased JOIN"
+    ],
+    "nativeCases": [
+      "f2d-json-each",
+      "f2d-jsonb-each",
+      "f2d-json-tree",
+      "f2d-jsonb-tree",
+      "f2d-json-each-join",
+      "f2d-json-table-invalid"
     ],
     "source": "https://www.sqlite.org/json1.html",
     "sourceSHA256": "9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d",

@@ -1,5 +1,23 @@
 # Query construction
 
+## JSON table-valued sources
+
+The F2D profile admits aliased `json_each`, `json_tree`, `jsonb_each` and
+`jsonb_tree` sources and JOINs with one JSON input and an optional path. The
+arguments are structured expressions and may refer to a preceding table where
+SQLite allows it. SQLite checks JSON, paths and source semantics; JSONB
+container results remain opaque BLOBs.
+
+```swift
+import SQL
+
+let query = Select { Expression.column(QualifiedName([Identifier("j"), Identifier("value")])) }
+    .from(JSONTableFunction.each, arguments: [.bind(.text("[1,2]"))], as: Identifier("j"))
+let result = try query.emit(profile: .f2d)
+precondition(result.sql == "SELECT \"j\".\"value\" FROM json_each(?1) AS \"j\"")
+precondition(result.bindings == [.text("[1,2]")])
+```
+
 Build projections, sources, joins, grouping and ordering with explicit SQL clauses.
 
 The emitted clause order is SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING,

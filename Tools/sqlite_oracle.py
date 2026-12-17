@@ -34,6 +34,12 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2d-json-each": ("SELECT j.key,j.type,j.value FROM json_each(?) AS j ORDER BY j.key", ['{"a":1,"b":[2,3]}'], [('a','integer',1),('b','array','[2,3]')]),
+        "f2d-jsonb-each": ("SELECT j.key,j.type,j.value FROM jsonb_each(?) AS j ORDER BY j.key", ['{"a":1,"b":[2,3]}'], [('a','integer',1),('b','array',b'K\x132\x133')]),
+        "f2d-json-tree": ("SELECT j.key,j.atom,j.fullkey FROM json_tree(?,?) AS j WHERE j.type='integer' ORDER BY j.key", ['{"a":1,"b":[2,3]}','$.b'], [(0,2,'$.b[0]'),(1,3,'$.b[1]')]),
+        "f2d-jsonb-tree": ("SELECT j.key,j.type,j.value FROM jsonb_tree(?,?) AS j ORDER BY j.id", ['{"a":1,"b":[2,3]}','$.b'], [('b','array',b'K\x132\x133'),(0,'integer',2),(1,'integer',3)]),
+        "f2d-json-each-join": ("SELECT t.n,j.value FROM sort_numbers AS t CROSS JOIN json_each(json_array(t.n,t.n+?)) AS j ORDER BY t.n,j.key", [10], [(1,1),(1,11),(2,2),(2,12)]),
+        "f2d-json-table-invalid": ("SELECT j.value FROM json_each(?) AS j", ['{'], {"error": "malformed JSON"}),
         "f2d-json-aggregates": (
             "SELECT json_group_array(n ORDER BY n),jsonb_group_array(n ORDER BY n), "
             "json_group_object(CAST(n AS TEXT),n ORDER BY n),jsonb_group_object(CAST(n AS TEXT),n ORDER BY n) FROM sort_numbers",

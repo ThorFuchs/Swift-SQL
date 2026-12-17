@@ -131,6 +131,24 @@ private func fixtures() throws -> [Fixture] {
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
     return try [
+        Fixture("f2d-json-each", Select([item(column("j", "key")), item(column("j", "type")), item(column("j", "value"))])
+            .from(JSONTableFunction.each, arguments: [.bind(.text("{\"a\":1,\"b\":[2,3]}"))], as: Identifier("j"))
+            .orderBy([OrderingTerm(.expression(column("j", "key")))]), profile: .f2d),
+        Fixture("f2d-jsonb-each", Select([item(column("j", "key")), item(column("j", "type")), item(column("j", "value"))])
+            .from(JSONTableFunction.binaryEach, arguments: [.bind(.text("{\"a\":1,\"b\":[2,3]}"))], as: Identifier("j"))
+            .orderBy([OrderingTerm(.expression(column("j", "key")))]), profile: .f2d),
+        Fixture("f2d-json-tree", Select([item(column("j", "key")), item(column("j", "atom")), item(column("j", "fullkey"))])
+            .from(JSONTableFunction.tree, arguments: [.bind(.text("{\"a\":1,\"b\":[2,3]}")), .bind(.text("$.b"))], as: Identifier("j"))
+            .where(.binary(column("j", "type"), .equal, .literal(.text("integer"))))
+            .orderBy([OrderingTerm(.expression(column("j", "key")))]), profile: .f2d),
+        Fixture("f2d-jsonb-tree", Select([item(column("j", "key")), item(column("j", "type")), item(column("j", "value"))])
+            .from(JSONTableFunction.binaryTree, arguments: [.bind(.text("{\"a\":1,\"b\":[2,3]}")), .bind(.text("$.b"))], as: Identifier("j"))
+            .orderBy([OrderingTerm(.expression(column("j", "id")))]), profile: .f2d),
+        Fixture("f2d-json-each-join", Select([item(column("t", "n")), item(column("j", "value"))])
+            .from(table("sort_numbers", as: "t"))
+            .join(.cross, JSONTableFunction.each, arguments: [.call(JSONFunction.array, [column("t", "n"), .binary(column("t", "n"), .add, .bind(.integer(10)))])], as: Identifier("j"), constraint: .none)
+            .orderBy([OrderingTerm(.expression(column("t", "n"))), OrderingTerm(.expression(column("j", "key")))]), profile: .f2d),
+        Fixture("f2d-json-table-invalid", Select([item(column("j", "value"))]).from(JSONTableFunction.each, arguments: [.bind(.text("{"))], as: Identifier("j")), profile: .f2d),
         Fixture("f2d-json-aggregates", Select([
             item(AggregateCall.jsonGroupArray(column("n")).ordered(by: [WindowOrdering(column("n"))]).sqlExpression),
             item(AggregateCall.jsonbGroupArray(column("n")).ordered(by: [WindowOrdering(column("n"))]).sqlExpression),

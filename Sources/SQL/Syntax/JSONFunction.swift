@@ -73,3 +73,17 @@ public enum JSONAggregateFunction: String, Sendable {
     /// jsonb_group_object(label, value).
     case binaryGroupObject = "jsonb_group_object"
 }
+
+/// SQLite JSON table-valued functions admitted by the F2D profile.
+public enum JSONTableFunction: String, Sendable {
+    /// json_each(value[, path]).
+    case each = "json_each"
+    /// json_tree(value[, path]).
+    case tree = "json_tree"
+    /// jsonb_each(value[, path]).
+    case binaryEach = "jsonb_each"
+    /// jsonb_tree(value[, path]).
+    case binaryTree = "jsonb_tree"
+
+    func accepts(_ count: Int) -> Bool { count == 1 || count == 2 }
+}

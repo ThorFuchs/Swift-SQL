@@ -202,6 +202,8 @@ struct SQLiteEmitter {
             case .query(let query, let alias):
                 try write(" FROM ("); try queryBody(query, expressionDepth: expressionDepth + 1)
                 try write(") AS "); try identifier(alias)
+            case .jsonTable(let function, let arguments, let alias):
+                try write(" FROM "); try jsonTable(function, arguments: arguments, alias: alias, depth: expressionDepth + 1)
             }
         }
         if !statement.joinContributions.isEmpty && statement.source == nil && statement.derivedSource == nil { throw .joinWithoutFrom }
@@ -215,6 +217,7 @@ struct SQLiteEmitter {
             case .subquery(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             case .values(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             case .query(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            case .jsonTable(let joinKind, _, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             }
             switch kind {
             case .inner, .left, .cross: break
@@ -249,6 +252,9 @@ struct SQLiteEmitter {
                 guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
                 try visit(); try write("("); try queryBody(query, expressionDepth: expressionDepth + 1)
                 try write(") AS "); try identifier(alias)
+            case .jsonTable(_, let function, let arguments, let alias, _):
+                guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
+                try visit(); try jsonTable(function, arguments: arguments, alias: alias, depth: expressionDepth + 1)
             }
             switch constraint {
             case .none: break
@@ -589,6 +595,13 @@ struct SQLiteEmitter {
             if index != 0 { try write(", ") }
             try expression(value, depth: depth)
         }
+    }
+
+    private mutating func jsonTable(_ function: JSONTableFunction, arguments: [Expression], alias: Identifier, depth: Int) throws(SQLError) {
+        guard profile.admits(.jsonTableFunctions) else { throw .unsupportedFeature(.jsonTableFunctions) }
+        guard function.accepts(arguments.count) else { throw .invalidJSONTableFunctionArity(function) }
+        try write(function.rawValue); try write("("); try expressionList(arguments, depth: depth)
+        try write(") AS "); try identifier(alias)
     }
 
     private mutating func row(_ value: RowValue, depth: Int) throws(SQLError) {
