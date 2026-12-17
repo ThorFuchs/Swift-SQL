@@ -137,6 +137,21 @@
       "nativeCases": [
         "f3a-update-tuple"
       ]
+    },
+    "queryTupleAssignments": {
+      "feature": "tupleAssignments",
+      "rule": "F3A-U04",
+      "forms": [
+        "structured query with one or more target columns",
+        "native result-width validation",
+        "correlated structured query"
+      ],
+      "nativeCases": [
+        "f3a-update-query-tuple",
+        "f3a-update-query-correlated",
+        "f3a-update-query-width",
+        "f3a-update-query-single"
+      ]
     }
   },
   "delete": {

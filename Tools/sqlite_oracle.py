@@ -34,6 +34,22 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f3a-update-query-tuple": (
+            "UPDATE mut_items SET (id,label)=(SELECT ?,?) WHERE id=? RETURNING id,label", [2,'new',1],
+            {"mutation": {"after": [(2,'new'),(5,'keep')], "returned": [(2,'new')]}},
+        ),
+        "f3a-update-query-correlated": (
+            "UPDATE mut_items SET (id,label)=(SELECT s.id,s.newlabel FROM mut_source AS s WHERE s.id=mut_items.id)", [],
+            {"mutation": {"after": [(1,'from-one'),(5,'from-five')], "returned": []}},
+        ),
+        "f3a-update-query-width": (
+            "UPDATE mut_items SET (id,label)=(SELECT ?)", [2],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "error": "2 columns assigned 1 values", "inTransaction": True}},
+        ),
+        "f3a-update-query-single": (
+            "UPDATE mut_items SET (label)=(SELECT ?) WHERE id=?", ['single',1],
+            {"mutation": {"after": [(1,'single'),(5,'keep')], "returned": []}},
+        ),
         "f3a-update-tuple": (
             "UPDATE mut_items SET label=?,(id,label)=(?,?) WHERE id=? RETURNING id,label", ['first',2,'new',1],
             {"mutation": {"after": [(2,'new'),(5,'keep')], "returned": [(2,'new')]}},

@@ -45,7 +45,8 @@ UPDATE can also use one structured named FROM source. SQLite determines which
 source row supplies values when multiple rows match a target row.
 Ordered ``AssignmentContribution`` values can mix single-column assignments
 with ``TupleAssignment`` row values. The tuple's column and row widths must
-match; subquery-valued tuple assignments remain outside this form.
+match. ``QueryTupleAssignment`` additionally accepts a structured query; SQLite
+checks its result width and determines its native update behavior.
 
 ```swift
 import SQL
@@ -55,6 +56,16 @@ let update = Update(QualifiedName("people"), assignments: [Assignment(Identifier
 let result = try update.emit(profile: .f3a)
 precondition(result.sql == "UPDATE \"people\" SET \"name\" = ?1 WHERE (\"id\" = ?2)")
 precondition(result.bindings == [.text("Lin"), .integer(1)])
+```
+
+```swift
+import SQL
+
+let source = Query.select(Select([.expression(.bind(.integer(2)), alias: nil), .expression(.bind(.text("Lin")), alias: nil)]))
+let assignment = QueryTupleAssignment([Identifier("id"), Identifier("name")], query: source)
+let result = try Update(QualifiedName("people"), contributions: [.queryTuple(assignment)]).emit(profile: .f3a)
+precondition(result.sql == "UPDATE \"people\" SET (\"id\", \"name\") = (SELECT ?1, ?2)")
+precondition(result.bindings == [.integer(2), .text("Lin")])
 ```
 
 ```swift

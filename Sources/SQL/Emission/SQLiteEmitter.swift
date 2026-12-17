@@ -91,6 +91,17 @@ struct SQLiteEmitter {
                     try identifier(column)
                 }
                 try write(") = "); try row(assignment.row, depth: 1)
+            case .queryTuple(let assignment):
+                guard profile.admits(.tupleAssignments) else { throw .unsupportedFeature(.tupleAssignments) }
+                guard profile.admits(.expressionSubqueries) else { throw .unsupportedFeature(.expressionSubqueries) }
+                guard limits.depth > 1 else { throw .limitExceeded(.depth) }
+                try listSize(assignment.columns.count); try write("(")
+                for (columnIndex, column) in assignment.columns.enumerated() {
+                    if columnIndex != 0 { try write(", ") }
+                    try identifier(column)
+                }
+                guard let query = assignment.query else { throw .emptyClause(.assignments) }
+                try write(") = ("); try queryBody(query, expressionDepth: 2); try write(")")
             }
         }
         if let source = statement.source {

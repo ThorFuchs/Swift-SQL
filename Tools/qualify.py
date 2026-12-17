@@ -368,6 +368,12 @@ def main():
                 or tuples["nativeCases"] != ["f3a-update-tuple"] or "public struct TupleAssignment:" not in update_source
                 or "public enum AssignmentContribution:" not in update_source):
             raise RuntimeError("F3A tuple assignment ledger differs from its declared forms")
+        query_tuples = update["queryTupleAssignments"]
+        if (query_tuples["feature"] != "tupleAssignments" or query_tuples["rule"] != "F3A-U04"
+                or query_tuples["forms"] != ["structured query with one or more target columns", "native result-width validation", "correlated structured query"]
+                or query_tuples["nativeCases"] != ["f3a-update-query-tuple", "f3a-update-query-correlated", "f3a-update-query-width", "f3a-update-query-single"]
+                or "public struct QueryTupleAssignment:" not in update_source):
+            raise RuntimeError("F3A query tuple assignment ledger differs from its declared forms")
         report["f3aFeatures"] = {"insert": insert, "update": update, "delete": delete, "scope": f3a["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]

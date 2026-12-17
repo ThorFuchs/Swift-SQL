@@ -1,0 +1,552 @@
+{
+  "wave": "F3A",
+  "status": "PARTIAL",
+  "scope": "W08: ordered UPDATE tuple assignments from structured queries, including correlation and native width validation",
+  "baselineCommit": "a343c6f",
+  "recordedAtUTC": "2026-12-17T22:32:44.120429+00:00",
+  "ruleIDs": [
+    "F3A-U04"
+  ],
+  "swift": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "target": {
+    "triple": "x86_64-unknown-linux-gnu",
+    "unversionedTriple": "x86_64-unknown-linux-gnu",
+    "moduleTriple": "x86_64-unknown-linux-gnu",
+    "platform": "linux",
+    "arch": "x86_64",
+    "pointerWidthInBits": 64,
+    "pointerWidthInBytes": 8,
+    "compatibilityLibraries": [],
+    "openbsdBTCFIEnabled": false,
+    "librariesRequireRPath": false
+  },
+  "debug": "Test run with 99 tests in 0 suites passed after 0.837 seconds.",
+  "release": "Test run with 99 tests in 0 suites passed after 0.592 seconds.",
+  "negative": [
+    {
+      "file": "OrderingInProjection.swift",
+      "status": "PASS",
+      "diagnosticContains": "ProjectionContent"
+    },
+    {
+      "file": "UnknownField.swift",
+      "status": "PASS",
+      "diagnosticContains": "has no dynamic member"
+    },
+    {
+      "file": "ExpressionInOrdering.swift",
+      "status": "PASS",
+      "diagnosticContains": "OrderingContent"
+    },
+    {
+      "file": "WildcardInGrouping.swift",
+      "status": "PASS",
+      "diagnosticContains": "ExpressionContent"
+    },
+    {
+      "file": "RowValueInProjection.swift",
+      "status": "PASS",
+      "diagnosticContains": "ProjectionContent"
+    },
+    {
+      "file": "ScalarAggregateFilter.swift",
+      "status": "PASS",
+      "diagnosticContains": "AggregateCall"
+    },
+    {
+      "file": "MutationAsQuery.swift",
+      "status": "PASS",
+      "diagnosticContains": "RenderedMutation"
+    }
+  ],
+  "featureLedger": {
+    "insert": {
+      "feature": "insertStatement",
+      "rule": "F3A-I01",
+      "sources": [
+        "VALUES",
+        "DEFAULT VALUES"
+      ],
+      "conflicts": [
+        {
+          "case": "rollback",
+          "sql": "ROLLBACK"
+        },
+        {
+          "case": "abort",
+          "sql": "ABORT"
+        },
+        {
+          "case": "fail",
+          "sql": "FAIL"
+        },
+        {
+          "case": "ignore",
+          "sql": "IGNORE"
+        },
+        {
+          "case": "replace",
+          "sql": "REPLACE"
+        }
+      ],
+      "returning": [
+        "expression",
+        "unqualified wildcard"
+      ],
+      "resultType": "RenderedMutation",
+      "nativeCases": [
+        "f3a-insert-values",
+        "f3a-insert-returning",
+        "f3a-insert-default",
+        "f3a-insert-duplicate-columns",
+        "f3a-insert-ignore",
+        "f3a-insert-replace",
+        "f3a-insert-abort",
+        "f3a-insert-fail",
+        "f3a-insert-rollback"
+      ],
+      "negativeControl": "Tests/CompileFail/MutationAsQuery.swift",
+      "sourcesEvidence": [
+        {
+          "url": "https://www.sqlite.org/lang_insert.html",
+          "sha256": "2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91",
+          "accessDate": "2026-12-16"
+        },
+        {
+          "url": "https://www.sqlite.org/lang_returning.html",
+          "sha256": "478b68d32fcf1e5cfd3d70148c9654742164f5041779a7eceb27656584849570",
+          "accessDate": "2026-12-16"
+        }
+      ],
+      "querySource": {
+        "rule": "F3A-I02",
+        "forms": [
+          "SELECT",
+          "compound",
+          "VALUES",
+          "WITH query"
+        ],
+        "nativeCases": [
+          "f3a-insert-select",
+          "f3a-insert-compound",
+          "f3a-insert-select-width",
+          "f3a-insert-values-query",
+          "f3a-insert-with-query"
+        ]
+      }
+    },
+    "update": {
+      "feature": "updateStatement",
+      "rule": "F3A-U01",
+      "shape": "named table, optional alias, nonempty ordered single-column assignments, optional WHERE and RETURNING",
+      "conflicts": [
+        {
+          "case": "rollback",
+          "sql": "ROLLBACK"
+        },
+        {
+          "case": "abort",
+          "sql": "ABORT"
+        },
+        {
+          "case": "fail",
+          "sql": "FAIL"
+        },
+        {
+          "case": "ignore",
+          "sql": "IGNORE"
+        },
+        {
+          "case": "replace",
+          "sql": "REPLACE"
+        }
+      ],
+      "resultType": "RenderedMutation",
+      "nativeCases": [
+        "f3a-update-returning",
+        "f3a-update-duplicate",
+        "f3a-update-ignore",
+        "f3a-update-abort",
+        "f3a-update-fail",
+        "f3a-update-rollback",
+        "f3a-update-replace"
+      ],
+      "fromSource": {
+        "feature": "updateFrom",
+        "rule": "F3A-U02",
+        "forms": [
+          "one named table",
+          "optional alias",
+          "optional admitted index requirement"
+        ],
+        "nativeCases": [
+          "f3a-update-from",
+          "f3a-update-from-index"
+        ]
+      },
+      "tupleAssignments": {
+        "feature": "tupleAssignments",
+        "rule": "F3A-U03",
+        "forms": [
+          "row value with matching width of at least two",
+          "ordered mix with single-column assignments"
+        ],
+        "nativeCases": [
+          "f3a-update-tuple"
+        ]
+      },
+      "queryTupleAssignments": {
+        "feature": "tupleAssignments",
+        "rule": "F3A-U04",
+        "forms": [
+          "structured query with one or more target columns",
+          "native result-width validation",
+          "correlated structured query"
+        ],
+        "nativeCases": [
+          "f3a-update-query-tuple",
+          "f3a-update-query-correlated",
+          "f3a-update-query-width",
+          "f3a-update-query-single"
+        ]
+      }
+    },
+    "delete": {
+      "feature": "deleteStatement",
+      "rule": "F3A-D01",
+      "shape": "named table, optional alias, optional WHERE and RETURNING",
+      "resultType": "RenderedMutation",
+      "nativeCases": [
+        "f3a-delete-returning",
+        "f3a-delete-all"
+      ]
+    },
+    "scope": "INSERT VALUES, DEFAULT VALUES and query sources; UPDATE and DELETE with optional WHERE and RETURNING; no full DML claim"
+  },
+  "oracle": {
+    "status": "PASS",
+    "sqliteVersion": "3.54.1",
+    "consumerProfileVersionMatched": true,
+    "passed": 178,
+    "failed": 0,
+    "expectedNativeErrors": 29,
+    "likelihoodNegativeControls": "PASS: integer token and bound probability rejected natively",
+    "regexpProvider": "Python re callback registered only in disposable oracle connection; default absence verified",
+    "registeredScalarProvider": "Python fixture callback registered only on disposable connection; absence before registration verified",
+    "recursiveCTEBudgetControl": "PASS: SQLite progress handler interrupted an unbounded recursive control",
+    "fts5CompileOption": 1,
+    "fts5Capability": "PASS: disposable FTS5 table created; MATCH cases require native execution",
+    "fixtureSHA256": "53d77b6a1a49f9b54302ba733374c93ab772dd6c7ad4792f6ec48b4bedf650db"
+  },
+  "oracleSourceID": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+  "oracleDQSDisabled": true,
+  "nativeMutationCases": [
+    {
+      "id": "f3a-update-query-tuple",
+      "status": "PASS",
+      "outcome": "mutation-and-rollback",
+      "bindings": 3,
+      "sqlUTF8Bytes": 98
+    },
+    {
+      "id": "f3a-update-query-correlated",
+      "status": "PASS",
+      "outcome": "mutation-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 135
+    },
+    {
+      "id": "f3a-update-query-width",
+      "status": "PASS",
+      "outcome": "expected-native-error",
+      "bindings": 1,
+      "sqlUTF8Bytes": 52
+    },
+    {
+      "id": "f3a-update-query-single",
+      "status": "PASS",
+      "outcome": "mutation-and-rollback",
+      "bindings": 2,
+      "sqlUTF8Bytes": 64
+    }
+  ],
+  "nativeMutationMethod": "Emitted and independent reference statements each run against separate disposable SQLite databases; explicit initial and after states, RETURNING rows and rollback restoration are checked",
+  "documentation": {
+    "status": "PASS",
+    "examples": [
+      "BuilderSemantics-1",
+      "DialectsAndExecution-1",
+      "ExpressionReference-1",
+      "ExpressionReference-2",
+      "ExpressionReference-3",
+      "ExpressionReference-4",
+      "ExpressionReference-5",
+      "ExpressionReference-6",
+      "ExpressionReference-7",
+      "ExpressionReference-8",
+      "ExpressionReference-9",
+      "ExpressionReference-10",
+      "ExpressionReference-11",
+      "ExpressionReference-12",
+      "ExpressionReference-13",
+      "ExpressionReference-14",
+      "ExpressionReference-15",
+      "ExpressionReference-16",
+      "ExpressionReference-17",
+      "ExpressionReference-18",
+      "ExpressionReference-19",
+      "ExpressionReference-20",
+      "ExpressionReference-21",
+      "ExpressionReference-22",
+      "ExpressionReference-23",
+      "ExpressionReference-24",
+      "ExpressionReference-25",
+      "ExpressionReference-26",
+      "ExpressionReference-27",
+      "ExpressionReference-28",
+      "ExpressionReference-29",
+      "ExpressionReference-30",
+      "ExpressionReference-31",
+      "ExpressionReference-32",
+      "ExpressionReference-33",
+      "ExpressionReference-34",
+      "GettingStarted-1",
+      "LanguageModel-1",
+      "LimitsAndDiagnostics-1",
+      "NamesAndBindings-1",
+      "NamesAndBindings-2",
+      "QueryConstruction-1",
+      "QueryConstruction-2",
+      "QueryConstruction-3",
+      "QueryConstruction-4",
+      "QueryConstruction-5",
+      "QueryConstruction-6",
+      "QueryConstruction-7",
+      "QueryConstruction-8",
+      "QueryConstruction-9",
+      "QueryConstruction-10",
+      "QueryConstruction-11",
+      "QueryConstruction-12",
+      "QueryConstruction-13",
+      "QueryConstruction-14",
+      "QueryConstruction-15",
+      "QueryConstruction-16",
+      "QueryConstruction-17",
+      "QueryConstruction-18",
+      "QueryConstruction-19",
+      "QueryConstruction-20",
+      "QueryConstruction-21",
+      "QueryConstruction-22",
+      "QueryConstruction-23",
+      "QueryConstruction-24",
+      "QueryConstruction-25",
+      "QueryConstruction-26",
+      "F1-example-select"
+    ],
+    "publicSymbols": 881,
+    "publicSymbolComments": 881,
+    "renderRecords": 907,
+    "normativeRules": [
+      "F1-A01",
+      "F1-A02",
+      "F1-A03",
+      "F1-A04",
+      "F1-C01",
+      "F1-E01",
+      "F1-E02",
+      "F1-G01",
+      "F1-G02",
+      "F1-G03",
+      "F1-L01",
+      "F1-L02",
+      "F1-L03",
+      "F1-M01",
+      "F1-M02",
+      "F1-P01",
+      "F1-P02",
+      "F1-P03",
+      "F1-V01",
+      "F1-V02",
+      "F1-V03",
+      "F2A-E01",
+      "F2A-E02",
+      "F2A-E03",
+      "F2A-E04",
+      "F2A-E05",
+      "F2A-E06",
+      "F2A-E07",
+      "F2A-E08",
+      "F2A-E09",
+      "F2A-E10",
+      "F2A-E11",
+      "F2A-E12",
+      "F2A-E13",
+      "F2A-E14",
+      "F2A-E15",
+      "F2A-E16",
+      "F2A-E17",
+      "F2A-E18",
+      "F2A-E19",
+      "F2A-E20",
+      "F2A-E21",
+      "F2A-P01",
+      "F2A-S01",
+      "F2B-Q01",
+      "F2B-Q02",
+      "F2B-Q03",
+      "F2B-Q04",
+      "F2B-Q05",
+      "F2B-Q06",
+      "F2B-Q07",
+      "F2B-Q08",
+      "F2B-Q09",
+      "F2B-Q10",
+      "F2B-Q11",
+      "F2B-Q12",
+      "F2B-Q13",
+      "F2B-Q14",
+      "F2B-Q15",
+      "F2B-Q16",
+      "F2B-Q17",
+      "F2C-A01",
+      "F2C-A02",
+      "F2C-A03",
+      "F2C-W01",
+      "F2C-W02",
+      "F2C-W03",
+      "F2C-W04",
+      "F2C-W05",
+      "F2C-W06",
+      "F2D-F01",
+      "F2D-F02",
+      "F2D-J01",
+      "F2D-J02",
+      "F2D-J03",
+      "F2D-J04",
+      "F3A-D01",
+      "F3A-I01",
+      "F3A-I02",
+      "F3A-U01",
+      "F3A-U02",
+      "F3A-U03",
+      "F3A-U04"
+    ],
+    "sourceSHA256": {
+      "Sources/SQL/DSL/Expressions.swift": "2397b8e68593d3030d35b3bdcd64369d4ad271d460a1071a9985f4a7ea4cc240",
+      "Sources/SQL/DSL/SQLBuilder.swift": "867ddc872f00ad8271be773070431fb9b068e44d9d16da79b40816d9c2e8709c",
+      "Sources/SQL/DSL/Schema.swift": "27f3965584df3df9e7a6632aa3b187bfa6d212cd03029579c61c8075282a80fc",
+      "Sources/SQL/Dialects/SQLiteProfile.swift": "5158cb5e3bae7e4d802ff5cdd40d598a8aec3b3d0f4c21090b336ada14b51b09",
+      "Sources/SQL/Emission/SQLiteEmitter.swift": "d642b4aa7737782740cc0a0735a04db0cb09f08875968871199af4936f5444e2",
+      "Sources/SQL/SQL.docc/BuilderSemantics.md": "2a7fd2d597bdb229a6fa29b9c7686b98ba982532f53960aa7d261cfb9c18f0cc",
+      "Sources/SQL/SQL.docc/Conformance.md": "67a34abf1a71392062102cb0acb0340d503449344e38b02b7527adae2d38da90",
+      "Sources/SQL/SQL.docc/DialectsAndExecution.md": "db17fbe3e05d0859dcaeff61a1373485d81b071d982e12ceea938f1ea39383bb",
+      "Sources/SQL/SQL.docc/ExpressionReference.md": "7da215a26b0457b79763ed5781af42be249925dc8d080c52f30609e92951f1b2",
+      "Sources/SQL/SQL.docc/GettingStarted.md": "44b797d003667b2d52c58fd70dda31e789b60afc6bbe690f95643aee7e56fd33",
+      "Sources/SQL/SQL.docc/LanguageModel.md": "42f7f205ff6f31616e77277afa388ccad09a1cdd1c9b1ceef3809ec54f9928e2",
+      "Sources/SQL/SQL.docc/LimitsAndDiagnostics.md": "db4fa6136de07ec9855843ce538ac1a9bdd5902cbeeccec3deff890a310a6810",
+      "Sources/SQL/SQL.docc/NamesAndBindings.md": "3aae317d4357ae4e3ad8d6515a561c57b79a6503399741abb76038367105aa2e",
+      "Sources/SQL/SQL.docc/QueryConstruction.md": "80af3e646874092e14f2d907551a203ae805b4a294a7c18e4314f42b42c9485b",
+      "Sources/SQL/SQL.docc/SQL.md": "9b8fe36397603dc9d038c482683d2cbc8911374a77c14b045f8489036b6a349b",
+      "Sources/SQL/Syntax/CompoundSelect.swift": "d467ac47a9e95c925afef341248110b65dbaaa6917ab93ba7079f287fbc177ac",
+      "Sources/SQL/Syntax/Diagnostics.swift": "2884e83bae447ad2443db6f51907f7507adc20430166bad751a03700ec8de3db",
+      "Sources/SQL/Syntax/Expression.swift": "b95025b3b3cc2312ad6bf987f794a38628739041fa2bb0755be14f28520c1cb7",
+      "Sources/SQL/Syntax/FTS5Function.swift": "b429a4a3f879da2a7de60ebf664b8ddc961d59f5ef08594777a3222744b40fa0",
+      "Sources/SQL/Syntax/Insert.swift": "a6868b7a05bce7540265cc4e4043eb75687f41215c1eff2bbef3646645e02a8e",
+      "Sources/SQL/Syntax/JSONFunction.swift": "d99581bdc64350f617d45a68392768df8d76f4cb5f1e55040746caea5f2d52eb",
+      "Sources/SQL/Syntax/Select.swift": "66abfbac072910b639e1544f6775e415f45ccb7b6e984b70492d8a934069e420",
+      "Sources/SQL/Syntax/UpdateDelete.swift": "bd62ac436eb6804d65e36ad603d6b23b4fa5f4471b6651d6b161ad577b6fa571",
+      "Sources/SQL/Syntax/Values.swift": "e1755ea1675795bbdab0557aab1f1505c6711fe27eb9cfe0a655fef6a7775b2d",
+      "Sources/SQL/Syntax/ValuesQuery.swift": "5b62d29639edb7dbeeb810ee9547ede8da3f12edcb02f663715282596cfcc1c5",
+      "Sources/SQL/Syntax/Window.swift": "279677ca8461ade324491c49fefe1917ec97f4466d37e643c993a1e91ebc11d2",
+      "Sources/SQL/Syntax/WithSelect.swift": "17f3bc8cffebe13139697916ce79935ca1f8342786a1488497bc6fa2e6478c6b",
+      "Specification/Swift-SQL-F1.html": "b6fbbf1bc3598b22e56cb2016e398e9ab3f6033a3b6931c8b110904c3d75faf7",
+      "Specification/Swift-SQL-F2A.html": "81a75e1fb323378008218d6610ca9c2f95795add8ae466628e5ab46c3aaf6663",
+      "Specification/Swift-SQL-F2B.html": "a42c765f697f9120037505a5ec4da6d1de5b6181dbc182e498ecb9afb714e18f",
+      "Specification/Swift-SQL-F2C.html": "29787b5995075ccba3357784323ad47385e4285673db0f1c0071c262ee9eb323",
+      "Specification/Swift-SQL-F2D.html": "d5b61da4c780fd08372ef9b44a173e8fea3dd1d03536d7ce6d17b94ae0ee3c01",
+      "Specification/Swift-SQL-F3A.html": "1abeccc68a7ae0c34e34dd9e46a9f927f64e5613685e3850c4d01321722e45e1",
+      "Specification/example-assertions.json": "b2a71fc87304271981d7b601b41d3a42f71eafa231798a05e090981b6990ec8e",
+      "Tools/build_documentation.py": "e99d352cafd8ff569fef6d42fc3ba7abaec908140d69002aaaa98a8887186657"
+    }
+  },
+  "consumers": {
+    "linux": "PASS strict release external SQLConsumerWitness, including RenderedMutation emission without execution",
+    "wasi": "PASS strict release external SQLConsumerWitness on WasmKit 0.3.1; no native SQLite execution",
+    "wasmSHA256": "69aac6cd3a4622ca2364e828fd2a2dda7fd6464465a9579c67cbce608ea2f8fa",
+    "sqliteAdapter": "PASS 16 debug and 16 release existing query-adapter tests on SQLite 3.54.1 through Swift-SQLite 57e5063bb584c343d70843277741f6977acc59c3; no mutation adapter authority added",
+    "adapterTestSHA256": "bee0e81f43399887a600875c73cc894435251afd60393a5d412b17c1e0f73a4a"
+  },
+  "sourceSHA256": {
+    "Package.swift": "65eb1d9beed1ca72ec1d63db38a2054cfaa9a2b0bef2ccc158a607e7df060afe",
+    "Sources/SQL/DSL/Expressions.swift": "2397b8e68593d3030d35b3bdcd64369d4ad271d460a1071a9985f4a7ea4cc240",
+    "Sources/SQL/DSL/SQLBuilder.swift": "867ddc872f00ad8271be773070431fb9b068e44d9d16da79b40816d9c2e8709c",
+    "Sources/SQL/DSL/Schema.swift": "27f3965584df3df9e7a6632aa3b187bfa6d212cd03029579c61c8075282a80fc",
+    "Sources/SQL/Dialects/SQLiteProfile.swift": "5158cb5e3bae7e4d802ff5cdd40d598a8aec3b3d0f4c21090b336ada14b51b09",
+    "Sources/SQL/Emission/SQLiteEmitter.swift": "d642b4aa7737782740cc0a0735a04db0cb09f08875968871199af4936f5444e2",
+    "Sources/SQL/Syntax/CompoundSelect.swift": "d467ac47a9e95c925afef341248110b65dbaaa6917ab93ba7079f287fbc177ac",
+    "Sources/SQL/Syntax/Diagnostics.swift": "2884e83bae447ad2443db6f51907f7507adc20430166bad751a03700ec8de3db",
+    "Sources/SQL/Syntax/Expression.swift": "b95025b3b3cc2312ad6bf987f794a38628739041fa2bb0755be14f28520c1cb7",
+    "Sources/SQL/Syntax/FTS5Function.swift": "b429a4a3f879da2a7de60ebf664b8ddc961d59f5ef08594777a3222744b40fa0",
+    "Sources/SQL/Syntax/Insert.swift": "a6868b7a05bce7540265cc4e4043eb75687f41215c1eff2bbef3646645e02a8e",
+    "Sources/SQL/Syntax/JSONFunction.swift": "d99581bdc64350f617d45a68392768df8d76f4cb5f1e55040746caea5f2d52eb",
+    "Sources/SQL/Syntax/Select.swift": "66abfbac072910b639e1544f6775e415f45ccb7b6e984b70492d8a934069e420",
+    "Sources/SQL/Syntax/UpdateDelete.swift": "bd62ac436eb6804d65e36ad603d6b23b4fa5f4471b6651d6b161ad577b6fa571",
+    "Sources/SQL/Syntax/Values.swift": "e1755ea1675795bbdab0557aab1f1505c6711fe27eb9cfe0a655fef6a7775b2d",
+    "Sources/SQL/Syntax/ValuesQuery.swift": "5b62d29639edb7dbeeb810ee9547ede8da3f12edcb02f663715282596cfcc1c5",
+    "Sources/SQL/Syntax/Window.swift": "279677ca8461ade324491c49fefe1917ec97f4466d37e643c993a1e91ebc11d2",
+    "Sources/SQL/Syntax/WithSelect.swift": "17f3bc8cffebe13139697916ce79935ca1f8342786a1488497bc6fa2e6478c6b",
+    "Specification/F1-FUNCTIONS.json": "6498f3d5a7ef1efe24c3bef03310b2abb359c690990f0662746d2a1d161a4577",
+    "Specification/F2A-FEATURES.json": "c5e963fc42cc7fb12d39995f8761ed3b857737278161e14ed7ab9139e1db6e4d",
+    "Specification/F2A-FUNCTIONS.json": "c0c44e36411fbd860f9c53e533f4125c8b987aaf7acb0190b77774a146625032",
+    "Specification/F2B-FEATURES.json": "5c7fa25240f01be6f5651a75cc2a2eb86444c4b92485e0fe97a2c3bac04d3767",
+    "Specification/F2C-FEATURES.json": "2cc4e11302aca041d03d5caed072c7fb52003c644cb202503c00b05a571e9e05",
+    "Specification/F2D-FEATURES.json": "b795fd3ceae505c4ff81739e30c393ce7154edf5ab6ed982d10120e7695c6861",
+    "Specification/F3A-FEATURES.json": "48b3c4aa52686485cb74e44945cacdafa58f46e2fe5e75758290556419a43b2a",
+    "Specification/Swift-SQL-F2A.html": "81a75e1fb323378008218d6610ca9c2f95795add8ae466628e5ab46c3aaf6663",
+    "Specification/Swift-SQL-F2B.html": "a42c765f697f9120037505a5ec4da6d1de5b6181dbc182e498ecb9afb714e18f",
+    "Specification/Swift-SQL-F2C.html": "29787b5995075ccba3357784323ad47385e4285673db0f1c0071c262ee9eb323",
+    "Specification/Swift-SQL-F2D.html": "d5b61da4c780fd08372ef9b44a173e8fea3dd1d03536d7ce6d17b94ae0ee3c01",
+    "Specification/Swift-SQL-F3A.html": "1abeccc68a7ae0c34e34dd9e46a9f927f64e5613685e3850c4d01321722e45e1",
+    "Tests/CompileFail/ExpressionInOrdering.swift": "fdcba4aef4d2f84cea0223e5ca2949cde9dce6ed7afc0d27d898ed00606d11a3",
+    "Tests/CompileFail/MutationAsQuery.swift": "3461d6251159b6e8cfc67567c952814c6cc398279dee0fff556ef5c631b768af",
+    "Tests/CompileFail/OrderingInProjection.swift": "79ddc7a6b6d4548bce15b72ffeace0839999c0d4871f802475d54607f81d9e48",
+    "Tests/CompileFail/RowValueInProjection.swift": "798f826e64c9b5663cbc1b96e896f725ce472028f31a3455679badbba26f13e8",
+    "Tests/CompileFail/ScalarAggregateFilter.swift": "7659dc239b9c300fe3268de65c3d7d5e687dd6f9c57929e4b5d517337b43880c",
+    "Tests/CompileFail/UnknownField.swift": "6001a6bdeebe81fec97cf403733f1829c5dcab80c5e1867b491fca34c51a2df2",
+    "Tests/CompileFail/WildcardInGrouping.swift": "f4e0d72622ce2a53b41243b01a6a5f2a6040ec72e14ead21c25f98e88ba1528c",
+    "Tests/CompileFail/manifest.json": "d9743fe2dcdb0aebecd013cc82780c4344dfe47e5912a8aff7ad94598ba79d76",
+    "Tests/SQLTests/BuilderComparisonTests.swift": "fea91a467d5a858bceed35777b6223399ca6a3dd5aad7ecd392b7e497430c455",
+    "Tests/SQLTests/ConstructionTests.swift": "8388c943bc1913ebbfa01d708125c733ae28c4d758604af8850d5ba9e43b1195",
+    "Tests/SQLTests/DSLTests.swift": "563d61b0027b22817f11781b3af3289766de66c2c410a3b5e1776ea1023a004f",
+    "Tests/SQLTests/EmitterTests.swift": "5c0172ab188418d2f5a56be2825aa80fbb8eb49d317d594fdedecfe1980d1822",
+    "Tests/SQLTests/FunctionSignatureTests.swift": "bd439894035279d7eab7713c5849a148a062adb041f050b6fb73554278884963",
+    "Tests/SQLTests/LimitsTests.swift": "d5052b203813b54e26f24899ac62212f071eb6447a5bdd17b2847d6824963a1d",
+    "Tests/SQLTests/ReferenceProjectionBuilders.swift": "9725b2b5e5ea5e8173de91c45ebb65232161482157755f50e65ed25e89dca14a",
+    "Tools/ConsumerWitness/Package.swift": "c60200ce582fbed9b0e4dbfc1d19e69342f97c7140f277a804205c089372b4e6",
+    "Tools/ConsumerWitness/Sources/SQLConsumerWitness/main.swift": "c91c067f3bbbd76c300b8c6aff4421d208f8e121532c2bec8de8002e031a3ab3",
+    "Tools/OracleFixtures/main.swift": "d35d8ca1f82fbcc424e6141d092db42cb3e3e9d40649255b7df53c74512fb73f",
+    "Tools/build_documentation.py": "e99d352cafd8ff569fef6d42fc3ba7abaec908140d69002aaaa98a8887186657",
+    "Tools/builder_benchmark.py": "8be9f75dee64300fc8732eb0623ee6e610714213569e2fe3e4222a82bbcf270e",
+    "Tools/qualify.py": "2f3968ee9d3503b1a8ae893049b9e2b6eb6ce39e6c8938e83a147a4053f7f857",
+    "Tools/sqlite_oracle.py": "a79fd1de346e3f2c8e310f2712cb81a1e8e4252ecf4fa0a79bb352c2a6364c36"
+  },
+  "ledgerSHA256": "5c7581fb31f4c476794165d33fae9d202b1dbcae2ae247b5a5acce2a0b54fcd5",
+  "reproduce": [
+    "python3 -B Tools/qualify.py --oracle-python /usr/bin/python3 --require-sqlite-version 3.54.1 --sqlite-library-dir /workspace/scratch/sqlite-3.54.1/lib --output-dir .qualification/f3a-query-tuple",
+    "python3 -B Tools/build_documentation.py --output-dir .qualification/f3a-query-tuple-docs",
+    "python3 -B Handoff/validate_handoff.py --inventory /workspace/scratch/swift-sqlite-grammar.md",
+    "swift test --package-path Adapters/SQLite --scratch-path .qualification/H0/adapter",
+    "swift test --package-path Adapters/SQLite --scratch-path .qualification/H0/adapter -c release",
+    "swift run --package-path Tools/ConsumerWitness --scratch-path .qualification/f2b-index-linux -c release SQLConsumerWitness",
+    "swift build --package-path Tools/ConsumerWitness --scratch-path .qualification/f2b-index-wasi --swift-sdks-path /workspace/scratch/swift-sdks --swift-sdk swift-6.4.2-RELEASE_wasm -c release",
+    "wasmkit run .qualification/f2b-index-wasi/out/Products/Release-webassembly-wasm32/SQLConsumerWitness.wasm"
+  ],
+  "limitations": [
+    "Native SELECT and correlated SELECT query sources are verified; other admitted query forms need further native context probes",
+    "UPDATE FROM joins and derived sources remain open; SQLite determines multiple-match behavior",
+    "UPSERT, WITH-before-DML and build-gated UPDATE/DELETE ORDER/LIMIT remain open",
+    "Consumers own mutation execution, transaction and RETURNING result policy",
+    "Apple SDK, deployment and execution gates remain open",
+    "No release or complete H0/F2/F3-F5 claim"
+  ]
+}

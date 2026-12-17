@@ -2,6 +2,24 @@ import SQL
 import Testing
 
 @Test
+func queryTupleAssignmentsPreserveOrderAndBudgets() throws {
+    let query = Query.select(Select([.expression(.bind(.integer(2)), alias: nil), .expression(.bind(.text("new")), alias: nil)]))
+    let tuple = QueryTupleAssignment([Identifier("id"), Identifier("label")], query: query)
+    let update = Update(QualifiedName("mut_items"), contributions: [.queryTuple(tuple)])
+        .where(.binary(.column(QualifiedName("id")), .equal, .bind(.integer(1))))
+        .returning([.expression(.column(QualifiedName("id")), alias: nil), .expression(.column(QualifiedName("label")), alias: nil)])
+    let output = try update.emit(profile: .f3a, limits: SQLLimits(nodes: 15, depth: 2))
+    #expect(output.sql == "UPDATE \"mut_items\" SET (\"id\", \"label\") = (SELECT ?1, ?2) WHERE (\"id\" = ?3) RETURNING \"id\", \"label\"")
+    #expect(output.bindings == [.integer(2), .text("new"), .integer(1)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try update.emit(profile: .f3a, limits: SQLLimits(nodes: 14)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try update.emit(profile: .f3a, limits: SQLLimits(depth: 1)) }
+    #expect(throws: SQLError.emptyClause(.assignments)) { try Update(QualifiedName("t"), contributions: [.queryTuple(QueryTupleAssignment([], query: query))]).emit(profile: .f3a) }
+    let single = Update(QualifiedName("t"), contributions: [.queryTuple(QueryTupleAssignment([Identifier("a")], query: .select(Select([.expression(.bind(.integer(1)), alias: nil)]))))])
+    #expect(try single.emit(profile: .f3a).sql == "UPDATE \"t\" SET (\"a\") = (SELECT ?1)")
+    #expect(throws: SQLError.unsupportedFeature(.updateStatement)) { try update.emit(profile: .f2d) }
+}
+
+@Test
 func tupleAssignmentsPreserveMixedOrderAndBudgets() throws {
     let tuple = TupleAssignment([Identifier("id"), Identifier("label")], row: RowValue([.bind(.integer(2)), .bind(.text("new"))]))
     let update = Update(QualifiedName("mut_items"), contributions: [

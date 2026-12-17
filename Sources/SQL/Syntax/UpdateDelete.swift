@@ -35,12 +35,37 @@ public struct TupleAssignment: Sendable {
     }
 }
 
+/// A bounded multi-column assignment from a structured query.
+public struct QueryTupleAssignment: Sendable {
+    /// Ordered unqualified target column names.
+    public let columns: [Identifier]
+    /// The query, or nil when construction failed.
+    public let query: Query?
+    /// The first construction diagnostic, if any.
+    public let diagnostic: SQLError?
+
+    /// Constructs a query-valued assignment. SQLite checks the result width.
+    public init(_ columns: [Identifier], query: Query) {
+        let error: SQLError?
+        if let problem = query.diagnostic { error = problem }
+        else if columns.isEmpty { error = .emptyClause(.assignments) }
+        else if columns.count > SyntaxLimits.maximumClauseItems { error = .limitExceeded(.clauseItems) }
+        else if query.embeddedDepth > SyntaxLimits.maximumDepth { error = .limitExceeded(.depth) }
+        else { error = nil }
+        self.columns = error == nil ? columns : []
+        self.query = error == nil ? query : nil
+        self.diagnostic = error
+    }
+}
+
 /// An ordered single-column or tuple UPDATE assignment.
 public enum AssignmentContribution: Sendable {
     /// One scalar assignment.
     case column(Assignment)
     /// A row-value assignment to multiple columns.
     case tuple(TupleAssignment)
+    /// A query-valued assignment to one or more columns.
+    case queryTuple(QueryTupleAssignment)
 }
 
 /// SQLite UPDATE conflict actions; SQLite determines constraint behavior.
@@ -160,6 +185,11 @@ public struct Update: Sendable {
             case .tuple(let assignment):
                 if let error = assignment.diagnostic { self.init(error: error); return }
                 guard state.admit(assignment.row) else { self.init(error: state.diagnostic ?? .limitExceeded(.nodes)); return }
+            case .queryTuple(let assignment):
+                if let error = assignment.diagnostic { self.init(error: error); return }
+                guard let query = assignment.query else { self.init(error: .emptyClause(.assignments)); return }
+                guard query.nodeCount <= SyntaxLimits.maximumNodes - state.nodes else { self.init(error: .limitExceeded(.nodes)); return }
+                state.nodes += query.nodeCount
             }
         }
         self.init(table: table, alias: alias, contributions: contributions, conflict: conflict, state: state)

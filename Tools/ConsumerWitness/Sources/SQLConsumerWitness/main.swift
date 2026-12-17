@@ -43,6 +43,9 @@ precondition(updateFromWitness.sql == "UPDATE \"items\" SET \"name\" = ?1 FROM \
 let tupleWitness = TupleAssignment([Identifier("id"), Identifier("name")], row: RowValue([.bind(.integer(2)), .bind(.text("x"))]))
 let tupleUpdateWitness = try Update(QualifiedName("items"), contributions: [.tuple(tupleWitness)]).emit(profile: .f3a)
 precondition(tupleUpdateWitness.sql == "UPDATE \"items\" SET (\"id\", \"name\") = (?1, ?2)" && tupleUpdateWitness.bindings == [.integer(2), .text("x")])
+let queryTupleWitness = QueryTupleAssignment([Identifier("id"), Identifier("name")], query: .select(Select([.expression(.bind(.integer(2)), alias: nil), .expression(.bind(.text("x")), alias: nil)])))
+let queryTupleUpdateWitness = try Update(QualifiedName("items"), contributions: [.queryTuple(queryTupleWitness)]).emit(profile: .f3a)
+precondition(queryTupleUpdateWitness.sql == "UPDATE \"items\" SET (\"id\", \"name\") = (SELECT ?1, ?2)" && queryTupleUpdateWitness.bindings == [.integer(2), .text("x")])
 precondition(deleteWitness.sql == "DELETE FROM \"items\" WHERE (\"id\" = ?1)" && deleteWitness.bindings == [.integer(1)])
 
 struct Documents: Sendable {
