@@ -11,6 +11,20 @@ public struct RenderedSQL: Sendable, Equatable {
     }
 }
 
+/// Emitted mutation SQL and separate bindings; it carries no execution authority.
+/// This distinct type is not accepted by the SELECT query adapter automatically.
+public struct RenderedMutation: Sendable, Equatable {
+    /// The emitted SQL source without a terminating semicolon.
+    public let sql: String
+    /// The exact value sequence in parameter occurrence order.
+    public let bindings: [SQLValue]
+
+    /// Tests exact UTF-8 SQL and ordered representation values.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.sql.utf8.elementsEqual(rhs.sql.utf8) && lhs.bindings == rhs.bindings
+    }
+}
+
 struct SQLiteEmitter {
     let profile: SQLiteProfile
     let limits: SQLLimits
@@ -28,6 +42,41 @@ struct SQLiteEmitter {
         try validateLimits()
         try select(statement, expressionDepth: 1)
         return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    mutating func emit(_ statement: Insert) throws(SQLError) -> RenderedMutation {
+        try validateLimits()
+        if let error = statement.diagnostic { throw error }
+        guard profile.admits(.insertStatement) else { throw .unsupportedFeature(.insertStatement) }
+        try visit(); try write("INSERT ")
+        if let conflict = statement.conflict { try write("OR "); try write(conflict.rawValue); try write(" ") }
+        try write("INTO "); try visit(); try qualified(statement.table, role: .table)
+        if let columns = statement.columns {
+            try listSize(columns.count); try write(" (")
+            for (index, column) in columns.enumerated() {
+                if index != 0 { try write(", ") }
+                try identifier(column)
+            }
+            try write(")")
+        }
+        switch statement.source {
+        case .defaultValues: try write(" DEFAULT VALUES")
+        case .values(let values): try write(" "); try valuesQuery(values, expressionDepth: 1)
+        }
+        if let items = statement.returningItems {
+            try listSize(items.count); try write(" RETURNING ")
+            for (index, item) in items.enumerated() {
+                if index != 0 { try write(", ") }
+                try visit()
+                switch item {
+                case .wildcard: try write("*")
+                case .expression(let value, let alias):
+                    try expression(value, depth: 1)
+                    if let alias { try write(" AS "); try identifier(alias) }
+                }
+            }
+        }
+        return RenderedMutation(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
     mutating func emit(_ compound: CompoundSelect) throws(SQLError) -> RenderedSQL {

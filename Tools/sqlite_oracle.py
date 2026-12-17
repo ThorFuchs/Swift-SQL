@@ -34,6 +34,42 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f3a-insert-values": (
+            "INSERT INTO mut_items(id,label) VALUES (?,?),(?,?)", [2,'a',3,'b'],
+            {"mutation": {"after": [(1,'existing'),(2,'a'),(3,'b'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-insert-returning": (
+            "INSERT INTO mut_items(id,label) VALUES (?,?),(?,?) RETURNING id,label", [2,'a',3,'b'],
+            {"mutation": {"after": [(1,'existing'),(2,'a'),(3,'b'),(5,'keep')], "returned": [(2,'a'),(3,'b')]}},
+        ),
+        "f3a-insert-default": (
+            "INSERT INTO mut_items DEFAULT VALUES RETURNING *", [],
+            {"mutation": {"after": [(1,'existing'),(5,'keep'),(6,'default')], "returned": [(6,'default')]}},
+        ),
+        "f3a-insert-duplicate-columns": (
+            "INSERT INTO mut_items(id,label,label) VALUES (?,?,?)", [2,'first','second'],
+            {"mutation": {"after": [(1,'existing'),(2,'first'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-insert-ignore": (
+            "INSERT OR IGNORE INTO mut_items(id,label) VALUES (?,?),(?,?),(?,?)", [2,'new',1,'dupe',3,'later'],
+            {"mutation": {"after": [(1,'existing'),(2,'new'),(3,'later'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-insert-replace": (
+            "INSERT OR REPLACE INTO mut_items(id,label) VALUES (?,?)", [1,'new'],
+            {"mutation": {"after": [(1,'new'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-insert-abort": (
+            "INSERT OR ABORT INTO mut_items(id,label) VALUES (?,?),(?,?)", [2,'new',1,'dupe'],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "error": "UNIQUE constraint failed: mut_items.id", "inTransaction": True}},
+        ),
+        "f3a-insert-fail": (
+            "INSERT OR FAIL INTO mut_items(id,label) VALUES (?,?),(?,?)", [2,'new',1,'dupe'],
+            {"mutation": {"after": [(1,'existing'),(2,'new'),(5,'keep')], "error": "UNIQUE constraint failed: mut_items.id", "inTransaction": True}},
+        ),
+        "f3a-insert-rollback": (
+            "INSERT OR ROLLBACK INTO mut_items(id,label) VALUES (?,?),(?,?)", [2,'new',1,'dupe'],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "error": "UNIQUE constraint failed: mut_items.id", "inTransaction": False}},
+        ),
         "f2d-fts5-table-query": ('SELECT f.body,bm25("docs_fts",?) FROM main.docs_fts(?) AS f ORDER BY f.rowid', [2.0,'red'], [('red apple',-1.375e-06)]),
         "f2d-fts5-table-join": ('SELECT t.n,f.body FROM sort_numbers AS t CROSS JOIN docs_fts(?) AS f ORDER BY t.n', ['red'], [(1,'red apple'),(2,'red apple')]),
         "f2d-fts5-equality": ('SELECT body FROM docs_fts WHERE docs_fts=?', ['red'], [('red apple',)]),
@@ -598,6 +634,40 @@ def parameter_slots(sql):
     return slots
 
 
+def verify_mutation(sql, bindings, expected):
+    """Use a fresh disposable database, compare before/after and explicit rollback."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        connection.executescript("CREATE TABLE mut_items(id INTEGER PRIMARY KEY, label TEXT NOT NULL DEFAULT 'default'); "
+                                 "INSERT INTO mut_items VALUES(1,'existing'),(5,'keep');")
+        before = [(1, 'existing'), (5, 'keep')]
+        snapshot = lambda: connection.execute("SELECT id,label FROM mut_items ORDER BY id").fetchall()
+        if exact(snapshot()) != exact(before):
+            raise AssertionError("mutation fixture baseline differs")
+        connection.execute("BEGIN")
+        try:
+            returned = connection.execute(sql, bindings).fetchall()
+        except sqlite3.Error as error:
+            if "error" not in expected or expected["error"] not in str(error):
+                raise AssertionError("unexpected native mutation error") from error
+        else:
+            if "error" in expected:
+                raise AssertionError("expected native mutation error was not raised")
+            if exact(returned) != exact(expected["returned"]):
+                raise AssertionError("mutation RETURNING rows differ")
+        if exact(snapshot()) != exact(expected["after"]):
+            raise AssertionError("mutation after-state differs")
+        if "inTransaction" in expected and connection.in_transaction != expected["inTransaction"]:
+            raise AssertionError("native conflict transaction state differs")
+        connection.rollback()
+        if exact(snapshot()) != exact(before):
+            raise AssertionError("mutation rollback failed to restore before-state")
+    finally:
+        connection.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fixtures", type=Path, help="JSON from SQLOracleFixtures; otherwise run producer")
@@ -736,6 +806,13 @@ def main():
                     plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
                     if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
                         raise AssertionError("native query plan contradicts the explicit index requirement")
+                if isinstance(expected, dict) and "mutation" in expected:
+                    verify_mutation(reference_sql, reference_bindings, expected["mutation"])
+                    verify_mutation(sql, bindings, expected["mutation"])
+                    outcome = "expected-native-error" if "error" in expected["mutation"] else "mutation-and-rollback"
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict):
                     for candidate_sql, candidate_bindings in ((reference_sql, reference_bindings), (sql, bindings)):
                         try:

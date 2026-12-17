@@ -4,5 +4,6 @@
   "ExpressionInOrdering.swift": "OrderingContent",
   "WildcardInGrouping.swift": "ExpressionContent",
   "RowValueInProjection.swift": "ProjectionContent",
-  "ScalarAggregateFilter.swift": "AggregateCall"
+  "ScalarAggregateFilter.swift": "AggregateCall",
+  "MutationAsQuery.swift": "RenderedMutation"
 }

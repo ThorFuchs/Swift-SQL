@@ -1,5 +1,26 @@
 # Query construction
 
+## INSERT values
+
+The experimental F3A profile admits structured INSERT VALUES or DEFAULT
+VALUES, optional SQLite conflict actions and RETURNING selections. Emission
+produces ``RenderedMutation``, a distinct type that carries SQL and bindings but
+no execution authority. It is not accepted automatically by the existing
+``RenderedSQL`` query adapter; the consumer owns write transactions, policy,
+result handling and native error handling. SQLite decides duplicate-column and
+constraint behavior.
+
+```swift
+import SQL
+
+let values = ValuesQuery([[.bind(.integer(1)), .bind(.text("Ada"))]])
+let insert = Insert(into: QualifiedName("people"), columns: [Identifier("id"), Identifier("name")], values: values)
+    .returning([.expression(.column(QualifiedName("id")), alias: nil)])
+let result = try insert.emit(profile: .f3a)
+precondition(result.sql == "INSERT INTO \"people\" (\"id\", \"name\") VALUES (?1, ?2) RETURNING \"id\"")
+precondition(result.bindings == [.integer(1), .text("Ada")])
+```
+
 ## FTS5 table-valued queries
 
 An FTS5 table can be used as an explicitly aliased FROM source or JOIN with

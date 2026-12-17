@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Swift-SQL F3A mutation draft</title></head><body>
+<h1>Swift-SQL F3A mutation syntax — Editor's Draft</h1>
+<p>This project draft admits only explicitly specified F3A syntax on the SQLite 3.54.1 profile. It grants no execution, transaction, result-handling or release authority.</p>
+<p id="F3A-I01"><a href="#F3A-I01">F3A-I01</a> The F3A profile MUST admit structured INSERT into a one- or two-component table name, with either nonempty equally sized VALUES rows and an optional matching nonempty column list, or DEFAULT VALUES. The five explicit SQLite OR conflict actions MAY be supplied. A nonempty RETURNING list MAY contain structured expressions, optional aliases and an unqualified wildcard; qualified wildcards MUST be rejected. Construction and emission MUST share statement limits and preserve binding occurrence order. A mutation MUST emit the distinct RenderedMutation type, without implicit conversion to the query adapter's RenderedSQL type. SQLite determines duplicate columns, constraints, conflict behavior, result rows and transaction effects. Other profiles MUST reject INSERT.</p>
+<h2>Evidence</h2>
+<p><a href="#F3A-I01">F3A-I01</a>: <a href="../Tests/SQLTests/EmitterTests.swift">profile, type, binding and budget tests</a>, <a href="../Tests/CompileFail/MutationAsQuery.swift">query boundary negative control</a> and <a href="../Tools/sqlite_oracle.py">independent native state, RETURNING, error and rollback fixtures</a>.</p>
+</body></html>

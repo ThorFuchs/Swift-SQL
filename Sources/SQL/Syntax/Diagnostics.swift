@@ -28,6 +28,10 @@ public enum SQLClause: String, Sendable {
     case having
     /// The WINDOW clause.
     case window
+    /// An INSERT column list.
+    case insertColumns
+    /// A RETURNING clause.
+    case returning
     /// The ORDER BY clause.
     case orderBy
     /// The LIMIT clause.
@@ -100,6 +104,10 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case distinctWindowAggregate
     /// Window frame endpoints do not form an admitted SQLite frame.
     case invalidWindowFrame
+    /// INSERT column and VALUES row widths differ.
+    case mismatchedInsertWidth
+    /// RETURNING does not admit a qualified table wildcard.
+    case invalidReturningWildcard
     /// Aggregate argument ordering cannot be attached to count(*).
     case invalidAggregateOrdering
     /// SQLite does not admit aggregate argument ordering in a window call.
@@ -144,6 +152,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .invalidDistinctFunction(let function): "DISTINCT is not admitted for \(function.sqlName) in this form"
         case .distinctWindowAggregate: "DISTINCT is not admitted for a window aggregate"
         case .invalidWindowFrame: "Invalid window frame boundaries"
+        case .mismatchedInsertWidth: "INSERT column and row widths differ"
+        case .invalidReturningWildcard: "RETURNING does not admit a qualified wildcard"
         case .invalidAggregateOrdering: "Aggregate ordering is not admitted for count(*)"
         case .orderedWindowAggregate: "Aggregate argument ordering is not admitted in a window call"
         case .invalidRegisteredFunctionSignature: "Invalid registered scalar function argument bounds"

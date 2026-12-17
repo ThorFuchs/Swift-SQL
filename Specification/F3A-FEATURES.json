@@ -1,0 +1,65 @@
+{
+  "format": "swift-sql-f3a-feature-v1",
+  "profile": "SQLiteProfile.f3a",
+  "sqliteProfileVersion": "3.54.1",
+  "scope": "INSERT VALUES and DEFAULT VALUES, optional OR conflict action and RETURNING; no full DML claim",
+  "insert": {
+    "feature": "insertStatement",
+    "rule": "F3A-I01",
+    "sources": [
+      "VALUES",
+      "DEFAULT VALUES"
+    ],
+    "conflicts": [
+      {
+        "case": "rollback",
+        "sql": "ROLLBACK"
+      },
+      {
+        "case": "abort",
+        "sql": "ABORT"
+      },
+      {
+        "case": "fail",
+        "sql": "FAIL"
+      },
+      {
+        "case": "ignore",
+        "sql": "IGNORE"
+      },
+      {
+        "case": "replace",
+        "sql": "REPLACE"
+      }
+    ],
+    "returning": [
+      "expression",
+      "unqualified wildcard"
+    ],
+    "resultType": "RenderedMutation",
+    "nativeCases": [
+      "f3a-insert-values",
+      "f3a-insert-returning",
+      "f3a-insert-default",
+      "f3a-insert-duplicate-columns",
+      "f3a-insert-ignore",
+      "f3a-insert-replace",
+      "f3a-insert-abort",
+      "f3a-insert-fail",
+      "f3a-insert-rollback"
+    ],
+    "negativeControl": "Tests/CompileFail/MutationAsQuery.swift",
+    "sourcesEvidence": [
+      {
+        "url": "https://www.sqlite.org/lang_insert.html",
+        "sha256": "2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91",
+        "accessDate": "2026-12-16"
+      },
+      {
+        "url": "https://www.sqlite.org/lang_returning.html",
+        "sha256": "478b68d32fcf1e5cfd3d70148c9654742164f5041779a7eceb27656584849570",
+        "accessDate": "2026-12-16"
+      }
+    ]
+  }
+}

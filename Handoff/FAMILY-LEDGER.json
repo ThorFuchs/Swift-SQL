@@ -1461,17 +1461,24 @@
       "form": "INSERT INTO table (column list) VALUES",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3A admits structured multirow INSERT VALUES; SQLite determines target and duplicate-column semantics.",
+      "admittedSubforms": [
+        "INSERT INTO target with optional nonempty matching column list and nonempty equal-width VALUES rows"
+      ],
       "remainingSubforms": [
-        "INSERT INTO table with optional explicit column list and VALUES rows"
+        "Additional native schema, affinity and name-resolution probes"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_insert.html (accessed 2026-12-16; SHA256 2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91)"
+        "https://www.sqlite.org/lang_insert.html (accessed 2026-12-16; SHA256 2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91)",
+        "Specification/Swift-SQL-F3A.html#F3A-I01",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:insertValuesAndReturningRemainDistinctAndBounded",
+        "Tests/CompileFail/MutationAsQuery.swift",
+        "Tools/sqlite_oracle.py:f3a-insert-values,f3a-insert-returning,f3a-insert-default,f3a-insert-ignore,f3a-insert-replace,f3a-insert-abort,f3a-insert-fail,f3a-insert-rollback"
       ]
     },
     {
@@ -1479,18 +1486,24 @@
       "form": "INSERT … SELECT; DEFAULT VALUES",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3A admits DEFAULT VALUES; INSERT SELECT remains open.",
+      "admittedSubforms": [
+        "INSERT DEFAULT VALUES, optionally with conflict action and RETURNING"
+      ],
       "remainingSubforms": [
-        "INSERT SELECT",
-        "INSERT DEFAULT VALUES"
+        "INSERT SELECT and compound-query sources"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_insert.html (accessed 2026-12-16; SHA256 2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91)"
+        "https://www.sqlite.org/lang_insert.html (accessed 2026-12-16; SHA256 2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91)",
+        "Specification/Swift-SQL-F3A.html#F3A-I01",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:insertValuesAndReturningRemainDistinctAndBounded",
+        "Tests/CompileFail/MutationAsQuery.swift",
+        "Tools/sqlite_oracle.py:f3a-insert-values,f3a-insert-returning,f3a-insert-default,f3a-insert-ignore,f3a-insert-replace,f3a-insert-abort,f3a-insert-fail,f3a-insert-rollback"
       ]
     },
     {
@@ -1498,18 +1511,24 @@
       "form": "INSERT OR ABORT/FAIL/IGNORE/REPLACE/ROLLBACK; REPLACE",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3A admits five INSERT OR conflict actions; SQLite determines constraint and transaction effects.",
+      "admittedSubforms": [
+        "INSERT OR ROLLBACK/ABORT/FAIL/IGNORE/REPLACE"
+      ],
       "remainingSubforms": [
-        "INSERT OR ROLLBACK/ABORT/FAIL/IGNORE/REPLACE",
-        "REPLACE shorthand"
+        "REPLACE shorthand and further native conflict contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_insert.html (accessed 2026-12-16; SHA256 2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91)"
+        "https://www.sqlite.org/lang_insert.html (accessed 2026-12-16; SHA256 2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91)",
+        "Specification/Swift-SQL-F3A.html#F3A-I01",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:insertValuesAndReturningRemainDistinctAndBounded",
+        "Tests/CompileFail/MutationAsQuery.swift",
+        "Tools/sqlite_oracle.py:f3a-insert-values,f3a-insert-returning,f3a-insert-default,f3a-insert-ignore,f3a-insert-replace,f3a-insert-abort,f3a-insert-fail,f3a-insert-rollback"
       ]
     },
     {
@@ -1644,17 +1663,24 @@
       "form": "RETURNING expression list, *",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3A admits RETURNING for the structured INSERT subset; consumer owns execution and results.",
+      "admittedSubforms": [
+        "INSERT RETURNING expression list with optional aliases and unqualified wildcard"
+      ],
       "remainingSubforms": [
-        "RETURNING expression list and wildcard on supported DML"
+        "UPDATE/DELETE RETURNING, qualified-wildcard rejection contexts and consumer write/result policies"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_returning.html (accessed 2026-12-16; SHA256 478b68d32fcf1e5cfd3d70148c9654742164f5041779a7eceb27656584849570)"
+        "https://www.sqlite.org/lang_returning.html (accessed 2026-12-16; SHA256 478b68d32fcf1e5cfd3d70148c9654742164f5041779a7eceb27656584849570)",
+        "Specification/Swift-SQL-F3A.html#F3A-I01",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:insertValuesAndReturningRemainDistinctAndBounded",
+        "Tests/CompileFail/MutationAsQuery.swift",
+        "Tools/sqlite_oracle.py:f3a-insert-values,f3a-insert-returning,f3a-insert-default,f3a-insert-ignore,f3a-insert-replace,f3a-insert-abort,f3a-insert-fail,f3a-insert-rollback"
       ]
     },
     {

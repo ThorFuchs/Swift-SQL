@@ -41,6 +41,12 @@ private struct Fixture: Encodable {
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
+    init(_ id: String, _ query: Insert, profile: SQLiteProfile = .f3a) throws {
+        self.id = id
+        let output = try query.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
     init(_ id: String, _ query: CompoundSelect, profile: SQLiteProfile = .f2b) throws {
         self.id = id
         let output = try query.emit(profile: profile)
@@ -131,6 +137,15 @@ private func fixtures() throws -> [Fixture] {
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
     return try [
+        Fixture("f3a-insert-values", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))], [.bind(.integer(3)), .bind(.text("b"))]]))),
+        Fixture("f3a-insert-returning", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))], [.bind(.integer(3)), .bind(.text("b"))]])).returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),
+        Fixture("f3a-insert-default", Insert(defaultValuesInto: QualifiedName("mut_items")).returning([.wildcard(table: nil)])),
+        Fixture("f3a-insert-duplicate-columns", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .bind(.text("first")), .bind(.text("second"))]]))),
+        Fixture("f3a-insert-ignore", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .bind(.text("new"))], [.bind(.integer(1)), .bind(.text("dupe"))], [.bind(.integer(3)), .bind(.text("later"))]]), conflict: .ignore)),
+        Fixture("f3a-insert-replace", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("new"))]]), conflict: .replace)),
+        Fixture("f3a-insert-abort", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .bind(.text("new"))], [.bind(.integer(1)), .bind(.text("dupe"))]]), conflict: .abort)),
+        Fixture("f3a-insert-fail", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .bind(.text("new"))], [.bind(.integer(1)), .bind(.text("dupe"))]]), conflict: .fail)),
+        Fixture("f3a-insert-rollback", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(2)), .bind(.text("new"))], [.bind(.integer(1)), .bind(.text("dupe"))]]), conflict: .rollback)),
         Fixture("f2d-fts5-table-query", Select([
             item(column("f", "body")), item(.fts5(.bm25, table: Identifier("docs_fts"), arguments: [.bind(.real(2.0))])),
         ]).fromFTS5(QualifiedName([Identifier("main"), Identifier("docs_fts")]), query: .bind(.text("red")), as: Identifier("f"))

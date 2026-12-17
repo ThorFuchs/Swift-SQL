@@ -2,6 +2,24 @@ import SQL
 import Testing
 
 @Test
+func insertValuesAndReturningRemainDistinctAndBounded() throws {
+    let values = ValuesQuery([[.bind(.integer(1)), .bind(.text("a"))], [.bind(.integer(2)), .bind(.text("b"))]])
+    let query = Insert(into: QualifiedName([Identifier("main"), Identifier("t")]), columns: [Identifier("id"), Identifier("name")], values: values, conflict: .ignore)
+        .returning([.expression(.column(QualifiedName("id")), alias: nil), .expression(.bind(.integer(3)), alias: Identifier("marker"))])
+    #expect(throws: SQLError.unsupportedFeature(.insertStatement)) { try query.emit(profile: .f2d) }
+    let output: RenderedMutation = try query.emit(profile: .f3a, limits: SQLLimits(nodes: 13, depth: 1))
+    #expect(output.sql == "INSERT OR IGNORE INTO \"main\".\"t\" (\"id\", \"name\") VALUES (?1, ?2), (?3, ?4) RETURNING \"id\", ?5 AS \"marker\"")
+    #expect(output.bindings == [.integer(1), .text("a"), .integer(2), .text("b"), .integer(3)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f3a, limits: SQLLimits(nodes: 12)) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .f3a, limits: SQLLimits(bindings: 4)) }
+    #expect(throws: SQLError.mismatchedInsertWidth) { try Insert(into: QualifiedName("t"), columns: [Identifier("id")], values: values).emit(profile: .f3a) }
+    #expect(throws: SQLError.emptyClause(.insertColumns)) { try Insert(into: QualifiedName("t"), columns: [], values: values).emit(profile: .f3a) }
+    #expect(throws: SQLError.invalidReturningWildcard) { try Insert(defaultValuesInto: QualifiedName("t")).returning([.wildcard(table: Identifier("t"))]).emit(profile: .f3a) }
+    #expect(throws: SQLError.duplicateClause(.returning)) { try query.returning([.wildcard(table: nil)]).emit(profile: .f3a) }
+    #expect(try Insert(defaultValuesInto: QualifiedName("t"), conflict: .replace).returning([.wildcard(table: nil)]).emit(profile: .f3a).sql == "INSERT OR REPLACE INTO \"t\" DEFAULT VALUES RETURNING *")
+}
+
+@Test
 func fts5TableQueriesPreserveNamesBindingsAndBudgets() throws {
     let table = QualifiedName([Identifier("main"), Identifier("docs_fts")])
     let query = Select { AllColumns() }.fromFTS5(table, query: .bind(.text("red OR blue")), as: Identifier("f"))

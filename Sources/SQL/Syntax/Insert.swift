@@ -1,0 +1,96 @@
+/// SQLite INSERT conflict actions; SQLite determines constraint behavior.
+public enum InsertConflict: String, Sendable {
+    /// INSERT OR ROLLBACK.
+    case rollback = "ROLLBACK"
+    /// INSERT OR ABORT.
+    case abort = "ABORT"
+    /// INSERT OR FAIL.
+    case fail = "FAIL"
+    /// INSERT OR IGNORE.
+    case ignore = "IGNORE"
+    /// INSERT OR REPLACE.
+    case replace = "REPLACE"
+}
+
+/// A bounded INSERT source in the currently admitted F3A subset.
+public enum InsertSource: Sendable {
+    /// One or more structured VALUES rows.
+    case values(ValuesQuery)
+    /// SQLite DEFAULT VALUES.
+    case defaultValues
+}
+
+/// An immutable structured INSERT statement. Construction never executes SQL.
+public struct Insert: Sendable {
+    /// The one- or two-component target table name.
+    public let table: QualifiedName
+    /// An optional explicit column list.
+    public let columns: [Identifier]?
+    /// VALUES rows or DEFAULT VALUES.
+    public let source: InsertSource
+    /// An optional SQLite conflict action.
+    public let conflict: InsertConflict?
+    /// Optional RETURNING items in source order.
+    public private(set) var returningItems: [Selection]?
+    /// The first construction diagnostic, if any.
+    public private(set) var diagnostic: SQLError?
+    private var retainedNodes: Int
+
+    private init(error: SQLError) {
+        table = QualifiedName(""); columns = nil; source = .defaultValues; conflict = nil
+        returningItems = nil; diagnostic = error; retainedNodes = 1
+    }
+
+    private init(table: QualifiedName, columns: [Identifier]?, source: InsertSource, conflict: InsertConflict?, nodes: Int) {
+        self.table = table; self.columns = columns; self.source = source; self.conflict = conflict
+        self.returningItems = nil; self.diagnostic = nil; self.retainedNodes = nodes
+    }
+
+    /// Constructs an INSERT from structured VALUES rows and an optional column list.
+    public init(into table: QualifiedName, columns: [Identifier]? = nil, values: ValuesQuery, conflict: InsertConflict? = nil) {
+        if let error = values.diagnostic { self.init(error: error); return }
+        guard !table.parts.isEmpty, table.parts.count <= 2 else { self.init(error: .invalidQualification(.table, components: table.parts.count)); return }
+        if let columns {
+            guard !columns.isEmpty else { self.init(error: .emptyClause(.insertColumns)); return }
+            guard columns.count <= SyntaxLimits.maximumClauseItems else { self.init(error: .limitExceeded(.clauseItems)); return }
+            guard columns.count == values.columnCount else { self.init(error: .mismatchedInsertWidth); return }
+        }
+        guard values.nodeCount <= SyntaxLimits.maximumNodes - 2 else { self.init(error: .limitExceeded(.nodes)); return }
+        self.init(table: table, columns: columns, source: .values(values), conflict: conflict, nodes: values.nodeCount + 2)
+    }
+
+    /// Constructs INSERT DEFAULT VALUES with an optional conflict action.
+    public init(defaultValuesInto table: QualifiedName, conflict: InsertConflict? = nil) {
+        guard !table.parts.isEmpty, table.parts.count <= 2 else { self.init(error: .invalidQualification(.table, components: table.parts.count)); return }
+        self.init(table: table, columns: nil, source: .defaultValues, conflict: conflict, nodes: 2)
+    }
+
+    /// Adds a structured RETURNING list; SQLite determines expression legality.
+    public func returning(_ items: [Selection]) -> Self {
+        guard diagnostic == nil else { return self }
+        var copy = self
+        guard copy.returningItems == nil else { copy.diagnostic = .duplicateClause(.returning); return copy }
+        guard !items.isEmpty else { copy.diagnostic = .emptyClause(.returning); return copy }
+        guard items.count <= SyntaxLimits.maximumClauseItems else { copy.diagnostic = .limitExceeded(.clauseItems); return copy }
+        for item in items {
+            guard copy.retainedNodes < SyntaxLimits.maximumNodes else { copy.diagnostic = .limitExceeded(.nodes); return copy }
+            copy.retainedNodes += 1
+            switch item {
+            case .wildcard(let table):
+                if table != nil { copy.diagnostic = .invalidReturningWildcard; return copy }
+            case .expression(let expression, _):
+                if case .invalid(let error) = expression.syntax { copy.diagnostic = error; return copy }
+                guard expression.nodeCount <= SyntaxLimits.maximumNodes - copy.retainedNodes else { copy.diagnostic = .limitExceeded(.nodes); return copy }
+                copy.retainedNodes += expression.nodeCount
+            }
+        }
+        copy.returningItems = items
+        return copy
+    }
+
+    /// Emits SQL and separate bindings without granting execution authority.
+    public func emit(profile: SQLiteProfile = .baseline, limits: SQLLimits = .default) throws(SQLError) -> RenderedMutation {
+        var emitter = SQLiteEmitter(profile: profile, limits: limits)
+        return try emitter.emit(self)
+    }
+}

@@ -32,7 +32,8 @@ def source_hashes():
              ROOT / "Specification/Swift-SQL-F2A.html", ROOT / "Specification/F2B-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2B.html", ROOT / "Specification/F2C-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2C.html", ROOT / "Specification/F2D-FEATURES.json",
-             ROOT / "Specification/Swift-SQL-F2D.html"]
+             ROOT / "Specification/Swift-SQL-F2D.html", ROOT / "Specification/F3A-FEATURES.json",
+             ROOT / "Specification/Swift-SQL-F3A.html"]
     for folder in ("Sources", "Tests", "Tools"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
@@ -51,7 +52,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A/F2B/F2C/F2D forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A/F2B/F2C/F2D/F3A forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -324,6 +325,22 @@ def main():
                 or "public func fromFTS5(" not in select_source or "public func joinFTS5(" not in select_source):
             raise RuntimeError("F2D FTS5 table-query ledger differs from its declared forms")
         report["f2dFeatures"] = {"jsonFunctions": json_features, "jsonMutation": json_mutation, "jsonAggregates": json_aggregates, "jsonTableFunctions": json_tables, "fts5Functions": fts5, "fts5TableQuery": fts5_table, "scope": f2d["scope"]}
+        f3a = json.loads((ROOT / "Specification/F3A-FEATURES.json").read_text())
+        insert = f3a["insert"]
+        expected_conflicts = [{"case": "rollback", "sql": "ROLLBACK"}, {"case": "abort", "sql": "ABORT"},
+                              {"case": "fail", "sql": "FAIL"}, {"case": "ignore", "sql": "IGNORE"},
+                              {"case": "replace", "sql": "REPLACE"}]
+        insert_source = (ROOT / "Sources/SQL/Syntax/Insert.swift").read_text()
+        conflict_source = insert_source.split("public enum InsertConflict:", 1)[1].split("/// A bounded INSERT source", 1)[0]
+        conflict_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', conflict_source, re.M)]
+        if (f3a["profile"] != "SQLiteProfile.f3a" or f3a["sqliteProfileVersion"] != "3.54.1"
+                or insert["feature"] != "insertStatement" or insert["rule"] != "F3A-I01"
+                or insert["sources"] != ["VALUES", "DEFAULT VALUES"] or insert["conflicts"] != expected_conflicts or conflict_cases != expected_conflicts
+                or insert["returning"] != ["expression", "unqualified wildcard"] or insert["resultType"] != "RenderedMutation"
+                or insert["negativeControl"] != "Tests/CompileFail/MutationAsQuery.swift"
+                or insert["nativeCases"] != ["f3a-insert-values", "f3a-insert-returning", "f3a-insert-default", "f3a-insert-duplicate-columns", "f3a-insert-ignore", "f3a-insert-replace", "f3a-insert-abort", "f3a-insert-fail", "f3a-insert-rollback"]):
+            raise RuntimeError("F3A INSERT ledger differs from its declared forms")
+        report["f3aFeatures"] = {"insert": insert, "scope": f3a["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

@@ -90,6 +90,8 @@ public enum SQLiteFeature: String, Sendable {
     case fts5Functions
     /// One-query-argument FTS5 table-valued sources.
     case fts5TableQuery
+    /// Structured INSERT statements in the F3A profile.
+    case insertStatement
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -101,16 +103,18 @@ public struct SQLiteProfile: Sendable {
     private let f2bEnabled: Bool
     private let f2cEnabled: Bool
     private let f2dEnabled: Bool
+    private let f3aEnabled: Bool
 
     /// Creates a syntax profile without inspecting a runtime.
-    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false; self.f2bEnabled = false; self.f2cEnabled = false; self.f2dEnabled = false }
+    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false; self.f2bEnabled = false; self.f2cEnabled = false; self.f2dEnabled = false; self.f3aEnabled = false }
 
-    private init(version: SQLiteVersion, f2aEnabled: Bool, f2bEnabled: Bool = false, f2cEnabled: Bool = false, f2dEnabled: Bool = false) {
+    private init(version: SQLiteVersion, f2aEnabled: Bool, f2bEnabled: Bool = false, f2cEnabled: Bool = false, f2dEnabled: Bool = false, f3aEnabled: Bool = false) {
         self.version = version
         self.f2aEnabled = f2aEnabled
         self.f2bEnabled = f2bEnabled
         self.f2cEnabled = f2cEnabled
         self.f2dEnabled = f2dEnabled
+        self.f3aEnabled = f3aEnabled
     }
 
     /// The F1 syntax baseline, SQLite 3.54.1.
@@ -127,6 +131,9 @@ public struct SQLiteProfile: Sendable {
 
     /// The experimental SQLite 3.54.1 F2D subset plus prior profiles; native JSON capability is separate.
     public static let f2d = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true, f2bEnabled: true, f2cEnabled: true, f2dEnabled: true)
+
+    /// The experimental F3A subset plus earlier profiles; execution authority remains separate.
+    public static let f3a = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true, f2bEnabled: true, f2cEnabled: true, f2dEnabled: true, f3aEnabled: true)
 
     /// Reports syntax admission for the requested feature; this is not runtime detection.
     public func admits(_ feature: SQLiteFeature) -> Bool {
@@ -165,6 +172,7 @@ public struct SQLiteProfile: Sendable {
         case .jsonTableFunctions: f2dEnabled
         case .fts5Functions: f2dEnabled
         case .fts5TableQuery: f2dEnabled
+        case .insertStatement: f3aEnabled
         }
     }
 }
