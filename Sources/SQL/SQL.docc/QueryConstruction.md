@@ -48,8 +48,9 @@ For INSERT SELECT, SQLite's parsing rules may require a WHERE clause before
 ON CONFLICT. ``Insert/onConflictDoUpdate(target:assignments:predicate:)`` adds scalar
 assignments and an optional update predicate; use a qualified column expression
 for SQLite’s `excluded` relation. SQLite uses ABORT for errors in DO UPDATE.
-Conflict targets with expressions, collations or WHERE, tuple assignments in
-DO UPDATE, and multiple UPSERT clauses remain outside these forms.
+An ordered ``AssignmentContribution`` list also supports row-value and
+query-valued tuple assignments in DO UPDATE. Conflict targets with expressions,
+collations or WHERE, and multiple UPSERT clauses remain outside these forms.
 UPDATE can also use one structured named FROM source. SQLite determines which
 source row supplies values when multiple rows match a target row.
 Ordered ``AssignmentContribution`` values can mix single-column assignments
@@ -65,6 +66,18 @@ let update = Update(QualifiedName("people"), assignments: [Assignment(Identifier
 let result = try update.emit(profile: .f3a)
 precondition(result.sql == "UPDATE \"people\" SET \"name\" = ?1 WHERE (\"id\" = ?2)")
 precondition(result.bindings == [.text("Lin"), .integer(1)])
+```
+
+```swift
+import SQL
+
+let id = Expression.column(QualifiedName([Identifier("excluded"), Identifier("id")]))
+let name = Expression.column(QualifiedName([Identifier("excluded"), Identifier("name")]))
+let tuple = TupleAssignment([Identifier("id"), Identifier("name")], row: RowValue([id, name]))
+let result = try Insert(into: QualifiedName("people"), columns: [Identifier("id"), Identifier("name")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("Lin"))]]))
+    .onConflictDoUpdate(target: [Identifier("id")], contributions: [.tuple(tuple)]).emit(profile: .f3a)
+precondition(result.sql == "INSERT INTO \"people\" (\"id\", \"name\") VALUES (?1, ?2) ON CONFLICT (\"id\") DO UPDATE SET (\"id\", \"name\") = (\"excluded\".\"id\", \"excluded\".\"name\")")
+precondition(result.bindings == [.integer(1), .text("Lin")])
 ```
 
 ```swift

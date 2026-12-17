@@ -29,16 +29,23 @@ public struct UpsertDoNothing: Sendable {
     init(target: [Identifier]?) { self.target = target }
 }
 
-/// A bounded ON CONFLICT DO UPDATE clause with scalar assignments.
+/// A bounded ON CONFLICT DO UPDATE clause with ordered assignments.
 public struct UpsertDoUpdate: Sendable {
     /// Conflict target columns, or nil for any applicable uniqueness conflict.
     public let target: [Identifier]?
-    /// Ordered scalar column assignments.
-    public let assignments: [Assignment]
+    /// All scalar and tuple assignments in source order.
+    public let assignmentContributions: [AssignmentContribution]
+    /// Scalar assignments in their original relative order.
+    public var assignments: [Assignment] {
+        assignmentContributions.compactMap { if case .column(let assignment) = $0 { return assignment }; return nil }
+    }
     /// Optional update predicate.
     public let predicate: Expression?
     init(target: [Identifier]?, assignments: [Assignment], predicate: Expression?) {
-        self.target = target; self.assignments = assignments; self.predicate = predicate
+        self.target = target; self.assignmentContributions = assignments.map(AssignmentContribution.column); self.predicate = predicate
+    }
+    init(target: [Identifier]?, contributions: [AssignmentContribution], predicate: Expression?) {
+        self.target = target; self.assignmentContributions = contributions; self.predicate = predicate
     }
 }
 
@@ -146,6 +153,41 @@ public struct Insert: Sendable {
             copy.retainedNodes += predicate.nodeCount
         }
         copy.upsertDoUpdate = UpsertDoUpdate(target: target, assignments: assignments, predicate: predicate)
+        return copy
+    }
+
+    /// Adds one ON CONFLICT DO UPDATE with ordered scalar and tuple assignments.
+    public func onConflictDoUpdate(target: [Identifier]? = nil, contributions: [AssignmentContribution], predicate: Expression? = nil) -> Self {
+        guard diagnostic == nil else { return self }
+        var copy = self
+        guard copy.upsertDoNothing == nil, copy.upsertDoUpdate == nil else { copy.diagnostic = .duplicateClause(.upsert); return copy }
+        if case .defaultValues = copy.source { copy.diagnostic = .invalidUpsertSource; return copy }
+        if let target {
+            guard !target.isEmpty else { copy.diagnostic = .emptyClause(.upsert); return copy }
+            guard target.count <= SyntaxLimits.maximumClauseItems else { copy.diagnostic = .limitExceeded(.clauseItems); return copy }
+        }
+        guard !contributions.isEmpty else { copy.diagnostic = .emptyClause(.assignments); return copy }
+        guard contributions.count <= SyntaxLimits.maximumClauseItems else { copy.diagnostic = .limitExceeded(.clauseItems); return copy }
+        var state = MutationState(); state.nodes = copy.retainedNodes
+        guard state.admitNode() else { copy.diagnostic = state.diagnostic; return copy }
+        for contribution in contributions {
+            guard state.admitNode() else { copy.diagnostic = state.diagnostic; return copy }
+            switch contribution {
+            case .column(let assignment):
+                guard state.admit(assignment.value) else { copy.diagnostic = state.diagnostic; return copy }
+            case .tuple(let assignment):
+                if let error = assignment.diagnostic { copy.diagnostic = error; return copy }
+                guard state.admit(assignment.row) else { copy.diagnostic = state.diagnostic; return copy }
+            case .queryTuple(let assignment):
+                if let error = assignment.diagnostic { copy.diagnostic = error; return copy }
+                guard let query = assignment.query else { copy.diagnostic = .emptyClause(.assignments); return copy }
+                guard query.nodeCount <= SyntaxLimits.maximumNodes - state.nodes else { copy.diagnostic = .limitExceeded(.nodes); return copy }
+                state.nodes += query.nodeCount
+            }
+        }
+        if let predicate, !state.admit(predicate) { copy.diagnostic = state.diagnostic; return copy }
+        copy.retainedNodes = state.nodes
+        copy.upsertDoUpdate = UpsertDoUpdate(target: target, contributions: contributions, predicate: predicate)
         return copy
     }
 

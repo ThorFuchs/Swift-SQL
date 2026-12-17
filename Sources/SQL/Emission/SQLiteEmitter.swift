@@ -88,10 +88,33 @@ struct SQLiteEmitter {
                 }
                 try write(")")
             }
-            try listSize(upsert.assignments.count); try write(" DO UPDATE SET ")
-            for (index, assignment) in upsert.assignments.enumerated() {
+            try listSize(upsert.assignmentContributions.count); try write(" DO UPDATE SET ")
+            for (index, contribution) in upsert.assignmentContributions.enumerated() {
                 if index != 0 { try write(", ") }
-                try visit(); try identifier(assignment.column); try write(" = "); try expression(assignment.value, depth: 1)
+                try visit()
+                switch contribution {
+                case .column(let assignment):
+                    try identifier(assignment.column); try write(" = "); try expression(assignment.value, depth: 1)
+                case .tuple(let assignment):
+                    guard profile.admits(.tupleAssignments) else { throw .unsupportedFeature(.tupleAssignments) }
+                    try listSize(assignment.columns.count); try write("(")
+                    for (columnIndex, column) in assignment.columns.enumerated() {
+                        if columnIndex != 0 { try write(", ") }
+                        try identifier(column)
+                    }
+                    try write(") = "); try row(assignment.row, depth: 1)
+                case .queryTuple(let assignment):
+                    guard profile.admits(.tupleAssignments) else { throw .unsupportedFeature(.tupleAssignments) }
+                    guard profile.admits(.expressionSubqueries) else { throw .unsupportedFeature(.expressionSubqueries) }
+                    guard limits.depth > 1 else { throw .limitExceeded(.depth) }
+                    try listSize(assignment.columns.count); try write("(")
+                    for (columnIndex, column) in assignment.columns.enumerated() {
+                        if columnIndex != 0 { try write(", ") }
+                        try identifier(column)
+                    }
+                    guard let query = assignment.query else { throw .emptyClause(.assignments) }
+                    try write(") = ("); try queryBody(query, expressionDepth: 2); try write(")")
+                }
             }
             if let predicate = upsert.predicate { try write(" WHERE "); try expression(predicate, depth: 1) }
         }

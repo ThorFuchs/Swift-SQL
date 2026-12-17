@@ -2,6 +2,27 @@ import SQL
 import Testing
 
 @Test
+func insertUpsertTupleContributionsPreserveOrderAndBudgets() throws {
+    let excludedID = Expression.column(QualifiedName([Identifier("excluded"), Identifier("id")]))
+    let excludedLabel = Expression.column(QualifiedName([Identifier("excluded"), Identifier("label")]))
+    let tuple = TupleAssignment([Identifier("id"), Identifier("label")], row: RowValue([excludedID, excludedLabel]))
+    let insert = Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("new"))]]))
+        .onConflictDoUpdate(target: [Identifier("id")], contributions: [.column(Assignment(Identifier("label"), value: .bind(.text("first")))), .tuple(tuple)])
+        .returning([.expression(.column(QualifiedName("id")), alias: nil), .expression(.column(QualifiedName("label")), alias: nil)])
+    let result = try insert.emit(profile: .f3a, limits: SQLLimits(nodes: 17, depth: 2))
+    #expect(result.sql == "INSERT INTO \"mut_items\" (\"id\", \"label\") VALUES (?1, ?2) ON CONFLICT (\"id\") DO UPDATE SET \"label\" = ?3, (\"id\", \"label\") = (\"excluded\".\"id\", \"excluded\".\"label\") RETURNING \"id\", \"label\"")
+    #expect(result.bindings == [.integer(1), .text("new"), .text("first")])
+    #expect(insert.upsertDoUpdate?.assignments.count == 1 && insert.upsertDoUpdate?.assignmentContributions.count == 2)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try insert.emit(profile: .f3a, limits: SQLLimits(nodes: 16)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try insert.emit(profile: .f3a, limits: SQLLimits(depth: 1)) }
+    let bad = TupleAssignment([Identifier("id")], row: RowValue([.literal(.integer(1)), .literal(.integer(2))]))
+    #expect(throws: SQLError.mismatchedRowArity) { try Insert(into: QualifiedName("t"), values: ValuesQuery([[.literal(.integer(1))]])).onConflictDoUpdate(contributions: [.tuple(bad)]).emit(profile: .f3a) }
+    let query = QueryTupleAssignment([Identifier("id"), Identifier("label")], query: .select(Select([.expression(excludedID, alias: nil), .expression(excludedLabel, alias: nil)])))
+    let queryInsert = Insert(into: QualifiedName("t"), values: ValuesQuery([[.literal(.integer(1))]])).onConflictDoUpdate(contributions: [.queryTuple(query)])
+    #expect(try queryInsert.emit(profile: .f3a).sql == "INSERT INTO \"t\" VALUES (1) ON CONFLICT DO UPDATE SET (\"id\", \"label\") = (SELECT \"excluded\".\"id\", \"excluded\".\"label\")")
+}
+
+@Test
 func insertUpsertDoUpdatePreservesOrderAndBudgets() throws {
     let excluded = Expression.column(QualifiedName([Identifier("excluded"), Identifier("label")]))
     let statement = Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], values: ValuesQuery([[.bind(.integer(1)), .bind(.text("new"))]]))

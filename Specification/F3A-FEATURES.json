@@ -111,6 +111,19 @@
         "f3a-upsert-update-filtered",
         "f3a-upsert-update-abort"
       ]
+    },
+    "upsertTupleAssignments": {
+      "feature": "upsertDoUpdate",
+      "rule": "F3A-I05",
+      "forms": [
+        "ordered scalar and row-value tuples",
+        "structured query-valued tuples",
+        "qualified excluded columns"
+      ],
+      "nativeCases": [
+        "f3a-upsert-update-tuple",
+        "f3a-upsert-update-query-tuple"
+      ]
     }
   },
   "update": {

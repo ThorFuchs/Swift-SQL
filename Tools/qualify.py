@@ -357,6 +357,12 @@ def main():
                 or upsert_update["nativeCases"] != ["f3a-upsert-update", "f3a-upsert-update-filtered", "f3a-upsert-update-abort"]
                 or "public func onConflictDoUpdate(target:" not in insert_source):
             raise RuntimeError("F3A UPSERT update ledger differs from its declared forms")
+        upsert_tuples = insert["upsertTupleAssignments"]
+        if (upsert_tuples["feature"] != "upsertDoUpdate" or upsert_tuples["rule"] != "F3A-I05"
+                or upsert_tuples["forms"] != ["ordered scalar and row-value tuples", "structured query-valued tuples", "qualified excluded columns"]
+                or upsert_tuples["nativeCases"] != ["f3a-upsert-update-tuple", "f3a-upsert-update-query-tuple"]
+                or "contributions: [AssignmentContribution]" not in insert_source):
+            raise RuntimeError("F3A UPSERT tuple ledger differs from its declared forms")
         update = f3a["update"]
         delete = f3a["delete"]
         update_source = (ROOT / "Sources/SQL/Syntax/UpdateDelete.swift").read_text()

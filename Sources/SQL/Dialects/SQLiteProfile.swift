@@ -102,7 +102,7 @@ public enum SQLiteFeature: String, Sendable {
     case tupleAssignments
     /// INSERT ON CONFLICT DO NOTHING with an optional column target.
     case upsertDoNothing
-    /// INSERT ON CONFLICT DO UPDATE with scalar assignments.
+    /// INSERT ON CONFLICT DO UPDATE with ordered scalar and tuple assignments.
     case upsertDoUpdate
 }
 

@@ -117,6 +117,14 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3a-upsert-update-tuple": (
+            "INSERT INTO mut_items(id,label) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET label=?,(id,label)=(excluded.id,excluded.label) RETURNING id,label", [1,'new','first'],
+            {"mutation": {"after": [(1,'new'),(5,'keep')], "returned": [(1,'new')]}},
+        ),
+        "f3a-upsert-update-query-tuple": (
+            "INSERT INTO mut_items(id,label) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET (id,label)=(SELECT excluded.id,excluded.label)", [1,'query'],
+            {"mutation": {"after": [(1,'query'),(5,'keep')], "returned": []}},
+        ),
         "f3a-upsert-update": (
             "INSERT INTO mut_items(id,label) VALUES (?,?),(?,?) ON CONFLICT(id) DO UPDATE SET label=excluded.label WHERE excluded.label=? RETURNING id,label", [1,'new',2,'insert','new'],
             {"mutation": {"after": [(1,'new'),(2,'insert'),(5,'keep')], "returned": [(1,'new'),(2,'insert')]}},
