@@ -80,6 +80,8 @@ public enum SQLiteFeature: String, Sendable {
     case stringAggregates
     /// ORDER BY terms inside admitted aggregate calls.
     case aggregateOrdering
+    /// Explicitly admitted JSON and JSONB scalar signatures.
+    case jsonFunctions
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -90,15 +92,17 @@ public struct SQLiteProfile: Sendable {
     private let f2aEnabled: Bool
     private let f2bEnabled: Bool
     private let f2cEnabled: Bool
+    private let f2dEnabled: Bool
 
     /// Creates a syntax profile without inspecting a runtime.
-    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false; self.f2bEnabled = false; self.f2cEnabled = false }
+    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false; self.f2bEnabled = false; self.f2cEnabled = false; self.f2dEnabled = false }
 
-    private init(version: SQLiteVersion, f2aEnabled: Bool, f2bEnabled: Bool = false, f2cEnabled: Bool = false) {
+    private init(version: SQLiteVersion, f2aEnabled: Bool, f2bEnabled: Bool = false, f2cEnabled: Bool = false, f2dEnabled: Bool = false) {
         self.version = version
         self.f2aEnabled = f2aEnabled
         self.f2bEnabled = f2bEnabled
         self.f2cEnabled = f2cEnabled
+        self.f2dEnabled = f2dEnabled
     }
 
     /// The F1 syntax baseline, SQLite 3.54.1.
@@ -112,6 +116,9 @@ public struct SQLiteProfile: Sendable {
 
     /// The experimental F2C subset plus F2A/F2B; runtime capabilities are separate.
     public static let f2c = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true, f2bEnabled: true, f2cEnabled: true)
+
+    /// The experimental SQLite 3.54.1 F2D subset plus prior profiles; native JSON capability is separate.
+    public static let f2d = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true, f2bEnabled: true, f2cEnabled: true, f2dEnabled: true)
 
     /// Reports syntax admission for the requested feature; this is not runtime detection.
     public func admits(_ feature: SQLiteFeature) -> Bool {
@@ -145,6 +152,7 @@ public struct SQLiteProfile: Sendable {
         case .namedWindows: f2cEnabled
         case .stringAggregates: f2cEnabled
         case .aggregateOrdering: f2cEnabled
+        case .jsonFunctions: f2dEnabled
         }
     }
 }

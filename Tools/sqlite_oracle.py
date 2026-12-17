@@ -34,6 +34,25 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2d-json-conversion-validation": (
+            "SELECT json(?),jsonb(?),json_valid(?,1),json_valid(?,2),json_error_position(?)",
+            [' {"a":1} ','{"a":1}','{a:1}','{a:1}','{'], [('{"a":1}', b'L\x17a\x131', 0, 1, 2)],
+        ),
+        "f2d-json-arity-boundaries": (
+            "SELECT json_valid('{}'),json_extract('{}'),jsonb_extract('{}'),json_array(),json_object(),jsonb_array(),jsonb_object()",
+            [], [(1,None,None,'[]','{}',b'\x0b',b'\x0c')],
+        ),
+        "f2d-json-extraction": (
+            "SELECT json_extract(?,?),json_extract(?,?),json_extract(?,?),json_extract(?),json_extract(?,?,?),jsonb_extract(?,?)",
+            ['{"a":1,"n":null}','$.a','{"a":1,"n":null}','$.n','{"a":1,"n":null}','$.missing','{}','{"a":1}','$.a','$.missing','{"a":{"b":2}}','$.a'],
+            [(1,None,None,None,'[1,null]',b'L\x17b\x132')],
+        ),
+        "f2d-json-constructors": (
+            "SELECT json_array(?,json(?)),json_object(?,?),jsonb_array(1),jsonb_object(?,1)",
+            ['[1]','[1]','k','[1]','a'], [('["[1]",[1]]','{"k":"[1]"}',b'+\x131',b'L\x17a\x131')],
+        ),
+        "f2d-json-invalid": ("SELECT json(?)", ['{'], {"error": "malformed JSON"}),
+        "f2d-json-invalid-path": ("SELECT json_extract(?,?)", ['[1]','$['], {"error": "bad JSON path"}),
         "f2c-aggregate-ordering": (
             "SELECT group_concat(n ORDER BY n DESC), group_concat(n,? ORDER BY n DESC), "
             "string_agg(n,? ORDER BY n ASC), sum(n ORDER BY n), group_concat(DISTINCT n ORDER BY n DESC) FILTER (WHERE n>?) FROM sort_numbers",

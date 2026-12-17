@@ -588,6 +588,8 @@ public struct Expression: Sendable {
         case function(SQLFunction, [Expression], distinct: Bool)
         /// A caller-described scalar function and ordered argument expressions.
         case registeredFunction(RegisteredScalarFunction, [Expression])
+        /// A checked JSON or JSONB scalar function.
+        case jsonFunction(JSONFunction, [Expression])
         /// A typed string aggregate with its fixed arguments.
         case stringAggregate(StringAggregateFunction, [Expression], distinct: Bool)
         /// A typed aggregate with structured argument-order terms.
@@ -886,6 +888,12 @@ public struct Expression: Sendable {
             return Self(.invalid(.limitExceeded(.clauseItems)))
         }
         return make(arguments) { .function(function, arguments, distinct: distinct) }
+    }
+
+    /// Forms a checked JSON or JSONB call without reclassifying arguments or results.
+    public static func call(_ function: JSONFunction, _ arguments: [Self]) -> Self {
+        guard arguments.count <= SyntaxLimits.maximumClauseItems else { return Self(.invalid(.limitExceeded(.clauseItems))) }
+        return make(arguments) { .jsonFunction(function, arguments) }
     }
     /// Forms a caller-described scalar function call; native registration remains external.
     public static func call(_ function: RegisteredScalarFunction, _ arguments: [Self]) -> Self {

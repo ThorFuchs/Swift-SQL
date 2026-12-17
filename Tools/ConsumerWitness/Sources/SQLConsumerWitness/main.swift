@@ -19,6 +19,8 @@ let stringAggregateWitness = try Select { AggregateCall.stringAggregate(.bind(.t
 precondition(stringAggregateWitness.sql == "SELECT string_agg(?1, ?2)" && stringAggregateWitness.bindings == [.text("x"), .text("|")])
 let aggregateOrderingWitness = try Select { AggregateCall.groupConcat(.bind(.text("x"))).ordered(by: [WindowOrdering(.bind(.integer(1)), direction: .descending)]) }.emit(profile: .f2c)
 precondition(aggregateOrderingWitness.sql == "SELECT group_concat(?1 ORDER BY ?2 DESC)" && aggregateOrderingWitness.bindings == [.text("x"), .integer(1)])
+let jsonWitness = try Select { Expression.call(JSONFunction.extract, [.bind(.text("{\"a\":1}")), .bind(.text("$.a"))]) }.emit(profile: .f2d)
+precondition(jsonWitness.sql == "SELECT json_extract(?1, ?2)" && jsonWitness.bindings == [.text("{\"a\":1}"), .text("$.a")])
 
 struct Documents: Sendable {
     let id = Field<Int64>("id")

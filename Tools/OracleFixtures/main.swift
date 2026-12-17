@@ -131,6 +131,36 @@ private func fixtures() throws -> [Fixture] {
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
     return try [
+        Fixture("f2d-json-conversion-validation", Select([
+            item(.call(JSONFunction.json, [.bind(.text(" {\"a\":1} "))])),
+            item(.call(JSONFunction.jsonb, [.bind(.text("{\"a\":1}"))])),
+            item(.call(JSONFunction.valid, [.bind(.text("{a:1}")), .literal(.integer(1))])),
+            item(.call(JSONFunction.valid, [.bind(.text("{a:1}")), .literal(.integer(2))])),
+            item(.call(JSONFunction.errorPosition, [.bind(.text("{"))])),
+        ]), profile: .f2d),
+        Fixture("f2d-json-arity-boundaries", Select([
+            item(.call(JSONFunction.valid, [.literal(.text("{}"))])),
+            item(.call(JSONFunction.extract, [.literal(.text("{}"))])),
+            item(.call(JSONFunction.binaryExtract, [.literal(.text("{}"))])),
+            item(.call(JSONFunction.array, [])), item(.call(JSONFunction.object, [])),
+            item(.call(JSONFunction.binaryArray, [])), item(.call(JSONFunction.binaryObject, [])),
+        ]), profile: .f2d),
+        Fixture("f2d-json-extraction", Select([
+            item(.call(JSONFunction.extract, [.bind(.text("{\"a\":1,\"n\":null}")), .bind(.text("$.a"))])),
+            item(.call(JSONFunction.extract, [.bind(.text("{\"a\":1,\"n\":null}")), .bind(.text("$.n"))])),
+            item(.call(JSONFunction.extract, [.bind(.text("{\"a\":1,\"n\":null}")), .bind(.text("$.missing"))])),
+            item(.call(JSONFunction.extract, [.bind(.text("{}"))])),
+            item(.call(JSONFunction.extract, [.bind(.text("{\"a\":1}")), .bind(.text("$.a")), .bind(.text("$.missing"))])),
+            item(.call(JSONFunction.binaryExtract, [.bind(.text("{\"a\":{\"b\":2}}")), .bind(.text("$.a"))])),
+        ]), profile: .f2d),
+        Fixture("f2d-json-constructors", Select([
+            item(.call(JSONFunction.array, [.bind(.text("[1]")), .call(JSONFunction.json, [.bind(.text("[1]"))])])),
+            item(.call(JSONFunction.object, [.bind(.text("k")), .bind(.text("[1]"))])),
+            item(.call(JSONFunction.binaryArray, [.literal(.integer(1))])),
+            item(.call(JSONFunction.binaryObject, [.bind(.text("a")), .literal(.integer(1))])),
+        ]), profile: .f2d),
+        Fixture("f2d-json-invalid", Select([item(.call(JSONFunction.json, [.bind(.text("{"))]))]), profile: .f2d),
+        Fixture("f2d-json-invalid-path", Select([item(.call(JSONFunction.extract, [.bind(.text("[1]")), .bind(.text("$["))]))]), profile: .f2d),
         Fixture("f2c-aggregate-ordering", Select([
             item(AggregateCall.groupConcat(column("n")).ordered(by: [WindowOrdering(column("n"), direction: .descending)]).sqlExpression),
             item(AggregateCall.groupConcat(column("n"), separator: .bind(.text("|"))).ordered(by: [WindowOrdering(column("n"), direction: .descending)]).sqlExpression),

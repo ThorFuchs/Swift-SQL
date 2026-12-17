@@ -31,7 +31,8 @@ def source_hashes():
              ROOT / "Specification/F1-FUNCTIONS.json", ROOT / "Specification/F2A-FUNCTIONS.json", ROOT / "Specification/F2A-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2A.html", ROOT / "Specification/F2B-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2B.html", ROOT / "Specification/F2C-FEATURES.json",
-             ROOT / "Specification/Swift-SQL-F2C.html"]
+             ROOT / "Specification/Swift-SQL-F2C.html", ROOT / "Specification/F2D-FEATURES.json",
+             ROOT / "Specification/Swift-SQL-F2D.html"]
     for folder in ("Sources", "Tests", "Tools"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
@@ -50,7 +51,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A/F2B forms and F2C aggregate FILTER; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A/F2B/F2C/F2D forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -244,6 +245,24 @@ def main():
         report["f2cFeatures"] = {"aggregateFilterFunctions": expected_aggregates, "stringAggregates": string_aggregates, "aggregateOrdering": aggregate_ordering,
                                  "inlineWindowFunctions": expected_windows, "ntile": windows["ntile"],
                                  "valueCalls": value_calls, "frames": frames, "namedWindows": named, "scope": f2c["scope"]}
+        f2d = json.loads((ROOT / "Specification/F2D-FEATURES.json").read_text())
+        json_features = f2d["jsonFunctions"]
+        expected_json = [
+            {"case": "json", "sql": "json", "arity": "1"}, {"case": "jsonb", "sql": "jsonb", "arity": "1"},
+            {"case": "valid", "sql": "json_valid", "arity": "1..2"}, {"case": "errorPosition", "sql": "json_error_position", "arity": "1"},
+            {"case": "extract", "sql": "json_extract", "arity": "1.."}, {"case": "binaryExtract", "sql": "jsonb_extract", "arity": "1.."},
+            {"case": "array", "sql": "json_array", "arity": "0.."}, {"case": "object", "sql": "json_object", "arity": "even 0.."},
+            {"case": "binaryArray", "sql": "jsonb_array", "arity": "0.."}, {"case": "binaryObject", "sql": "jsonb_object", "arity": "even 0.."},
+        ]
+        json_source = (ROOT / "Sources/SQL/Syntax/JSONFunction.swift").read_text().split("func accepts", 1)[0]
+        json_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', json_source, re.M)]
+        if (f2d["profile"] != "SQLiteProfile.f2d" or f2d["sqliteProfileVersion"] != "3.54.1"
+                or json_features["feature"] != "jsonFunctions" or json_features["rule"] != "F2D-J01"
+                or json_features["functions"] != expected_json
+                or json_cases != [{"case": item["case"], "sql": item["sql"]} for item in expected_json]
+                or json_features["nativeCases"] != ["f2d-json-conversion-validation", "f2d-json-arity-boundaries", "f2d-json-extraction", "f2d-json-constructors", "f2d-json-invalid", "f2d-json-invalid-path"]):
+            raise RuntimeError("F2D JSON ledger differs from its declared signatures")
+        report["f2dFeatures"] = {"jsonFunctions": json_features, "scope": f2d["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

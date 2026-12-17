@@ -2,6 +2,27 @@ import SQL
 import Testing
 
 @Test
+func jsonFunctionAdmissionSignaturesAndBudgets() throws {
+    let query = Select { Expression.call(JSONFunction.extract, [.bind(.text("{\"a\":1}")), .bind(.text("$.a"))]) }
+    #expect(throws: SQLError.unsupportedFeature(.jsonFunctions)) { try query.emit(profile: .f2c) }
+    let result = try query.emit(profile: .f2d, limits: SQLLimits(nodes: 5, depth: 2))
+    #expect(result.sql == "SELECT json_extract(?1, ?2)")
+    #expect(result.bindings == [.text("{\"a\":1}"), .text("$.a")])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2d, limits: SQLLimits(nodes: 4)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2d, limits: SQLLimits(depth: 1)) }
+    #expect(try Select { Expression.call(JSONFunction.array, []) }.emit(profile: .f2d).sql == "SELECT json_array()")
+    #expect(try Select { Expression.call(JSONFunction.binaryObject, []) }.emit(profile: .f2d).sql == "SELECT jsonb_object()")
+    #expect(throws: SQLError.invalidJSONFunctionArity(.object)) { try Select { Expression.call(JSONFunction.object, [.bind(.text("k"))]) }.emit(profile: .f2d) }
+    #expect(throws: SQLError.invalidJSONFunctionArity(.valid)) { try Select { Expression.call(JSONFunction.valid, []) }.emit(profile: .f2d) }
+    #expect(throws: SQLError.invalidJSONFunctionArity(.extract)) { try Select { Expression.call(JSONFunction.extract, []) }.emit(profile: .f2d) }
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try Select { Expression.call(JSONFunction.array, Array(repeating: .literal(.null), count: 4097)) }.emit(profile: .f2d) }
+    let nested = Expression.call(JSONFunction.array, [.bind(.text("[1]")), .call(JSONFunction.json, [.bind(.text("[1]"))])])
+    let nestedResult = try Select { nested }.emit(profile: .f2d)
+    #expect(nestedResult.sql == "SELECT json_array(?1, json(?2))")
+    #expect(nestedResult.bindings == [.text("[1]"), .text("[1]")])
+}
+
+@Test
 func aggregateArgumentOrderingKeepsRolesAndBudgets() throws {
     let order = [WindowOrdering(.bind(.integer(3)), direction: .descending, nulls: .last)]
     let call = AggregateCall.groupConcat(.bind(.text("a")), separator: .bind(.text("|"))).ordered(by: order)

@@ -4,6 +4,19 @@ import SQLSQLiteAdapter
 import Testing
 
 @Test
+func jsonAndJSONBRemainDistinctThroughAdapter() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        let json = Expression.call(JSONFunction.array, [.bind(.text("[1]")), .call(JSONFunction.json, [.bind(.text("[1]"))])])
+        let jsonb = Expression.call(JSONFunction.jsonb, [.bind(.text("{\"a\":1}"))])
+        let query = SQLiteQuery(try Select { json; jsonb }.emit(profile: .f2d))
+        let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+        #expect(rows.map(\.values) == [[.text(Array("[\"[1]\",[1]]".utf8)), .blob([0x4c, 0x17, 0x61, 0x13, 0x31])]])
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
 func inlineWindowExecutesThroughAdapter() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {

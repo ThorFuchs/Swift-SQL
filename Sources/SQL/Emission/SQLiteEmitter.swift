@@ -484,6 +484,10 @@ struct SQLiteEmitter {
             }
             try identifier(function.name); try write("(")
             try expressionList(arguments, depth: depth + 1); try write(")")
+        case .jsonFunction(let function, let arguments):
+            guard profile.admits(.jsonFunctions) else { throw .unsupportedFeature(.jsonFunctions) }
+            guard function.accepts(arguments.count) else { throw .invalidJSONFunctionArity(function) }
+            try write(function.rawValue); try write("("); try expressionList(arguments, depth: depth + 1); try write(")")
         case .stringAggregate(let function, let arguments, let distinct):
             guard profile.admits(.stringAggregates) else { throw .unsupportedFeature(.stringAggregates) }
             try write(function.rawValue); try write("(")

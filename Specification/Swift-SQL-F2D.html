@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Swift-SQL F2D JSON draft</title></head><body>
+<h1>Swift-SQL F2D JSON — Editor's Draft</h1>
+<p>This project draft specifies only the explicitly admitted SQLite 3.54.1 F2D syntax. The profile does not discover native JSON, JSONB or extension capabilities and does not claim complete F2D or SQL conformance.</p>
+<p id="F2D-J01"><a href="#F2D-J01">F2D-J01</a> The F2D profile MUST admit the checked JSON and JSONB conversion, validation, extraction and constructor signatures in the exact F2D feature ledger. Structured arguments MUST retain occurrence order and share construction and emission budgets. The emitter MUST NOT reinterpret text, BLOBs, JSON provenance or paths, nor insert conversion calls. Other profiles MUST reject these calls. SQLite determines JSON syntax, flags, path evaluation, JSON subtype propagation, BLOB format and runtime errors. Native capability and provider configuration are separate from profile admission.</p>
+<h2>Evidence</h2>
+<p><a href="#F2D-J01">F2D-J01</a>: <a href="../Tests/SQLTests/EmitterTests.swift">signature, profile and limit tests</a> and <a href="../Tools/sqlite_oracle.py">native JSON text, JSONB BLOB, path and invalid-input fixtures</a>.</p>
+</body></html>

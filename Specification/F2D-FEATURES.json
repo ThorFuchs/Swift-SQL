@@ -1,0 +1,78 @@
+{
+  "format": "swift-sql-f2d-feature-v1",
+  "profile": "SQLiteProfile.f2d",
+  "sqliteProfileVersion": "3.54.1",
+  "scope": "JSON/JSONB conversion, validation, extraction and constructors only; no complete F2D or capability claim",
+  "jsonFunctions": {
+    "feature": "jsonFunctions",
+    "rule": "F2D-J01",
+    "functions": [
+      {
+        "case": "json",
+        "sql": "json",
+        "arity": "1"
+      },
+      {
+        "case": "jsonb",
+        "sql": "jsonb",
+        "arity": "1"
+      },
+      {
+        "case": "valid",
+        "sql": "json_valid",
+        "arity": "1..2"
+      },
+      {
+        "case": "errorPosition",
+        "sql": "json_error_position",
+        "arity": "1"
+      },
+      {
+        "case": "extract",
+        "sql": "json_extract",
+        "arity": "1.."
+      },
+      {
+        "case": "binaryExtract",
+        "sql": "jsonb_extract",
+        "arity": "1.."
+      },
+      {
+        "case": "array",
+        "sql": "json_array",
+        "arity": "0.."
+      },
+      {
+        "case": "object",
+        "sql": "json_object",
+        "arity": "even 0.."
+      },
+      {
+        "case": "binaryArray",
+        "sql": "jsonb_array",
+        "arity": "0.."
+      },
+      {
+        "case": "binaryObject",
+        "sql": "jsonb_object",
+        "arity": "even 0.."
+      }
+    ],
+    "notes": [
+      "SQLite 3.54.1 accepts json_extract/jsonb_extract with no path and returns NULL; one argument is admitted",
+      "Arguments and paths are structured expressions; no JSON, subtype or BLOB reinterpretation",
+      "Syntax admission does not establish a native JSON capability"
+    ],
+    "nativeCases": [
+      "f2d-json-conversion-validation",
+      "f2d-json-arity-boundaries",
+      "f2d-json-extraction",
+      "f2d-json-constructors",
+      "f2d-json-invalid",
+      "f2d-json-invalid-path"
+    ],
+    "source": "https://www.sqlite.org/json1.html",
+    "sourceSHA256": "9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d",
+    "sourceAccessDate": "2026-12-16"
+  }
+}

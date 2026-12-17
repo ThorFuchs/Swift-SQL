@@ -1,5 +1,23 @@
 # Expression reference
 
+## JSON and JSONB calls
+
+The experimental `.f2d` profile admits the checked ``JSONFunction`` conversion,
+validation, extraction and constructor signatures. Paths are ordinary structured
+expressions; SQLite validates and interprets them at execution. The core does
+not inspect JSON content, reinterpret a BLOB as JSONB or insert `json()` calls.
+Consequently, a text argument containing JSON and the result of an explicit
+`json()` call can be treated differently by SQLite constructors.
+
+```swift
+import SQL
+
+let call = Expression.call(JSONFunction.extract, [.bind(.text("{\"a\":1}")), .bind(.text("$.a"))])
+let result = try Select { call }.emit(profile: .f2d)
+precondition(result.sql == "SELECT json_extract(?1, ?2)")
+precondition(result.bindings == [.text("{\"a\":1}"), .text("$.a")])
+```
+
 ## String aggregates
 
 The F2C profile admits `group_concat(value)` with optional DISTINCT,
