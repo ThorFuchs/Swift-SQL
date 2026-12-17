@@ -1973,17 +1973,23 @@
       "form": "CREATE [TEMP] VIEW [IF NOT EXISTS] … AS SELECT",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits structured CREATE VIEW with optional TEMP, IF NOT EXISTS and column names; binds are rejected recursively and execution remains consumer-owned.",
+      "admittedSubforms": [
+        "CREATE VIEW with optional TEMP, IF NOT EXISTS and column names using a structured query"
+      ],
       "remainingSubforms": [
-        "CREATE VIEW with TEMP, IF NOT EXISTS, column list and SELECT body"
+        "Further query forms, native name-resolution, width and schema-context probes"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createview.html (accessed 2026-12-16; SHA256 8f260ab57ad0f5f51bb53b66657e1bd624873bd816c29b646a020ecb3eea0ccd)"
+        "https://www.sqlite.org/lang_createview.html (accessed 2026-12-16; SHA256 8f260ab57ad0f5f51bb53b66657e1bd624873bd816c29b646a020ecb3eea0ccd)",
+        "Specification/Swift-SQL-F3B.html#F3B-D02",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaViewRejectsBindingsAndPreservesBudgets",
+        "Tools/sqlite_oracle.py:f3b-create-view,f3b-create-temp-view,f3b-create-values-view,f3b-create-view-if-not-exists,f3b-create-view-duplicate"
       ]
     },
     {

@@ -2,6 +2,22 @@ import SQL
 import Testing
 
 @Test
+func schemaViewRejectsBindingsAndPreservesBudgets() throws {
+    let query = Query.select(Select([.expression(.literal(.integer(7)), alias: nil)]))
+    let view = SchemaView(QualifiedName("v"), columns: [Identifier("n")], temporary: true, ifNotExists: true, query: query)
+    let result = try view.emit(profile: .f3b, limits: SQLLimits(nodes: 5))
+    #expect(result.sql == "CREATE TEMP VIEW IF NOT EXISTS \"v\" (\"n\") AS SELECT 7")
+    #expect(result.bindings.isEmpty)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try view.emit(profile: .f3b, limits: SQLLimits(nodes: 4)) }
+    #expect(throws: SQLError.unsupportedFeature(.schemaView)) { try view.emit(profile: .f3a) }
+    #expect(throws: SQLError.emptyClause(.viewColumns)) { try SchemaView(QualifiedName("v"), columns: [], query: query).emit(profile: .f3b) }
+    let bound = SchemaView(QualifiedName("v"), query: .select(Select([.expression(.bind(.text("secret")), alias: nil)])))
+    #expect(throws: SQLError.schemaBindingForbidden) { try bound.emit(profile: .f3b) }
+    let nested = SchemaView(QualifiedName("v"), query: .select(Select([.expression(.scalarSubquery(.select(Select([.expression(.bind(.integer(1)), alias: nil)]))), alias: nil)])))
+    #expect(throws: SQLError.schemaBindingForbidden) { try nested.emit(profile: .f3b) }
+}
+
+@Test
 func schemaDropPreservesRolesAndBudgets() throws {
     let name = QualifiedName([Identifier("main"), Identifier("odd\"name")])
     let statement = SchemaDrop(.view, name: name, ifExists: true)

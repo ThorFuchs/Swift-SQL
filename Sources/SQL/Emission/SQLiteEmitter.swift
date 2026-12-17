@@ -41,6 +41,7 @@ struct SQLiteEmitter {
     private var bindings: [SQLValue] = []
     private var nodes = 0
     private var bindingBytes = 0
+    private var schemaDefinition = false
 
     init(profile: SQLiteProfile, limits: SQLLimits) {
         self.profile = profile
@@ -60,6 +61,27 @@ struct SQLiteEmitter {
         try visit(); try write("DROP "); try write(statement.kind.rawValue); try write(" ")
         if statement.ifExists { try write("IF EXISTS ") }
         try visit(); try qualified(statement.name, role: .schemaObject)
+        return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    mutating func emit(_ statement: SchemaView) throws(SQLError) -> RenderedSchema {
+        try validateLimits()
+        if let error = statement.diagnostic { throw error }
+        guard profile.admits(.schemaView) else { throw .unsupportedFeature(.schemaView) }
+        try visit(); try write(statement.temporary ? "CREATE TEMP VIEW " : "CREATE VIEW ")
+        if statement.ifNotExists { try write("IF NOT EXISTS ") }
+        try visit(); try qualified(statement.name, role: .schemaObject)
+        if let columns = statement.columns {
+            try listSize(columns.count); try write(" (")
+            for (index, column) in columns.enumerated() {
+                if index != 0 { try write(", ") }
+                try identifier(column)
+            }
+            try write(")")
+        }
+        guard let query = statement.query else { throw .emptyClause(.projection) }
+        schemaDefinition = true
+        try write(" AS "); try queryBody(query, expressionDepth: 1)
         return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
@@ -903,6 +925,7 @@ struct SQLiteEmitter {
     }
 
     private mutating func bind(_ value: SQLValue) throws(SQLError) {
+        guard !schemaDefinition else { throw .schemaBindingForbidden }
         guard bindings.count < limits.bindings else { throw .limitExceeded(.bindings) }
         let count: Int
         switch value {

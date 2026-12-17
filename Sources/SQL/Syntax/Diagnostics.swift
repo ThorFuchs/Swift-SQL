@@ -30,6 +30,8 @@ public enum SQLClause: String, Sendable {
     case window
     /// An INSERT column list.
     case insertColumns
+    /// An explicit CREATE VIEW column list.
+    case viewColumns
     /// A RETURNING clause.
     case returning
     /// An UPDATE assignment list.
@@ -116,6 +118,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case invalidReturningWildcard
     /// SQLite does not admit an UPSERT after DEFAULT VALUES.
     case invalidUpsertSource
+    /// A bound parameter cannot be stored in a schema definition.
+    case schemaBindingForbidden
     /// Aggregate argument ordering cannot be attached to count(*).
     case invalidAggregateOrdering
     /// SQLite does not admit aggregate argument ordering in a window call.
@@ -163,6 +167,7 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .mismatchedInsertWidth: "INSERT column and row widths differ"
         case .invalidReturningWildcard: "RETURNING does not admit a qualified wildcard"
         case .invalidUpsertSource: "UPSERT is not admitted after DEFAULT VALUES"
+        case .schemaBindingForbidden: "Bind parameters are not permitted in schema definitions"
         case .invalidAggregateOrdering: "Aggregate ordering is not admitted for count(*)"
         case .orderedWindowAggregate: "Aggregate argument ordering is not admitted in a window call"
         case .invalidRegisteredFunctionSignature: "Invalid registered scalar function argument bounds"

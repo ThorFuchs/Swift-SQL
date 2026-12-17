@@ -41,6 +41,12 @@ private struct Fixture: Encodable {
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
+    init(_ id: String, _ statement: SchemaView, profile: SQLiteProfile = .f3b) throws {
+        self.id = id
+        let output = try statement.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
     init(_ id: String, _ statement: SchemaDrop, profile: SQLiteProfile = .f3b) throws {
         self.id = id
         let output = try statement.emit(profile: profile)
@@ -211,6 +217,11 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("f3b-create-view", SchemaView(QualifiedName("view_created"), columns: [Identifier("answer")], query: .select(Select([item(column("n"))]).from(table("view_source"))))),
+        Fixture("f3b-create-temp-view", SchemaView(QualifiedName("view_temp"), columns: [Identifier("x")], temporary: true, query: .select(Select([item(.literal(.integer(7)))])))),
+        Fixture("f3b-create-values-view", SchemaView(QualifiedName("view_values"), columns: [Identifier("v")], query: .values(ValuesQuery([[.literal(.integer(7))]])))),
+        Fixture("f3b-create-view-if-not-exists", SchemaView(QualifiedName("view_existing"), ifNotExists: true, query: .select(Select([item(.literal(.integer(999)))])))),
+        Fixture("f3b-create-view-duplicate", SchemaView(QualifiedName("view_existing"), query: .select(Select([item(.literal(.integer(999)))])))),
         Fixture("f3b-drop-table", SchemaDrop(.table, name: QualifiedName([Identifier("main"), Identifier("drop_table")]))),
         Fixture("f3b-drop-index", SchemaDrop(.index, name: QualifiedName("drop_index"))),
         Fixture("f3b-drop-view", SchemaDrop(.view, name: QualifiedName("drop_view"))),

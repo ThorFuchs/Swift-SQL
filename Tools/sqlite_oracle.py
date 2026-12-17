@@ -117,6 +117,11 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3b-create-view": ("CREATE VIEW view_created(answer) AS SELECT n FROM view_source", [], {"schemaView": {"name": "view_created", "schema": "main", "columns": ["answer"], "rows": [(1,), (2,)], "created": True}}),
+        "f3b-create-temp-view": ("CREATE TEMP VIEW view_temp(x) AS SELECT 7", [], {"schemaView": {"name": "view_temp", "schema": "temp", "columns": ["x"], "rows": [(7,)], "created": True}}),
+        "f3b-create-values-view": ("CREATE VIEW view_values(v) AS VALUES (7)", [], {"schemaView": {"name": "view_values", "schema": "main", "columns": ["v"], "rows": [(7,)], "created": True}}),
+        "f3b-create-view-if-not-exists": ("CREATE VIEW IF NOT EXISTS view_existing AS SELECT 999", [], {"schemaView": {"name": "view_existing", "schema": "main", "columns": ["n"], "rows": [(1,), (2,)], "created": False}}),
+        "f3b-create-view-duplicate": ("CREATE VIEW view_existing AS SELECT 999", [], {"schemaView": {"name": "view_existing", "schema": "main", "created": False, "error": "already exists", "errorPrefix": "view "}}),
         "f3b-drop-table": ("DROP TABLE main.drop_table", [], {"schema": {"removed": "drop_table"}}),
         "f3b-drop-index": ("DROP INDEX drop_index", [], {"schema": {"removed": "drop_index"}}),
         "f3b-drop-view": ("DROP VIEW drop_view", [], {"schema": {"removed": "drop_view"}}),
@@ -770,6 +775,54 @@ def parameter_slots(sql):
     return slots
 
 
+def verify_schema_view(sql, bindings, expected):
+    """Check native view metadata, results and rollback against an independent database."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        connection.executescript("CREATE TABLE view_source(n INTEGER); INSERT INTO view_source VALUES(1),(2); "
+                                 "CREATE VIEW view_existing AS SELECT n FROM view_source;")
+        def snapshot():
+            result = []
+            for schema in ("main", "temp"):
+                result += [(schema, *row) for row in connection.execute(
+                    f"SELECT type,name,tbl_name,sql FROM {schema}.sqlite_schema WHERE name GLOB 'view_*' ORDER BY name").fetchall()]
+            return result
+        before = snapshot()
+        connection.execute("BEGIN")
+        try:
+            connection.execute(sql, bindings)
+        except sqlite3.Error as error:
+            if ("error" not in expected or expected["error"] not in str(error)
+                    or not str(error).startswith(expected.get("errorPrefix", ""))):
+                raise AssertionError("unexpected native CREATE VIEW error") from error
+        else:
+            if "error" in expected:
+                raise AssertionError("expected native CREATE VIEW error was not raised")
+        after = snapshot()
+        if expected["created"]:
+            added = [row for row in after if row not in before]
+            if len(added) != 1 or added[0][:4] != (expected["schema"], "view", expected["name"], expected["name"]) or not added[0][4]:
+                raise AssertionError("created view metadata differs")
+            if [row for row in after if row != added[0]] != before:
+                raise AssertionError("CREATE VIEW unexpectedly changed existing metadata")
+        elif exact(after) != exact(before):
+            raise AssertionError("existing schema unexpectedly changed")
+        if "error" not in expected:
+            # The fixture's name is a fixed independent reference, not SQL input.
+            cursor = connection.execute('SELECT * FROM "' + expected["name"] + '" ORDER BY 1')
+            if [item[0] for item in cursor.description] != expected["columns"] or exact(cursor.fetchall()) != exact(expected["rows"]):
+                raise AssertionError("created view columns or rows differ")
+        if not connection.in_transaction:
+            raise AssertionError("CREATE VIEW unexpectedly ended transaction")
+        connection.rollback()
+        if exact(snapshot()) != exact(before):
+            raise AssertionError("view rollback failed to restore metadata")
+    finally:
+        connection.close()
+
+
 def verify_schema_drop(sql, bindings, expected):
     """Compare SQLite schema metadata before, after and after rollback on a disposable connection."""
     connection = sqlite3.connect(":memory:")
@@ -960,6 +1013,16 @@ def main():
                 raise RuntimeError("likelihood negative control unexpectedly succeeded")
         report["likelihoodNegativeControls"] = "PASS: integer token and bound probability rejected natively"
 
+        for view_sql in ("CREATE VIEW prohibited_parameter AS SELECT ?", "CREATE TEMP VIEW prohibited_parameter AS SELECT ?"):
+            try:
+                connection.execute(view_sql, (7,))
+            except sqlite3.OperationalError as error:
+                if "parameters are not allowed in views" not in str(error):
+                    raise RuntimeError("unexpected CREATE VIEW parameter control error") from error
+            else:
+                raise RuntimeError("CREATE VIEW parameter control unexpectedly succeeded")
+        report["schemaViewBindingNegativeControl"] = "PASS: native SQLite rejects bind parameters in main and temporary views"
+
         for fixture in document["fixtures"]:
             result = {"id": fixture["id"], "status": "FAIL"}
             try:
@@ -978,6 +1041,13 @@ def main():
                     plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
                     if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
                         raise AssertionError("native query plan contradicts the explicit index requirement")
+                if isinstance(expected, dict) and "schemaView" in expected:
+                    verify_schema_view(reference_sql, reference_bindings, expected["schemaView"])
+                    verify_schema_view(sql, bindings, expected["schemaView"])
+                    outcome = "expected-native-error" if "error" in expected["schemaView"] else "schema-and-rollback"
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict) and "schema" in expected:
                     verify_schema_drop(reference_sql, reference_bindings, expected["schema"])
                     verify_schema_drop(sql, bindings, expected["schema"])

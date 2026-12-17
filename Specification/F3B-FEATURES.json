@@ -39,5 +39,25 @@
     ],
     "negativeControl": "Tests/CompileFail/SchemaAsQuery.swift"
   },
-  "scope": "DROP only; no full DDL or trigger-definition claim"
+  "scope": "DROP and CREATE VIEW subsets; no full DDL or trigger-definition claim",
+  "view": {
+    "feature": "schemaView",
+    "rule": "F3B-D02",
+    "forms": [
+      "optional TEMP",
+      "optional IF NOT EXISTS",
+      "optional nonempty column names",
+      "structured query definition"
+    ],
+    "bindings": "rejected recursively",
+    "resultType": "RenderedSchema",
+    "nativeCases": [
+      "f3b-create-view",
+      "f3b-create-temp-view",
+      "f3b-create-values-view",
+      "f3b-create-view-if-not-exists",
+      "f3b-create-view-duplicate"
+    ],
+    "nativeBindingControl": "main and temporary CREATE VIEW reject parameters"
+  }
 }

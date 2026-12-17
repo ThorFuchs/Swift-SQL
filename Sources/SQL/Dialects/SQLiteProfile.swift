@@ -106,6 +106,8 @@ public enum SQLiteFeature: String, Sendable {
     case upsertDoUpdate
     /// Structured DROP TABLE, INDEX, VIEW and TRIGGER statements.
     case schemaDrop
+    /// Structured CREATE VIEW with a query definition.
+    case schemaView
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -199,6 +201,7 @@ public struct SQLiteProfile: Sendable {
         case .upsertDoNothing: f3aEnabled
         case .upsertDoUpdate: f3aEnabled
         case .schemaDrop: f3bEnabled
+        case .schemaView: f3bEnabled
         }
     }
 }

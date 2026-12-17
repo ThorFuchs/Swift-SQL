@@ -406,6 +406,15 @@ def main():
                 or drop["negativeControl"] != "Tests/CompileFail/SchemaAsQuery.swift"
                 or drop["nativeCases"] != ["f3b-drop-table", "f3b-drop-index", "f3b-drop-view", "f3b-drop-trigger", "f3b-drop-if-exists", "f3b-drop-index-if-exists", "f3b-drop-view-if-exists", "f3b-drop-trigger-if-exists", "f3b-drop-missing"]):
             raise RuntimeError("F3B DROP ledger differs from its declared forms")
+        view = f3b["view"]
+        view_source = (ROOT / "Sources/SQL/Syntax/SchemaView.swift").read_text()
+        if (view["feature"] != "schemaView" or view["rule"] != "F3B-D02"
+                or view["forms"] != ["optional TEMP", "optional IF NOT EXISTS", "optional nonempty column names", "structured query definition"]
+                or view["bindings"] != "rejected recursively" or view["resultType"] != "RenderedSchema"
+                or view["nativeCases"] != ["f3b-create-view", "f3b-create-temp-view", "f3b-create-values-view", "f3b-create-view-if-not-exists", "f3b-create-view-duplicate"]
+                or view["nativeBindingControl"] != "main and temporary CREATE VIEW reject parameters"
+                or "public struct SchemaView:" not in view_source):
+            raise RuntimeError("F3B CREATE VIEW ledger differs from its declared forms")
         report["f3bFeatures"] = f3b
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
@@ -540,7 +549,7 @@ def main():
         oracle_result = run("sqlite-oracle", oracle_command, env=oracle_environment, expect=None)
         oracle = json.loads(oracle_result.stdout)
         report["nativeOracle"] = {key: oracle[key] for key in (
-            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "fixtureSHA256"
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "schemaViewBindingNegativeControl", "fixtureSHA256"
         ) if key in oracle}
         if oracle_result.returncode != 0 or oracle.get("status") != "PASS":
             if oracle.get("status") == "HOLD":

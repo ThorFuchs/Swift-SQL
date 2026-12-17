@@ -460,3 +460,22 @@ let result = try drop.emit(profile: .f3b)
 precondition(result.sql == "DROP VIEW IF EXISTS \"main\".\"old_view\"")
 precondition(result.bindings.isEmpty)
 ```
+
+## Creating views
+
+``SchemaView`` constructs a view from a structured query, with optional `TEMP`,
+`IF NOT EXISTS` and a nonempty explicit column list. SQLite determines query
+legality, column widths, name resolution and existing-object behavior. The
+stored schema definition cannot contain bind parameters: emission rejects them,
+even inside nested queries, rather than converting runtime values into SQL.
+The result is ``RenderedSchema`` and carries no execution authority.
+
+```swift
+import SQL
+
+let query = Query.select(Select([.expression(.literal(.integer(7)), alias: nil)]))
+let view = SchemaView(QualifiedName("answer"), columns: [Identifier("n")], query: query)
+let result = try view.emit(profile: .f3b)
+precondition(result.sql == "CREATE VIEW \"answer\" (\"n\") AS SELECT 7")
+precondition(result.bindings.isEmpty)
+```
