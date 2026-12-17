@@ -2,7 +2,7 @@
   "format": "swift-sql-f2d-feature-v1",
   "profile": "SQLiteProfile.f2d",
   "sqliteProfileVersion": "3.54.1",
-  "scope": "Checked JSON/JSONB scalar, aggregate, table-valued subsets and FTS5 auxiliary calls; no complete F2D or capability claim",
+  "scope": "Checked JSON/JSONB scalar, aggregate, table-valued subsets and FTS5 read/query subsets; no complete F2D or capability claim",
   "jsonFunctions": {
     "feature": "jsonFunctions",
     "rule": "F2D-J01",
@@ -278,6 +278,25 @@
     "nativeCases": [
       "f2d-fts5-auxiliary",
       "f2d-fts5-auxiliary-missing"
+    ],
+    "source": "https://www.sqlite.org/fts5.html",
+    "sourceSHA256": "ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "fts5TableQuery": {
+    "feature": "fts5TableQuery",
+    "rule": "F2D-F02",
+    "shape": "one- or two-component table name with one structured query argument and explicit alias",
+    "roles": [
+      "aliased FROM",
+      "aliased JOIN"
+    ],
+    "nativeCases": [
+      "f2d-fts5-table-query",
+      "f2d-fts5-table-join",
+      "f2d-fts5-equality",
+      "f2d-fts5-rank",
+      "f2d-fts5-query-invalid"
     ],
     "source": "https://www.sqlite.org/fts5.html",
     "sourceSHA256": "ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d",

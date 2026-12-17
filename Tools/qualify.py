@@ -316,7 +316,14 @@ def main():
                 or fts5_cases != [{"case": item["case"], "sql": item["sql"]} for item in expected_fts5]
                 or fts5["nativeCases"] != ["f2d-fts5-auxiliary", "f2d-fts5-auxiliary-missing"]):
             raise RuntimeError("F2D FTS5 auxiliary ledger differs from its declared signatures")
-        report["f2dFeatures"] = {"jsonFunctions": json_features, "jsonMutation": json_mutation, "jsonAggregates": json_aggregates, "jsonTableFunctions": json_tables, "fts5Functions": fts5, "scope": f2d["scope"]}
+        fts5_table = f2d["fts5TableQuery"]
+        select_source = (ROOT / "Sources/SQL/Syntax/Select.swift").read_text()
+        if (fts5_table["feature"] != "fts5TableQuery" or fts5_table["rule"] != "F2D-F02"
+                or fts5_table["roles"] != ["aliased FROM", "aliased JOIN"]
+                or fts5_table["nativeCases"] != ["f2d-fts5-table-query", "f2d-fts5-table-join", "f2d-fts5-equality", "f2d-fts5-rank", "f2d-fts5-query-invalid"]
+                or "public func fromFTS5(" not in select_source or "public func joinFTS5(" not in select_source):
+            raise RuntimeError("F2D FTS5 table-query ledger differs from its declared forms")
+        report["f2dFeatures"] = {"jsonFunctions": json_features, "jsonMutation": json_mutation, "jsonAggregates": json_aggregates, "jsonTableFunctions": json_tables, "fts5Functions": fts5, "fts5TableQuery": fts5_table, "scope": f2d["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

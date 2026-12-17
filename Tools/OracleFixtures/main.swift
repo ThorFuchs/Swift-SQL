@@ -131,6 +131,20 @@ private func fixtures() throws -> [Fixture] {
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
     return try [
+        Fixture("f2d-fts5-table-query", Select([
+            item(column("f", "body")), item(.fts5(.bm25, table: Identifier("docs_fts"), arguments: [.bind(.real(2.0))])),
+        ]).fromFTS5(QualifiedName([Identifier("main"), Identifier("docs_fts")]), query: .bind(.text("red")), as: Identifier("f"))
+            .orderBy([OrderingTerm(.expression(column("f", "rowid")))]), profile: .f2d),
+        Fixture("f2d-fts5-table-join", Select([item(column("t", "n")), item(column("f", "body"))])
+            .from(table("sort_numbers", as: "t"))
+            .joinFTS5(.cross, QualifiedName("docs_fts"), query: .bind(.text("red")), as: Identifier("f"), constraint: .none)
+            .orderBy([OrderingTerm(.expression(column("t", "n")))]), profile: .f2d),
+        Fixture("f2d-fts5-equality", Select([item(column("body"))]).from(table("docs_fts"))
+            .where(.binary(column("docs_fts"), .equal, .bind(.text("red")))), profile: .f2d),
+        Fixture("f2d-fts5-rank", Select([item(column("rank"))])
+            .fromFTS5(QualifiedName("docs_fts"), query: .bind(.text("red")), as: Identifier("f")), profile: .f2d),
+        Fixture("f2d-fts5-query-invalid", Select([item(column("f", "body"))])
+            .fromFTS5(QualifiedName("docs_fts"), query: .bind(.text("red AND")), as: Identifier("f")), profile: .f2d),
         Fixture("f2d-fts5-auxiliary", Select([
             item(column("rowid")),
             item(.fts5(.bm25, table: Identifier("docs_fts"), arguments: [.bind(.real(2.0))])),

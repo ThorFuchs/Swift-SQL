@@ -2,6 +2,26 @@ import SQL
 import Testing
 
 @Test
+func fts5TableQueriesPreserveNamesBindingsAndBudgets() throws {
+    let table = QualifiedName([Identifier("main"), Identifier("docs_fts")])
+    let query = Select { AllColumns() }.fromFTS5(table, query: .bind(.text("red OR blue")), as: Identifier("f"))
+    #expect(throws: SQLError.unsupportedFeature(.fts5TableQuery)) { try query.emit(profile: .f2c) }
+    let result = try query.emit(profile: .f2d, limits: SQLLimits(nodes: 4, depth: 2))
+    #expect(result.sql == "SELECT * FROM \"main\".\"docs_fts\"(?1) AS \"f\"")
+    #expect(result.bindings == [.text("red OR blue")])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2d, limits: SQLLimits(nodes: 3)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2d, limits: SQLLimits(depth: 1)) }
+    let joined = Select { Bind(.integer(1)) }.from(TableReference(QualifiedName("t")))
+        .joinFTS5(.cross, QualifiedName("docs_fts"), query: .bind(.text("red")), as: Identifier("f"), constraint: .none)
+    let joinedResult = try joined.emit(profile: .f2d)
+    #expect(joinedResult.sql == "SELECT ?1 FROM \"t\" CROSS JOIN \"docs_fts\"(?2) AS \"f\"")
+    #expect(joinedResult.bindings == [.integer(1), .text("red")])
+    #expect(throws: SQLError.invalidQualification(.table, components: 0)) {
+        try Select { AllColumns() }.fromFTS5(QualifiedName([]), query: .bind(.text("red")), as: Identifier("f")).emit(profile: .f2d)
+    }
+}
+
+@Test
 func fts5AuxiliaryFunctionsPreserveTableRoleAndBudgets() throws {
     let call = Expression.fts5(.highlight, table: Identifier("d\"x"), arguments: [.bind(.integer(0)), .bind(.text("[")), .bind(.text("]"))])
     let query = Select { call }

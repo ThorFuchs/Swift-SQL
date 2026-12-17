@@ -283,6 +283,10 @@ func f2aMatchUsesNativeFTS5AndPreservesNativeErrors() async throws {
             .from(TableReference(QualifiedName("docs_fts"))).where(table.matches(Bind(.text("apple")))).emit(profile: .f2d))
         let highlightedRows = try await db.read { tx throws(SQLiteError) in try highlighted.query(in: tx) }
         #expect(highlightedRows.map(\.values) == [[.text(Array("red [apple]".utf8))]])
+        let ftsBody = Expression.column(QualifiedName([Identifier("f"), Identifier("body")]))
+        let tableQuery = SQLiteQuery(try Select { ftsBody }.fromFTS5(QualifiedName("docs_fts"), query: .bind(.text("apple")), as: Identifier("f")).emit(profile: .f2d))
+        let tableRows = try await db.read { tx throws(SQLiteError) in try tableQuery.query(in: tx) }
+        #expect(tableRows.map(\.values) == [[.text(Array("red apple".utf8))]])
         let invalid = SQLiteQuery(try base.where(table.notMatches(Bind(.text("apple")))).emit(profile: .f2a))
         do {
             _ = try await db.read { tx throws(SQLiteError) in try invalid.query(in: tx) }

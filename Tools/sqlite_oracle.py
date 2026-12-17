@@ -34,6 +34,11 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2d-fts5-table-query": ('SELECT f.body,bm25("docs_fts",?) FROM main.docs_fts(?) AS f ORDER BY f.rowid', [2.0,'red'], [('red apple',-1.375e-06)]),
+        "f2d-fts5-table-join": ('SELECT t.n,f.body FROM sort_numbers AS t CROSS JOIN docs_fts(?) AS f ORDER BY t.n', ['red'], [(1,'red apple'),(2,'red apple')]),
+        "f2d-fts5-equality": ('SELECT body FROM docs_fts WHERE docs_fts=?', ['red'], [('red apple',)]),
+        "f2d-fts5-rank": ('SELECT rank FROM docs_fts(?) AS f', ['red'], [(-1e-06,)]),
+        "f2d-fts5-query-invalid": ('SELECT f.body FROM docs_fts(?) AS f', ['red AND'], {"error": "fts5: syntax error"}),
         "f2d-fts5-auxiliary": (
             'SELECT rowid,bm25("docs_fts",?),highlight("docs_fts",0,?,?),snippet("docs_fts",0,?,?,?,5),fts5_get_locale("docs_fts",0) '
             'FROM docs_fts WHERE docs_fts MATCH ? ORDER BY rowid',

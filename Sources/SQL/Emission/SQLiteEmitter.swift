@@ -204,6 +204,8 @@ struct SQLiteEmitter {
                 try write(") AS "); try identifier(alias)
             case .jsonTable(let function, let arguments, let alias):
                 try write(" FROM "); try jsonTable(function, arguments: arguments, alias: alias, depth: expressionDepth + 1)
+            case .fts5Table(let table, let query, let alias):
+                try write(" FROM "); try fts5Table(table, query: query, alias: alias, depth: expressionDepth + 1)
             }
         }
         if !statement.joinContributions.isEmpty && statement.source == nil && statement.derivedSource == nil { throw .joinWithoutFrom }
@@ -218,6 +220,7 @@ struct SQLiteEmitter {
             case .values(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             case .query(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             case .jsonTable(let joinKind, _, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            case .fts5Table(let joinKind, _, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             }
             switch kind {
             case .inner, .left, .cross: break
@@ -255,6 +258,9 @@ struct SQLiteEmitter {
             case .jsonTable(_, let function, let arguments, let alias, _):
                 guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
                 try visit(); try jsonTable(function, arguments: arguments, alias: alias, depth: expressionDepth + 1)
+            case .fts5Table(_, let table, let query, let alias, _):
+                guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
+                try visit(); try fts5Table(table, query: query, alias: alias, depth: expressionDepth + 1)
             }
             switch constraint {
             case .none: break
@@ -607,6 +613,12 @@ struct SQLiteEmitter {
         guard profile.admits(.jsonTableFunctions) else { throw .unsupportedFeature(.jsonTableFunctions) }
         guard function.accepts(arguments.count) else { throw .invalidJSONTableFunctionArity(function) }
         try write(function.rawValue); try write("("); try expressionList(arguments, depth: depth)
+        try write(") AS "); try identifier(alias)
+    }
+
+    private mutating func fts5Table(_ table: QualifiedName, query: Expression, alias: Identifier, depth: Int) throws(SQLError) {
+        guard profile.admits(.fts5TableQuery) else { throw .unsupportedFeature(.fts5TableQuery) }
+        try qualified(table, role: .table); try write("("); try expression(query, depth: depth)
         try write(") AS "); try identifier(alias)
     }
 

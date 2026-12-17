@@ -1,5 +1,22 @@
 # Query construction
 
+## FTS5 table-valued queries
+
+An FTS5 table can be used as an explicitly aliased FROM source or JOIN with
+one structured search expression. The table name is a quoted identifier; the
+bound search value is interpreted by SQLite's FTS5 query language and is not a
+literal-search guarantee. SQLite determines provider availability and context.
+
+```swift
+import SQL
+
+let query = Select { Expression.column(QualifiedName([Identifier("f"), Identifier("body")])) }
+    .fromFTS5(QualifiedName("docs_fts"), query: .bind(.text("red")), as: Identifier("f"))
+let result = try query.emit(profile: .f2d)
+precondition(result.sql == "SELECT \"f\".\"body\" FROM \"docs_fts\"(?1) AS \"f\"")
+precondition(result.bindings == [.text("red")])
+```
+
 ## JSON table-valued sources
 
 The F2D profile admits aliased `json_each`, `json_tree`, `jsonb_each` and

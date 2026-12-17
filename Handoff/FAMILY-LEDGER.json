@@ -2323,7 +2323,8 @@
       "status": "PARTIAL",
       "note": "JSON table-valued sources are admitted in F2D; other table-valued providers require their own checked metadata and capability evidence.",
       "admittedSubforms": [
-        "Structured JSON/JSONB each/tree table-valued functions in aliased FROM and JOIN roles"
+        "Structured JSON/JSONB each/tree table-valued functions in aliased FROM and JOIN roles",
+        "One-query-argument FTS5 table-valued source and JOIN"
       ],
       "remainingSubforms": [
         "pragma_* and other table-valued functions with checked metadata and capability gates"
@@ -2332,7 +2333,8 @@
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
         "https://www.sqlite.org/vtab.html (accessed 2026-12-16; SHA256 e77ba7205504c72268e08bdea35e29e56f3242bd6bc96c6afc6d783cffa903c1)",
-        "Specification/Swift-SQL-F2D.html#F2D-J04"
+        "Specification/Swift-SQL-F2D.html#F2D-J04",
+        "Specification/Swift-SQL-F2D.html#F2D-F02"
       ]
     },
     {
@@ -2629,16 +2631,22 @@
       "form": "FTS5 table-valued query / equality form",
       "originalStage": "G",
       "workPackage": "F2D",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F2D; runtime capability and execution/operational ownership are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2D admits aliased one-query-argument FTS5 table sources and JOINs; native FTS5 interprets the query and provider availability remains separate.",
+      "admittedSubforms": [
+        "FTS5 table(query) in aliased FROM/JOIN and native equality operator using an existing FTS table expression"
+      ],
       "remainingSubforms": [
-        "FTS5 table-valued query and equality forms"
+        "Optional rank-configuration argument and further native contexts and provider/version probes"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)",
+        "Specification/Swift-SQL-F2D.html#F2D-F02",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:fts5TableQueriesPreserveNamesBindingsAndBudgets",
+        "Tools/sqlite_oracle.py:f2d-fts5-table-query,f2d-fts5-table-join,f2d-fts5-equality,f2d-fts5-rank,f2d-fts5-query-invalid"
       ]
     },
     {
@@ -2649,10 +2657,11 @@
       "status": "PARTIAL",
       "note": "F2D admits checked FTS5 auxiliary call syntax; native provider, table context and query-language behavior remain separate.",
       "admittedSubforms": [
-        "bm25(table, weights...), highlight(table, column, prefix, suffix), snippet(table, column, prefix, suffix, ellipsis, tokenCount), fts5_get_locale(table, column)"
+        "bm25(table, weights...), highlight(table, column, prefix, suffix), snippet(table, column, prefix, suffix, ellipsis, tokenCount), fts5_get_locale(table, column)",
+        "Native rank column read from an FTS5 table-valued query"
       ],
       "remainingSubforms": [
-        "rank column and further multi-column, locale, missing-provider and native-context cases"
+        "Rank configuration and further multi-column, locale, missing-provider and native-context cases"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
@@ -2661,7 +2670,8 @@
         "Specification/Swift-SQL-F2D.html#F2D-F01",
         "Specification/F2D-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:fts5AuxiliaryFunctionsPreserveTableRoleAndBudgets",
-        "Tools/sqlite_oracle.py:f2d-fts5-auxiliary,f2d-fts5-auxiliary-missing"
+        "Tools/sqlite_oracle.py:f2d-fts5-auxiliary,f2d-fts5-auxiliary-missing",
+        "Specification/Swift-SQL-F2D.html#F2D-F02"
       ]
     },
     {

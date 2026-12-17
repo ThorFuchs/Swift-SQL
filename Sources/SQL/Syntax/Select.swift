@@ -41,6 +41,8 @@ public indirect enum DerivedSource: Sendable {
     case query(Query, alias: Identifier)
     /// A JSON table-valued function and its explicit alias.
     case jsonTable(JSONTableFunction, [Expression], alias: Identifier)
+    /// An FTS5 table queried with one structured search expression.
+    case fts5Table(QualifiedName, Expression, alias: Identifier)
 }
 
 /// Join keywords; extended forms require the F2B profile.
@@ -110,6 +112,8 @@ public indirect enum JoinContribution: Sendable {
     case query(JoinKind, Query, alias: Identifier, constraint: JoinConstraint)
     /// A JOIN to a JSON table-valued function with its explicit alias.
     case jsonTable(JoinKind, JSONTableFunction, [Expression], alias: Identifier, constraint: JoinConstraint)
+    /// A JOIN to an FTS5 table queried with one search expression.
+    case fts5Table(JoinKind, QualifiedName, Expression, alias: Identifier, constraint: JoinConstraint)
 }
 
 /// An explicit direction for an ORDER BY term.
@@ -295,8 +299,19 @@ public struct Select: Sendable {
         guard constructionError == nil else { return self }
         var copy = self
         guard copy.source == nil && copy.derivedSource == nil else { copy.record(.duplicateClause(.from)); return copy }
-        guard copy.admit(1), copy.admitJSONTableArguments(arguments) else { return copy }
+        guard copy.admit(1), copy.admitSourceArguments(arguments) else { return copy }
         copy.derivedSource = .jsonTable(function, arguments, alias: alias)
+        return copy
+    }
+
+    /// Adds an aliased FTS5 table-valued source with one structured query expression.
+    public func fromFTS5(_ table: QualifiedName, query: Expression, as alias: Identifier) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.source == nil && copy.derivedSource == nil else { copy.record(.duplicateClause(.from)); return copy }
+        guard !table.parts.isEmpty, table.parts.count <= 2 else { copy.record(.invalidQualification(.table, components: table.parts.count)); return copy }
+        guard copy.admit(1), copy.admitSourceArguments([query]) else { return copy }
+        copy.derivedSource = .fts5Table(table, query, alias: alias)
         return copy
     }
 
@@ -395,9 +410,22 @@ public struct Select: Sendable {
         var copy = self
         guard copy.joinContributions.count < SyntaxLimits.maximumClauseItems else { copy.record(.limitExceeded(.clauseItems)); return copy }
         if case .using(let columns) = constraint, columns.count > SyntaxLimits.maximumClauseItems { copy.record(.limitExceeded(.clauseItems)); return copy }
-        guard copy.admit(1), copy.admit(1), copy.admitJSONTableArguments(arguments) else { return copy }
+        guard copy.admit(1), copy.admit(1), copy.admitSourceArguments(arguments) else { return copy }
         if case .on(let expression) = constraint, !copy.admit(expression) { return copy }
         copy.joinContributions.append(.jsonTable(kind, function, arguments, alias: alias, constraint: constraint))
+        return copy
+    }
+
+    /// Appends a JOIN to an aliased FTS5 table-valued query.
+    public func joinFTS5(_ kind: JoinKind, _ table: QualifiedName, query: Expression, as alias: Identifier, constraint: JoinConstraint) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.joinContributions.count < SyntaxLimits.maximumClauseItems else { copy.record(.limitExceeded(.clauseItems)); return copy }
+        if case .using(let columns) = constraint, columns.count > SyntaxLimits.maximumClauseItems { copy.record(.limitExceeded(.clauseItems)); return copy }
+        guard !table.parts.isEmpty, table.parts.count <= 2 else { copy.record(.invalidQualification(.table, components: table.parts.count)); return copy }
+        guard copy.admit(1), copy.admit(1), copy.admitSourceArguments([query]) else { return copy }
+        if case .on(let expression) = constraint, !copy.admit(expression) { return copy }
+        copy.joinContributions.append(.fts5Table(kind, table, query, alias: alias, constraint: constraint))
         return copy
     }
 
@@ -530,7 +558,7 @@ public struct Select: Sendable {
         return admit(1)
     }
 
-    private mutating func admitJSONTableArguments(_ arguments: [Expression]) -> Bool {
+    private mutating func admitSourceArguments(_ arguments: [Expression]) -> Bool {
         guard arguments.count <= SyntaxLimits.maximumClauseItems else { record(.limitExceeded(.clauseItems)); return false }
         for argument in arguments {
             if case .invalid(let error) = argument.syntax { record(error); return false }
