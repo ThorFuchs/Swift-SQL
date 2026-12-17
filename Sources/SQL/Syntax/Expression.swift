@@ -307,6 +307,14 @@ public enum AggregateFunction: Sendable {
     }
 }
 
+/// SQLite string aggregate names admitted by the F2C profile.
+public enum StringAggregateFunction: String, Sendable {
+    /// group_concat(value) or group_concat(value, separator).
+    case groupConcat = "group_concat"
+    /// string_agg(value, separator).
+    case stringAggregate = "string_agg"
+}
+
 /// A bounded aggregate-call role for structured aggregate clauses.
 public struct AggregateCall: Sendable {
     let expression: Expression
@@ -320,6 +328,21 @@ public struct AggregateCall: Sendable {
 
     /// Creates the aggregate count(*) form.
     public static func countAll() -> Self { Self(expression: .countAll()) }
+
+    /// Creates group_concat(value), with optional DISTINCT.
+    public static func groupConcat(_ value: Expression, distinct: Bool = false) -> Self {
+        Self(expression: .stringAggregate(.groupConcat, arguments: [value], distinct: distinct))
+    }
+
+    /// Creates group_concat(value, separator).
+    public static func groupConcat(_ value: Expression, separator: Expression) -> Self {
+        Self(expression: .stringAggregate(.groupConcat, arguments: [value, separator], distinct: false))
+    }
+
+    /// Creates string_agg(value, separator).
+    public static func stringAggregate(_ value: Expression, separator: Expression) -> Self {
+        Self(expression: .stringAggregate(.stringAggregate, arguments: [value, separator], distinct: false))
+    }
 }
 
 /// Caller-supplied scalar function metadata. It does not register or verify a native function.
@@ -560,6 +583,8 @@ public struct Expression: Sendable {
         case function(SQLFunction, [Expression], distinct: Bool)
         /// A caller-described scalar function and ordered argument expressions.
         case registeredFunction(RegisteredScalarFunction, [Expression])
+        /// A typed string aggregate with its fixed arguments.
+        case stringAggregate(StringAggregateFunction, [Expression], distinct: Bool)
         /// An aggregate-call role with an explicit FILTER predicate.
         case aggregateFilter(Expression, predicate: Expression)
         /// A zero-argument window function over an inline specification.
@@ -866,6 +891,10 @@ public struct Expression: Sendable {
     public static func aggregateFilter(_ aggregate: AggregateCall, predicate: Self) -> Self {
         make([aggregate.expression, predicate]) { .aggregateFilter(aggregate.expression, predicate: predicate) }
     }
+
+    static func stringAggregate(_ function: StringAggregateFunction, arguments: [Expression], distinct: Bool) -> Self {
+        make(arguments) { .stringAggregate(function, arguments, distinct: distinct) }
+    }
     /// Forms a zero-argument analytic function over a bounded inline window.
     public static func window(_ function: WindowFunction, over spec: WindowSpec) -> Self {
         windowExpression([], spec: spec) { .windowFunction(function, spec) }
@@ -898,7 +927,7 @@ public struct Expression: Sendable {
 
     /// Forms an aggregate over an inline window with an optional FILTER predicate.
     public static func aggregateWindow(_ aggregate: AggregateCall, predicate: Self? = nil, over spec: WindowSpec) -> Self {
-        if case .function(_, _, let distinct) = aggregate.expression.syntax, distinct {
+        if aggregate.expression.isDistinctAggregate {
             return Self(.invalid(.distinctWindowAggregate))
         }
         var children = [aggregate.expression]
@@ -908,7 +937,7 @@ public struct Expression: Sendable {
 
     /// Forms an aggregate over a named window with an optional FILTER predicate.
     public static func aggregateWindow(_ aggregate: AggregateCall, predicate: Self? = nil, over name: Identifier) -> Self {
-        if case .function(_, _, let distinct) = aggregate.expression.syntax, distinct {
+        if aggregate.expression.isDistinctAggregate {
             return Self(.invalid(.distinctWindowAggregate))
         }
         var children = [aggregate.expression]
@@ -929,6 +958,12 @@ public struct Expression: Sendable {
         guard spec.depth < SyntaxLimits.maximumDepth else { return Self(.invalid(.limitExceeded(.depth))) }
         guard spec.nodeCount <= SyntaxLimits.maximumNodes - nodes else { return Self(.invalid(.limitExceeded(.nodes))) }
         return Self(syntax(), depth: max(depth, spec.depth + 1), nodes: nodes + spec.nodeCount)
+    }
+    private var isDistinctAggregate: Bool {
+        switch syntax {
+        case .function(_, _, let distinct), .stringAggregate(_, _, let distinct): distinct
+        default: false
+        }
     }
     /// Creates the special count(*) expression.
     public static func countAll() -> Self { Self(.countAll) }

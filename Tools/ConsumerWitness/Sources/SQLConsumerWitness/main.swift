@@ -15,6 +15,8 @@ precondition(framedWitness.sql == "SELECT (count(*) OVER (ROWS BETWEEN ?1 PRECED
 let namedWitness = Identifier("w")
 let namedResult = try Select { Expression.window(.rank, over: namedWitness) }.windows([NamedWindow(namedWitness, WindowSpec())]).emit(profile: .f2c)
 precondition(namedResult.sql == "SELECT (rank() OVER \"w\") WINDOW \"w\" AS ()")
+let stringAggregateWitness = try Select { AggregateCall.stringAggregate(.bind(.text("x")), separator: .bind(.text("|"))) }.emit(profile: .f2c)
+precondition(stringAggregateWitness.sql == "SELECT string_agg(?1, ?2)" && stringAggregateWitness.bindings == [.text("x"), .text("|")])
 
 struct Documents: Sendable {
     let id = Field<Int64>("id")

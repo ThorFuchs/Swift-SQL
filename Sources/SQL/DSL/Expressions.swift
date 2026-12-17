@@ -270,7 +270,10 @@ extension Expression: SQLExpressible {
     public var sqlExpression: Expression { self }
 }
 
-extension AggregateCall {
+extension AggregateCall: SQLExpressible {
+    /// The aggregate's structured expression for a projection or other expression role.
+    public var sqlExpression: Expression { expression }
+
     /// Adds an explicit FILTER (WHERE ...) predicate to this aggregate.
     public func filter(_ predicate: some SQLExpressible) -> Expression {
         .aggregateFilter(self, predicate: predicate.sqlExpression)

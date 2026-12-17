@@ -484,6 +484,11 @@ struct SQLiteEmitter {
             }
             try identifier(function.name); try write("(")
             try expressionList(arguments, depth: depth + 1); try write(")")
+        case .stringAggregate(let function, let arguments, let distinct):
+            guard profile.admits(.stringAggregates) else { throw .unsupportedFeature(.stringAggregates) }
+            try write(function.rawValue); try write("(")
+            if distinct { try write("DISTINCT ") }
+            try expressionList(arguments, depth: depth + 1); try write(")")
         case .aggregateFilter(let aggregate, let predicate):
             guard profile.admits(.aggregateFilter) else { throw .unsupportedFeature(.aggregateFilter) }
             try write("("); try expression(aggregate, depth: depth + 1)

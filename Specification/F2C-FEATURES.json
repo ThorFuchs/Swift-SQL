@@ -193,5 +193,43 @@
       "sourceSHA256": "a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e",
       "sourceAccessDate": "2026-12-16"
     }
+  },
+  "stringAggregates": {
+    "feature": "stringAggregates",
+    "rule": "F2C-A02",
+    "functions": [
+      {
+        "case": "groupConcat",
+        "sql": "group_concat",
+        "arities": [
+          1,
+          2
+        ],
+        "distinctArities": [
+          1
+        ]
+      },
+      {
+        "case": "stringAggregate",
+        "sql": "string_agg",
+        "arities": [
+          2
+        ],
+        "distinctArities": []
+      }
+    ],
+    "roles": [
+      "projection",
+      "FILTER",
+      "inline window",
+      "named window"
+    ],
+    "nativeCases": [
+      "f2c-string-aggregates",
+      "f2c-string-aggregate-windows"
+    ],
+    "source": "https://www.sqlite.org/lang_aggfunc.html",
+    "sourceSHA256": "e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577",
+    "sourceAccessDate": "2026-12-16"
   }
 }

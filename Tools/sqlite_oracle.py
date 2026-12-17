@@ -34,6 +34,16 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2c-string-aggregates": (
+            "SELECT group_concat(n), group_concat(n,?), string_agg(n,?), group_concat(DISTINCT n), "
+            "group_concat(n,?) FILTER (WHERE n>?) FROM (SELECT n FROM sort_numbers ORDER BY n) AS s",
+            ["|","/","!",1], [("1,2","1|2","1/2","1,2","2")],
+        ),
+        "f2c-string-aggregate-windows": (
+            "SELECT n, group_concat(n,'|') OVER (ORDER BY n), string_agg(n,'/') OVER (ORDER BY n), group_concat(n) OVER w "
+            "FROM sort_numbers WINDOW w AS (ORDER BY n) ORDER BY n",
+            [], [(1,"1","1","1"), (2,"1|2","1/2","1,2")],
+        ),
         "f2c-named-windows": (
             "SELECT id, row_number() OVER ranked, lag(val,1,-1) OVER ranked, ntile(2) OVER ranked, count(*) OVER ranked, sum(val) FILTER (WHERE val>?) OVER running, "
             "sum(val) OVER (ranked ROWS BETWEEN ? PRECEDING AND CURRENT ROW) FROM window_data "

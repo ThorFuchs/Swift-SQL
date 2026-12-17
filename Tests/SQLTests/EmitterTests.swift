@@ -2,6 +2,24 @@ import SQL
 import Testing
 
 @Test
+func stringAggregatesHaveTypedSignaturesAndSharedBudgets() throws {
+    let grouped = AggregateCall.groupConcat(.bind(.text("a")), separator: .bind(.text("|")))
+    let query = Select { grouped.filter(Bind(.integer(1))) }
+    let result = try query.emit(profile: .f2c, limits: SQLLimits(nodes: 7, depth: 3))
+    #expect(result.sql == "SELECT (group_concat(?1, ?2) FILTER (WHERE ?3))")
+    #expect(result.bindings == [.text("a"), .text("|"), .integer(1)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2c, limits: SQLLimits(nodes: 6)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2c, limits: SQLLimits(depth: 2)) }
+    #expect(throws: SQLError.unsupportedFeature(.stringAggregates)) { try Select { grouped }.emit(profile: .f2b) }
+    let distinct = AggregateCall.groupConcat(.bind(.text("x")), distinct: true)
+    #expect(try Select { distinct }.emit(profile: .f2c).sql == "SELECT group_concat(DISTINCT ?1)")
+    #expect(try Select { AggregateCall.stringAggregate(.bind(.text("x")), separator: .bind(.text("/"))) }.emit(profile: .f2c).sql == "SELECT string_agg(?1, ?2)")
+    #expect(throws: SQLError.distinctWindowAggregate) { try Select { distinct.over(WindowSpec()) }.emit(profile: .f2c) }
+    #expect(throws: SQLError.distinctWindowAggregate) { try Select { distinct.over(Identifier("w")) }.emit(profile: .f2c) }
+    #expect(try Select { grouped.over(WindowSpec()) }.emit(profile: .f2c).sql == "SELECT (group_concat(?1, ?2) OVER ())")
+}
+
+@Test
 func namedWindowsPreserveBindingsAndStatementBudgets() throws {
     let base = Identifier("base")
     let name = Identifier("w\"x")

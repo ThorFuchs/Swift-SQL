@@ -1,5 +1,22 @@
 # Expression reference
 
+## String aggregates
+
+The F2C profile admits `group_concat(value)` with optional DISTINCT,
+`group_concat(value, separator)` and `string_agg(value, separator)` as typed
+``AggregateCall`` values. They can be projected, filtered or used over a
+window. DISTINCT window aggregates are rejected. SQLite determines aggregate
+input order unless an admitted ordering structure specifies it.
+
+```swift
+import SQL
+
+let call = AggregateCall.groupConcat(.column(QualifiedName("value")), separator: .bind(.text("|")))
+let result = try Select { call }.emit(profile: .f2c)
+precondition(result.sql == "SELECT group_concat(\"value\", ?1)")
+precondition(result.bindings == [.text("|")])
+```
+
 ## Inline windows
 
 The F2C profile admits `row_number`, `rank`, `dense_rank`, `percent_rank`,

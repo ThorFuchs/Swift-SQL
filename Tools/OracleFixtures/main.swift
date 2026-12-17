@@ -129,7 +129,21 @@ private func fixtures() throws -> [Fixture] {
     let runningWindow = Identifier("running")
     let rankDefinition = NamedWindow(rankWindow, WindowSpec(base: baseWindow, orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
+    let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
     return try [
+        Fixture("f2c-string-aggregates", Select([
+            item(AggregateCall.groupConcat(column("n")).sqlExpression),
+            item(AggregateCall.groupConcat(column("n"), separator: .bind(.text("|"))).sqlExpression),
+            item(AggregateCall.stringAggregate(column("n"), separator: .bind(.text("/"))).sqlExpression),
+            item(AggregateCall.groupConcat(column("n"), distinct: true).sqlExpression),
+            item(AggregateCall.groupConcat(column("n"), separator: .bind(.text("!"))).filter(SQL.Expression.binary(column("n"), .greaterThan, .bind(.integer(1))))),
+        ]).from(sortedNumbers, as: Identifier("s")), profile: .f2c),
+        Fixture("f2c-string-aggregate-windows", Select([
+            item(column("n")),
+            item(AggregateCall.groupConcat(column("n"), separator: .literal(.text("|"))).over(WindowSpec(orderBy: [WindowOrdering(column("n"))]))),
+            item(AggregateCall.stringAggregate(column("n"), separator: .literal(.text("/"))).over(WindowSpec(orderBy: [WindowOrdering(column("n"))]))),
+            item(AggregateCall.groupConcat(column("n")).over(Identifier("w"))),
+        ]).from(table("sort_numbers")).windows([NamedWindow(Identifier("w"), WindowSpec(orderBy: [WindowOrdering(column("n"))]))]).orderBy([OrderingTerm(.expression(column("n")))]), profile: .f2c),
         Fixture("f2c-named-windows", Select([
             item(column("id")),
             item(.window(.rowNumber, over: rankWindow)),

@@ -76,6 +76,8 @@ public enum SQLiteFeature: String, Sendable {
     case windowFrames
     /// Named window definitions, references and base-window inheritance.
     case namedWindows
+    /// Typed group_concat and string_agg aggregate signatures.
+    case stringAggregates
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -139,6 +141,7 @@ public struct SQLiteProfile: Sendable {
         case .inlineWindows: f2cEnabled
         case .windowFrames: f2cEnabled
         case .namedWindows: f2cEnabled
+        case .stringAggregates: f2cEnabled
         }
     }
 }
