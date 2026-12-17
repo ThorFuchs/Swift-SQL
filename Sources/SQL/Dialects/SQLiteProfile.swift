@@ -98,6 +98,8 @@ public enum SQLiteFeature: String, Sendable {
     case deleteStatement
     /// A named FROM source on UPDATE.
     case updateFrom
+    /// Structured row-value assignments in UPDATE.
+    case tupleAssignments
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -182,6 +184,7 @@ public struct SQLiteProfile: Sendable {
         case .updateStatement: f3aEnabled
         case .deleteStatement: f3aEnabled
         case .updateFrom: f3aEnabled
+        case .tupleAssignments: f3aEnabled
         }
     }
 }

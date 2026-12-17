@@ -126,6 +126,17 @@
         "f3a-update-from",
         "f3a-update-from-index"
       ]
+    },
+    "tupleAssignments": {
+      "feature": "tupleAssignments",
+      "rule": "F3A-U03",
+      "forms": [
+        "row value with matching width of at least two",
+        "ordered mix with single-column assignments"
+      ],
+      "nativeCases": [
+        "f3a-update-tuple"
+      ]
     }
   },
   "delete": {

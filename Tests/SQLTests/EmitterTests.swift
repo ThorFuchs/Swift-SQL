@@ -2,6 +2,24 @@ import SQL
 import Testing
 
 @Test
+func tupleAssignmentsPreserveMixedOrderAndBudgets() throws {
+    let tuple = TupleAssignment([Identifier("id"), Identifier("label")], row: RowValue([.bind(.integer(2)), .bind(.text("new"))]))
+    let update = Update(QualifiedName("mut_items"), contributions: [
+        .column(Assignment(Identifier("label"), value: .bind(.text("first")))), .tuple(tuple),
+    ]).where(.binary(.column(QualifiedName("id")), .equal, .bind(.integer(1))))
+        .returning([.expression(.column(QualifiedName("id")), alias: nil), .expression(.column(QualifiedName("label")), alias: nil)])
+    let output = try update.emit(profile: .f3a, limits: SQLLimits(nodes: 15, depth: 2))
+    #expect(output.sql == "UPDATE \"mut_items\" SET \"label\" = ?1, (\"id\", \"label\") = (?2, ?3) WHERE (\"id\" = ?4) RETURNING \"id\", \"label\"")
+    #expect(output.bindings == [.text("first"), .integer(2), .text("new"), .integer(1)])
+    #expect(update.assignments.count == 1 && update.assignmentContributions.count == 2)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try update.emit(profile: .f3a, limits: SQLLimits(nodes: 14)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try update.emit(profile: .f3a, limits: SQLLimits(depth: 1)) }
+    let invalid = TupleAssignment([Identifier("id")], row: RowValue([.literal(.integer(1)), .literal(.integer(2))]))
+    #expect(throws: SQLError.mismatchedRowArity) { try Update(QualifiedName("t"), contributions: [.tuple(invalid)]).emit(profile: .f3a) }
+    #expect(throws: SQLError.unsupportedFeature(.updateStatement)) { try update.emit(profile: .f2d) }
+}
+
+@Test
 func updateFromSharesStatementBudgetsAndBindingOrder() throws {
     let targetID = Expression.column(QualifiedName([Identifier("m"), Identifier("id")]))
     let sourceID = Expression.column(QualifiedName([Identifier("s"), Identifier("id")]))

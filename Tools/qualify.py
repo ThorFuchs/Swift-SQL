@@ -362,6 +362,12 @@ def main():
                 or update_from["nativeCases"] != ["f3a-update-from", "f3a-update-from-index"]
                 or "public func from(_ source: TableReference)" not in update_source):
             raise RuntimeError("F3A UPDATE FROM ledger differs from its declared forms")
+        tuples = update["tupleAssignments"]
+        if (tuples["feature"] != "tupleAssignments" or tuples["rule"] != "F3A-U03"
+                or tuples["forms"] != ["row value with matching width of at least two", "ordered mix with single-column assignments"]
+                or tuples["nativeCases"] != ["f3a-update-tuple"] or "public struct TupleAssignment:" not in update_source
+                or "public enum AssignmentContribution:" not in update_source):
+            raise RuntimeError("F3A tuple assignment ledger differs from its declared forms")
         report["f3aFeatures"] = {"insert": insert, "update": update, "delete": delete, "scope": f3a["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]

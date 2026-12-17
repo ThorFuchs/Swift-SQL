@@ -149,6 +149,11 @@ private func fixtures() throws -> [Fixture] {
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
     return try [
+        Fixture("f3a-update-tuple", Update(QualifiedName("mut_items"), contributions: [
+            .column(Assignment(Identifier("label"), value: .bind(.text("first")))),
+            .tuple(TupleAssignment([Identifier("id"), Identifier("label")], row: RowValue([.bind(.integer(2)), .bind(.text("new"))]))),
+        ]).where(.binary(column("id"), .equal, .bind(.integer(1))))
+            .returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),
         Fixture("f3a-update-from", Update(QualifiedName("mut_items"), alias: Identifier("m"), assignments: [Assignment(Identifier("label"), value: column("s", "newlabel"))])
             .from(table("mut_source", as: "s"))
             .where(.binary(.binary(column("m", "id"), .equal, column("s", "id")), .and, .binary(column("m", "id"), .greaterThan, .bind(.integer(1)))))

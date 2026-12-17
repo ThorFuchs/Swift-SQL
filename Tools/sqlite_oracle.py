@@ -34,6 +34,10 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f3a-update-tuple": (
+            "UPDATE mut_items SET label=?,(id,label)=(?,?) WHERE id=? RETURNING id,label", ['first',2,'new',1],
+            {"mutation": {"after": [(2,'new'),(5,'keep')], "returned": [(2,'new')]}},
+        ),
         "f3a-update-from": (
             "UPDATE mut_items AS m SET label=s.newlabel FROM mut_source AS s WHERE m.id=s.id AND m.id>? RETURNING id,label,?", [1,99],
             {"mutation": {"after": [(1,'existing'),(5,'from-five')], "returned": [(5,'from-five',99)]}},

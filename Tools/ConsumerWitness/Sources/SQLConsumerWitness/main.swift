@@ -40,6 +40,9 @@ let deleteWitness = try Delete(from: QualifiedName("items")).where(Expression.co
 precondition(updateWitness.sql == "UPDATE \"items\" SET \"name\" = ?1" && updateWitness.bindings == [.text("x")])
 let updateFromWitness = try Update(QualifiedName("items"), assignments: [Assignment(Identifier("name"), value: .bind(.text("x")))]).from(TableReference(QualifiedName("other"))).emit(profile: .f3a)
 precondition(updateFromWitness.sql == "UPDATE \"items\" SET \"name\" = ?1 FROM \"other\"" && updateFromWitness.bindings == [.text("x")])
+let tupleWitness = TupleAssignment([Identifier("id"), Identifier("name")], row: RowValue([.bind(.integer(2)), .bind(.text("x"))]))
+let tupleUpdateWitness = try Update(QualifiedName("items"), contributions: [.tuple(tupleWitness)]).emit(profile: .f3a)
+precondition(tupleUpdateWitness.sql == "UPDATE \"items\" SET (\"id\", \"name\") = (?1, ?2)" && tupleUpdateWitness.bindings == [.integer(2), .text("x")])
 precondition(deleteWitness.sql == "DELETE FROM \"items\" WHERE (\"id\" = ?1)" && deleteWitness.bindings == [.integer(1)])
 
 struct Documents: Sendable {

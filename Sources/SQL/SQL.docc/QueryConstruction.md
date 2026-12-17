@@ -43,6 +43,9 @@ the consumer determine effects, transaction policy and returned rows. Omitting
 WHERE retains SQLite's native all-rows behavior.
 UPDATE can also use one structured named FROM source. SQLite determines which
 source row supplies values when multiple rows match a target row.
+Ordered ``AssignmentContribution`` values can mix single-column assignments
+with ``TupleAssignment`` row values. The tuple's column and row widths must
+match; subquery-valued tuple assignments remain outside this form.
 
 ```swift
 import SQL
@@ -52,6 +55,15 @@ let update = Update(QualifiedName("people"), assignments: [Assignment(Identifier
 let result = try update.emit(profile: .f3a)
 precondition(result.sql == "UPDATE \"people\" SET \"name\" = ?1 WHERE (\"id\" = ?2)")
 precondition(result.bindings == [.text("Lin"), .integer(1)])
+```
+
+```swift
+import SQL
+
+let tuple = TupleAssignment([Identifier("id"), Identifier("name")], row: RowValue([.bind(.integer(2)), .bind(.text("Lin"))]))
+let result = try Update(QualifiedName("people"), contributions: [.tuple(tuple)]).emit(profile: .f3a)
+precondition(result.sql == "UPDATE \"people\" SET (\"id\", \"name\") = (?1, ?2)")
+precondition(result.bindings == [.integer(2), .text("Lin")])
 ```
 
 ## FTS5 table-valued queries

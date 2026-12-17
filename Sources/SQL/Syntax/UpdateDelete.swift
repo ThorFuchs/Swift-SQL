@@ -9,6 +9,40 @@ public struct Assignment: Sendable {
     public init(_ column: Identifier, value: Expression) { self.column = column; self.value = value }
 }
 
+/// A bounded multi-column assignment from one structured row value.
+public struct TupleAssignment: Sendable {
+    /// Ordered unqualified target column names.
+    public let columns: [Identifier]
+    /// The structured row value.
+    public let row: RowValue
+    /// The first construction diagnostic, if any.
+    public let diagnostic: SQLError?
+
+    private init(error: SQLError) {
+        columns = []; row = RowValue([]); diagnostic = error
+    }
+
+    private init(columns: [Identifier], row: RowValue) {
+        self.columns = columns; self.row = row; self.diagnostic = nil
+    }
+
+    /// Constructs a tuple assignment with matching nonempty column and row widths.
+    public init(_ columns: [Identifier], row: RowValue) {
+        if let error = row.diagnostic { self.init(error: error); return }
+        guard columns.count <= SyntaxLimits.maximumClauseItems else { self.init(error: .limitExceeded(.clauseItems)); return }
+        guard columns.count == row.elements.count else { self.init(error: .mismatchedRowArity); return }
+        self.init(columns: columns, row: row)
+    }
+}
+
+/// An ordered single-column or tuple UPDATE assignment.
+public enum AssignmentContribution: Sendable {
+    /// One scalar assignment.
+    case column(Assignment)
+    /// A row-value assignment to multiple columns.
+    case tuple(TupleAssignment)
+}
+
 /// SQLite UPDATE conflict actions; SQLite determines constraint behavior.
 public enum UpdateConflict: String, Sendable {
     /// UPDATE OR ROLLBACK.
@@ -38,6 +72,13 @@ struct MutationState: Sendable {
         if case .invalid(let error) = expression.syntax { diagnostic = error; return false }
         guard expression.nodeCount <= SyntaxLimits.maximumNodes - nodes else { diagnostic = .limitExceeded(.nodes); return false }
         nodes += expression.nodeCount; return true
+    }
+
+    mutating func admit(_ row: RowValue) -> Bool {
+        if let error = row.diagnostic { diagnostic = error; return false }
+        guard row.depth <= SyntaxLimits.maximumDepth else { diagnostic = .limitExceeded(.depth); return false }
+        guard row.nodeCount <= SyntaxLimits.maximumNodes - nodes else { diagnostic = .limitExceeded(.nodes); return false }
+        nodes += row.nodeCount; return true
     }
 
     mutating func addPredicate(_ condition: Expression) {
@@ -70,8 +111,12 @@ public struct Update: Sendable {
     public let table: QualifiedName
     /// Optional target alias.
     public let alias: Identifier?
-    /// Ordered column assignments.
-    public let assignments: [Assignment]
+    /// All single-column and tuple assignment contributions in source order.
+    public let assignmentContributions: [AssignmentContribution]
+    /// Single-column assignments in their original relative order.
+    public var assignments: [Assignment] {
+        assignmentContributions.compactMap { if case .column(let assignment) = $0 { return assignment }; return nil }
+    }
     /// Optional SQLite conflict action.
     public let conflict: UpdateConflict?
     /// An optional named FROM source.
@@ -85,12 +130,12 @@ public struct Update: Sendable {
     public var returningItems: [Selection]? { state.returningItems }
 
     private init(error: SQLError) {
-        table = QualifiedName(""); alias = nil; assignments = []; conflict = nil; source = nil
+        table = QualifiedName(""); alias = nil; assignmentContributions = []; conflict = nil; source = nil
         state = MutationState(); state.diagnostic = error
     }
 
-    private init(table: QualifiedName, alias: Identifier?, assignments: [Assignment], conflict: UpdateConflict?, state: MutationState) {
-        self.table = table; self.alias = alias; self.assignments = assignments; self.conflict = conflict; self.source = nil; self.state = state
+    private init(table: QualifiedName, alias: Identifier?, contributions: [AssignmentContribution], conflict: UpdateConflict?, state: MutationState) {
+        self.table = table; self.alias = alias; self.assignmentContributions = contributions; self.conflict = conflict; self.source = nil; self.state = state
     }
 
     /// Constructs UPDATE with a nonempty bounded assignment list.
@@ -98,11 +143,26 @@ public struct Update: Sendable {
         guard !table.parts.isEmpty, table.parts.count <= 2 else { self.init(error: .invalidQualification(.table, components: table.parts.count)); return }
         guard !assignments.isEmpty else { self.init(error: .emptyClause(.assignments)); return }
         guard assignments.count <= SyntaxLimits.maximumClauseItems else { self.init(error: .limitExceeded(.clauseItems)); return }
+        self.init(table, alias: alias, contributions: assignments.map(AssignmentContribution.column), conflict: conflict)
+    }
+
+    /// Constructs UPDATE with ordered scalar and tuple assignment contributions.
+    public init(_ table: QualifiedName, alias: Identifier? = nil, contributions: [AssignmentContribution], conflict: UpdateConflict? = nil) {
+        guard !table.parts.isEmpty, table.parts.count <= 2 else { self.init(error: .invalidQualification(.table, components: table.parts.count)); return }
+        guard !contributions.isEmpty else { self.init(error: .emptyClause(.assignments)); return }
+        guard contributions.count <= SyntaxLimits.maximumClauseItems else { self.init(error: .limitExceeded(.clauseItems)); return }
         var state = MutationState()
-        for assignment in assignments {
-            guard state.admitNode(), state.admit(assignment.value) else { self.init(error: state.diagnostic ?? .limitExceeded(.nodes)); return }
+        for contribution in contributions {
+            guard state.admitNode() else { self.init(error: state.diagnostic ?? .limitExceeded(.nodes)); return }
+            switch contribution {
+            case .column(let assignment):
+                guard state.admit(assignment.value) else { self.init(error: state.diagnostic ?? .limitExceeded(.nodes)); return }
+            case .tuple(let assignment):
+                if let error = assignment.diagnostic { self.init(error: error); return }
+                guard state.admit(assignment.row) else { self.init(error: state.diagnostic ?? .limitExceeded(.nodes)); return }
+            }
         }
-        self.init(table: table, alias: alias, assignments: assignments, conflict: conflict, state: state)
+        self.init(table: table, alias: alias, contributions: contributions, conflict: conflict, state: state)
     }
 
     /// Adds a WHERE predicate without changing its semantics.

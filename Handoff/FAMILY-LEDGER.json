@@ -1583,7 +1583,7 @@
         "UPDATE table with optional alias and OR conflict action, nonempty single-column assignments, optional WHERE and RETURNING"
       ],
       "remainingSubforms": [
-        "UPDATE FROM joins and derived sources, tuple assignments, build-gated ORDER/LIMIT and WITH prefix"
+        "UPDATE FROM joins and derived sources, subquery-valued tuples, build-gated ORDER/LIMIT and WITH prefix"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1593,7 +1593,8 @@
         "Specification/Swift-SQL-F3A.html#F3A-U01",
         "Tests/SQLTests/EmitterTests.swift:updateAndDeletePreserveRolesBindingsAndBudgets",
         "Tools/sqlite_oracle.py:f3a-update-returning,f3a-update-duplicate,f3a-update-ignore,f3a-update-abort,f3a-update-fail,f3a-update-rollback,f3a-update-replace",
-        "Specification/Swift-SQL-F3A.html#F3A-U02"
+        "Specification/Swift-SQL-F3A.html#F3A-U02",
+        "Specification/Swift-SQL-F3A.html#F3A-U03"
       ]
     },
     {
@@ -1625,17 +1626,23 @@
       "form": "Multi-column SET (a,b) = (…)",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3A admits ordered tuple assignments from structured row values; SQLite determines duplicate-column and update behavior.",
+      "admittedSubforms": [
+        "Matching multi-column row-value assignment, mixed in order with single-column assignments"
+      ],
       "remainingSubforms": [
-        "Multi-column SET with row-value or subquery assignment"
+        "Subquery-valued tuple assignments and further native context cases"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_update.html (accessed 2026-12-16; SHA256 122c730f34aa8824aca507b6060a0061cd7bf549a03d8ccd90188a6de790c178)"
+        "https://www.sqlite.org/lang_update.html (accessed 2026-12-16; SHA256 122c730f34aa8824aca507b6060a0061cd7bf549a03d8ccd90188a6de790c178)",
+        "Specification/Swift-SQL-F3A.html#F3A-U03",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:tupleAssignmentsPreserveMixedOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-update-tuple"
       ]
     },
     {

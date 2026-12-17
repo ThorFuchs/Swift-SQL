@@ -76,10 +76,22 @@ struct SQLiteEmitter {
         if let conflict = statement.conflict { try write("OR "); try write(conflict.rawValue); try write(" ") }
         try visit(); try qualified(statement.table, role: .table)
         if let alias = statement.alias { try write(" AS "); try identifier(alias) }
-        try listSize(statement.assignments.count); try write(" SET ")
-        for (index, assignment) in statement.assignments.enumerated() {
+        try listSize(statement.assignmentContributions.count); try write(" SET ")
+        for (index, contribution) in statement.assignmentContributions.enumerated() {
             if index != 0 { try write(", ") }
-            try visit(); try identifier(assignment.column); try write(" = "); try expression(assignment.value, depth: 1)
+            try visit()
+            switch contribution {
+            case .column(let assignment):
+                try identifier(assignment.column); try write(" = "); try expression(assignment.value, depth: 1)
+            case .tuple(let assignment):
+                guard profile.admits(.tupleAssignments) else { throw .unsupportedFeature(.tupleAssignments) }
+                try listSize(assignment.columns.count); try write("(")
+                for (columnIndex, column) in assignment.columns.enumerated() {
+                    if columnIndex != 0 { try write(", ") }
+                    try identifier(column)
+                }
+                try write(") = "); try row(assignment.row, depth: 1)
+            }
         }
         if let source = statement.source {
             guard profile.admits(.updateFrom) else { throw .unsupportedFeature(.updateFrom) }
