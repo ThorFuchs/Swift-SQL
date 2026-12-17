@@ -61,3 +61,15 @@ public enum JSONFunction: String, Sendable {
         }
     }
 }
+
+/// SQLite JSON and JSONB aggregate names admitted by the F2D profile.
+public enum JSONAggregateFunction: String, Sendable {
+    /// json_group_array(value).
+    case groupArray = "json_group_array"
+    /// jsonb_group_array(value).
+    case binaryGroupArray = "jsonb_group_array"
+    /// json_group_object(label, value).
+    case groupObject = "json_group_object"
+    /// jsonb_group_object(label, value).
+    case binaryGroupObject = "jsonb_group_object"
+}

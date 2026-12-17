@@ -34,6 +34,27 @@ def reference_cases():
     """Handwritten source and expected rows; never derived from emitted SQL."""
     secret = "sensitive'); DROP TABLE documents; --"
     return {
+        "f2d-json-aggregates": (
+            "SELECT json_group_array(n ORDER BY n),jsonb_group_array(n ORDER BY n), "
+            "json_group_object(CAST(n AS TEXT),n ORDER BY n),jsonb_group_object(CAST(n AS TEXT),n ORDER BY n) FROM sort_numbers",
+            [], [('[1,2]',b'K\x131\x132','{"1":1,"2":2}',b'\x8c\x171\x131\x172\x132')],
+        ),
+        "f2d-json-aggregates-empty": (
+            "SELECT json_group_array(n),jsonb_group_array(n),json_group_object('k',n),jsonb_group_object('k',n) FROM sort_numbers WHERE 0",
+            [], [('[]',b'\x0b','{}',b'\x0c')],
+        ),
+        "f2d-json-aggregates-window": (
+            "SELECT n,json_group_array(n) OVER (ORDER BY n),jsonb_group_array(n) OVER w FROM sort_numbers WINDOW w AS (ORDER BY n) ORDER BY n",
+            [], [(1,'[1]',b'+\x131'),(2,'[1,2]',b'K\x131\x132')],
+        ),
+        "f2d-json-aggregates-provenance": (
+            "SELECT json_group_array(?),json_group_array(json(?))", ['[1]','[1]'], [('["[1]"]','[[1]]')],
+        ),
+        "f2d-json-aggregates-distinct-filter": (
+            "SELECT json_group_array(DISTINCT val ORDER BY val) FILTER (WHERE grp=?), "
+            "json(jsonb_group_array(DISTINCT val ORDER BY val) FILTER (WHERE grp=?)) FROM window_data",
+            ['a','a'], [('[10,20]','[10,20]')],
+        ),
         "f2d-json-mutation-arity-boundaries": (
             "SELECT json_insert('{}'),json_set('{}'),json_replace('{}'),jsonb_insert('{}'),jsonb_set('{}'),jsonb_replace('{}'), "
             "json_remove('{}'),jsonb_remove('{}'),json_type('{}'),json_array_length('[]'),json_pretty('{}'),json_quote(NULL)",

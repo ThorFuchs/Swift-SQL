@@ -751,7 +751,8 @@
         "FILTER WHERE on one-argument count, sum, total, avg, min and max with optional DISTINCT, and count(*)",
         "FILTER WHERE on typed non-DISTINCT aggregates over inline windows",
         "FILTER WHERE on typed group_concat and string_agg signatures",
-        "ORDER BY expression lists within typed argument-bearing aggregates, including admitted DISTINCT and FILTER forms"
+        "ORDER BY expression lists within typed argument-bearing aggregates, including admitted DISTINCT and FILTER forms",
+        "FILTER and aggregate argument ORDER BY on admitted typed JSON/JSONB aggregates"
       ],
       "remainingSubforms": [
         "Additional aggregate/provider signatures and native context probes"
@@ -771,7 +772,8 @@
         "Specification/Swift-SQL-F2C.html#F2C-A02",
         "Specification/Swift-SQL-F2C.html#F2C-A03",
         "Tests/SQLTests/EmitterTests.swift:aggregateArgumentOrderingKeepsRolesAndBudgets",
-        "Tools/sqlite_oracle.py:f2c-aggregate-ordering,f2c-aggregate-ordering-null"
+        "Tools/sqlite_oracle.py:f2c-aggregate-ordering,f2c-aggregate-ordering-null",
+        "Specification/Swift-SQL-F2D.html#F2D-J03"
       ]
     },
     {
@@ -2250,7 +2252,8 @@
         "ntile(expression) OVER bounded inline window; SQLite validates positive bucket count",
         "lag and lead with one, two or three expressions; first_value and last_value with one; nth_value with two, over inline windows",
         "The admitted inline window functions accept structured explicit frames; SQLite determines which functions use the frame",
-        "Typed non-DISTINCT group_concat and string_agg over admitted windows"
+        "Typed non-DISTINCT group_concat and string_agg over admitted windows",
+        "Non-DISTINCT JSON/JSONB aggregates over admitted windows"
       ],
       "remainingSubforms": [
         "Further aggregate and positional window native context probes"
@@ -2272,7 +2275,8 @@
         "Tools/sqlite_oracle.py:f2c-window-values,f2c-window-offset-arities,f2c-nth-invalid",
         "Specification/Swift-SQL-F2C.html#F2C-W05",
         "Specification/Swift-SQL-F2C.html#F2C-W06",
-        "Specification/Swift-SQL-F2C.html#F2C-A02"
+        "Specification/Swift-SQL-F2C.html#F2C-A02",
+        "Specification/Swift-SQL-F2D.html#F2D-J03"
       ]
     },
     {
@@ -2484,17 +2488,24 @@
       "form": "json_group_array/object and jsonb_* aggregate variants",
       "originalStage": "F2/G",
       "workPackage": "F2D",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F2D. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2D admits typed JSON and JSONB array/object aggregates; SQLite determines input provenance, empty results and BLOB representation.",
+      "admittedSubforms": [
+        "json_group_array/jsonb_group_array with one argument and optional DISTINCT; json_group_object/jsonb_group_object with two arguments",
+        "FILTER, aggregate ORDER BY and non-DISTINCT inline/named window contexts"
+      ],
       "remainingSubforms": [
-        "json_group_array/object and JSONB aggregate variants"
+        "Further duplicate-label, native subtype, collation and version/capability probes"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)"
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F2D.html#F2D-J03",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:jsonAggregatesKeepTypedRolesBindingsAndBudgets",
+        "Tools/sqlite_oracle.py:f2d-json-aggregates,f2d-json-aggregates-empty,f2d-json-aggregates-window,f2d-json-aggregates-provenance,f2d-json-aggregates-distinct-filter"
       ]
     },
     {

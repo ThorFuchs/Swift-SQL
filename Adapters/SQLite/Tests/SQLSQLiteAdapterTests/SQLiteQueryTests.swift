@@ -13,6 +13,9 @@ func jsonAndJSONBRemainDistinctThroughAdapter() async throws {
         let query = SQLiteQuery(try Select { json; jsonb; changed }.emit(profile: .f2d))
         let rows = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
         #expect(rows.map(\.values) == [[.text(Array("[\"[1]\",[1]]".utf8)), .blob([0x4c, 0x17, 0x61, 0x13, 0x31]), .text(Array("{\"a\":\"[1]\"}".utf8))]])
+        let grouped = SQLiteQuery(try Select { AggregateCall.jsonGroupArray(.bind(.integer(1))); AggregateCall.jsonbGroupArray(.bind(.integer(1))) }.emit(profile: .f2d))
+        let groupedRows = try await db.read { tx throws(SQLiteError) in try grouped.query(in: tx) }
+        #expect(groupedRows.map(\.values) == [[.text(Array("[1]".utf8)), .blob([0x2b, 0x13, 0x31])]])
         await db.close()
     } catch { await db.close(); throw error }
 }

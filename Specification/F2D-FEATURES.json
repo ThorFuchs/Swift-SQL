@@ -2,7 +2,7 @@
   "format": "swift-sql-f2d-feature-v1",
   "profile": "SQLiteProfile.f2d",
   "sqliteProfileVersion": "3.54.1",
-  "scope": "Checked JSON/JSONB conversion, validation, extraction, constructors, mutation-as-expression and inspection only; no complete F2D or capability claim",
+  "scope": "Checked JSON/JSONB conversion, validation, extraction, constructors, mutation-as-expression, inspection and aggregate signatures; no complete F2D or capability claim",
   "jsonFunctions": {
     "feature": "jsonFunctions",
     "rule": "F2D-J01",
@@ -156,6 +156,53 @@
       "f2d-json-inspection",
       "f2d-json-value-provenance",
       "f2d-json-mutation-arity-boundaries"
+    ],
+    "source": "https://www.sqlite.org/json1.html",
+    "sourceSHA256": "9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "jsonAggregates": {
+    "feature": "jsonAggregates",
+    "rule": "F2D-J03",
+    "functions": [
+      {
+        "case": "groupArray",
+        "sql": "json_group_array",
+        "arity": 1,
+        "distinct": true
+      },
+      {
+        "case": "binaryGroupArray",
+        "sql": "jsonb_group_array",
+        "arity": 1,
+        "distinct": true
+      },
+      {
+        "case": "groupObject",
+        "sql": "json_group_object",
+        "arity": 2,
+        "distinct": false
+      },
+      {
+        "case": "binaryGroupObject",
+        "sql": "jsonb_group_object",
+        "arity": 2,
+        "distinct": false
+      }
+    ],
+    "roles": [
+      "projection",
+      "FILTER",
+      "aggregate ORDER BY",
+      "inline window",
+      "named window"
+    ],
+    "nativeCases": [
+      "f2d-json-aggregates",
+      "f2d-json-aggregates-empty",
+      "f2d-json-aggregates-window",
+      "f2d-json-aggregates-provenance",
+      "f2d-json-aggregates-distinct-filter"
     ],
     "source": "https://www.sqlite.org/json1.html",
     "sourceSHA256": "9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d",

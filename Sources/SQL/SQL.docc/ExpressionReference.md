@@ -31,6 +31,20 @@ precondition(result.sql == "SELECT json_set(?1, ?2, ?3)")
 precondition(result.bindings == [.text("{}"), .text("$.a"), .text("[1]")])
 ```
 
+Typed JSON aggregates cover text and JSONB array and object forms, including
+supported FILTER, argument ordering and non-DISTINCT window use. SQLite handles
+input value provenance, object labels, empty inputs and JSONB representation.
+
+```swift
+import SQL
+
+let call = AggregateCall.jsonGroupArray(.column(QualifiedName("value")))
+    .ordered(by: [WindowOrdering(.column(QualifiedName("position")))])
+let result = try Select { call }.emit(profile: .f2d)
+precondition(result.sql == "SELECT json_group_array(\"value\" ORDER BY \"position\")")
+precondition(result.bindings.isEmpty)
+```
+
 ## String aggregates
 
 The F2C profile admits `group_concat(value)` with optional DISTINCT,

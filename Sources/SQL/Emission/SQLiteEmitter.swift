@@ -488,6 +488,11 @@ struct SQLiteEmitter {
             guard profile.admits(.jsonFunctions) else { throw .unsupportedFeature(.jsonFunctions) }
             guard function.accepts(arguments.count) else { throw .invalidJSONFunctionArity(function) }
             try write(function.rawValue); try write("("); try expressionList(arguments, depth: depth + 1); try write(")")
+        case .jsonAggregate(let function, let arguments, let distinct):
+            guard profile.admits(.jsonAggregates) else { throw .unsupportedFeature(.jsonAggregates) }
+            try write(function.rawValue); try write("(")
+            if distinct { try write("DISTINCT ") }
+            try expressionList(arguments, depth: depth + 1); try write(")")
         case .stringAggregate(let function, let arguments, let distinct):
             guard profile.admits(.stringAggregates) else { throw .unsupportedFeature(.stringAggregates) }
             try write(function.rawValue); try write("(")
@@ -507,6 +512,9 @@ struct SQLiteEmitter {
                 name = function.sqlName; arguments = values; distinct = requestedDistinct
             case .stringAggregate(let function, let values, let requestedDistinct):
                 guard profile.admits(.stringAggregates) else { throw .unsupportedFeature(.stringAggregates) }
+                name = function.rawValue; arguments = values; distinct = requestedDistinct
+            case .jsonAggregate(let function, let values, let requestedDistinct):
+                guard profile.admits(.jsonAggregates) else { throw .unsupportedFeature(.jsonAggregates) }
                 name = function.rawValue; arguments = values; distinct = requestedDistinct
             default: throw .invalidAggregateOrdering
             }

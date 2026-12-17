@@ -82,6 +82,8 @@ public enum SQLiteFeature: String, Sendable {
     case aggregateOrdering
     /// Explicitly admitted JSON and JSONB scalar signatures.
     case jsonFunctions
+    /// Checked JSON and JSONB aggregate signatures.
+    case jsonAggregates
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -153,6 +155,7 @@ public struct SQLiteProfile: Sendable {
         case .stringAggregates: f2cEnabled
         case .aggregateOrdering: f2cEnabled
         case .jsonFunctions: f2dEnabled
+        case .jsonAggregates: f2dEnabled
         }
     }
 }

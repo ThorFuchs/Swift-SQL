@@ -279,7 +279,21 @@ def main():
                 or json_mutation["nativeCases"] != ["f2d-json-insert-set-replace", "f2d-json-remove-patch", "f2d-json-inspection", "f2d-json-value-provenance", "f2d-json-mutation-arity-boundaries"]
                 or scalar_cases.intersection(item["case"] for item in expected_json + expected_json_mutation)):
             raise RuntimeError("F2D JSON mutation signatures differ or overlap existing shorthand cases")
-        report["f2dFeatures"] = {"jsonFunctions": json_features, "jsonMutation": json_mutation, "scope": f2d["scope"]}
+        json_aggregates = f2d["jsonAggregates"]
+        expected_json_aggregates = [
+            {"case": "groupArray", "sql": "json_group_array", "arity": 1, "distinct": True},
+            {"case": "binaryGroupArray", "sql": "jsonb_group_array", "arity": 1, "distinct": True},
+            {"case": "groupObject", "sql": "json_group_object", "arity": 2, "distinct": False},
+            {"case": "binaryGroupObject", "sql": "jsonb_group_object", "arity": 2, "distinct": False},
+        ]
+        aggregate_json_source = (ROOT / "Sources/SQL/Syntax/JSONFunction.swift").read_text().split("public enum JSONAggregateFunction:", 1)[1]
+        aggregate_json_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', aggregate_json_source, re.M)]
+        if (json_aggregates["feature"] != "jsonAggregates" or json_aggregates["rule"] != "F2D-J03"
+                or json_aggregates["functions"] != expected_json_aggregates
+                or aggregate_json_cases != [{"case": item["case"], "sql": item["sql"]} for item in expected_json_aggregates]
+                or json_aggregates["nativeCases"] != ["f2d-json-aggregates", "f2d-json-aggregates-empty", "f2d-json-aggregates-window", "f2d-json-aggregates-provenance", "f2d-json-aggregates-distinct-filter"]):
+            raise RuntimeError("F2D JSON aggregate ledger differs from its declared signatures")
+        report["f2dFeatures"] = {"jsonFunctions": json_features, "jsonMutation": json_mutation, "jsonAggregates": json_aggregates, "scope": f2d["scope"]}
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

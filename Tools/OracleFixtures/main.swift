@@ -131,6 +131,28 @@ private func fixtures() throws -> [Fixture] {
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
     return try [
+        Fixture("f2d-json-aggregates", Select([
+            item(AggregateCall.jsonGroupArray(column("n")).ordered(by: [WindowOrdering(column("n"))]).sqlExpression),
+            item(AggregateCall.jsonbGroupArray(column("n")).ordered(by: [WindowOrdering(column("n"))]).sqlExpression),
+            item(AggregateCall.jsonGroupObject(.cast(column("n"), as: .text), value: column("n")).ordered(by: [WindowOrdering(column("n"))]).sqlExpression),
+            item(AggregateCall.jsonbGroupObject(.cast(column("n"), as: .text), value: column("n")).ordered(by: [WindowOrdering(column("n"))]).sqlExpression),
+        ]).from(table("sort_numbers")), profile: .f2d),
+        Fixture("f2d-json-aggregates-empty", Select([
+            item(AggregateCall.jsonGroupArray(column("n")).sqlExpression), item(AggregateCall.jsonbGroupArray(column("n")).sqlExpression),
+            item(AggregateCall.jsonGroupObject(.literal(.text("k")), value: column("n")).sqlExpression), item(AggregateCall.jsonbGroupObject(.literal(.text("k")), value: column("n")).sqlExpression),
+        ]).from(table("sort_numbers")).where(.literal(.integer(0))), profile: .f2d),
+        Fixture("f2d-json-aggregates-window", Select([
+            item(column("n")), item(AggregateCall.jsonGroupArray(column("n")).over(WindowSpec(orderBy: [WindowOrdering(column("n"))]))),
+            item(AggregateCall.jsonbGroupArray(column("n")).over(Identifier("w"))),
+        ]).from(table("sort_numbers")).windows([NamedWindow(Identifier("w"), WindowSpec(orderBy: [WindowOrdering(column("n"))]))]).orderBy([OrderingTerm(.expression(column("n")))]), profile: .f2d),
+        Fixture("f2d-json-aggregates-provenance", Select([
+            item(AggregateCall.jsonGroupArray(.bind(.text("[1]"))).sqlExpression),
+            item(AggregateCall.jsonGroupArray(.call(JSONFunction.json, [.bind(.text("[1]"))])).sqlExpression),
+        ]), profile: .f2d),
+        Fixture("f2d-json-aggregates-distinct-filter", Select([
+            item(AggregateCall.jsonGroupArray(column("val"), distinct: true).ordered(by: [WindowOrdering(column("val"))]).filter(SQL.Expression.binary(column("grp"), .equal, .bind(.text("a"))))),
+            item(.call(JSONFunction.json, [AggregateCall.jsonbGroupArray(column("val"), distinct: true).ordered(by: [WindowOrdering(column("val"))]).filter(SQL.Expression.binary(column("grp"), .equal, .bind(.text("a"))))])),
+        ]).from(table("window_data")), profile: .f2d),
         Fixture("f2d-json-mutation-arity-boundaries", Select([
             item(.call(JSONFunction.insert, [.literal(.text("{}"))])), item(.call(JSONFunction.set, [.literal(.text("{}"))])),
             item(.call(JSONFunction.jsonReplace, [.literal(.text("{}"))])), item(.call(JSONFunction.binaryInsert, [.literal(.text("{}"))])),

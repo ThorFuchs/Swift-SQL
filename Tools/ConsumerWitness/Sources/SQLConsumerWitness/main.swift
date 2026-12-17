@@ -23,6 +23,8 @@ let jsonWitness = try Select { Expression.call(JSONFunction.extract, [.bind(.tex
 precondition(jsonWitness.sql == "SELECT json_extract(?1, ?2)" && jsonWitness.bindings == [.text("{\"a\":1}"), .text("$.a")])
 let jsonSetWitness = try Select { Expression.call(JSONFunction.set, [.bind(.text("{}")), .bind(.text("$.a")), .bind(.integer(1))]) }.emit(profile: .f2d)
 precondition(jsonSetWitness.sql == "SELECT json_set(?1, ?2, ?3)" && jsonSetWitness.bindings == [.text("{}"), .text("$.a"), .integer(1)])
+let jsonAggregateWitness = try Select { AggregateCall.jsonGroupArray(.bind(.integer(1))).ordered(by: [WindowOrdering(.bind(.integer(2)))]) }.emit(profile: .f2d)
+precondition(jsonAggregateWitness.sql == "SELECT json_group_array(?1 ORDER BY ?2)" && jsonAggregateWitness.bindings == [.integer(1), .integer(2)])
 
 struct Documents: Sendable {
     let id = Field<Int64>("id")

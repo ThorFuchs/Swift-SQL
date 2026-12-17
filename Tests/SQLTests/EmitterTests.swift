@@ -2,6 +2,24 @@ import SQL
 import Testing
 
 @Test
+func jsonAggregatesKeepTypedRolesBindingsAndBudgets() throws {
+    let call = AggregateCall.jsonGroupObject(.bind(.text("a")), value: .bind(.integer(1)))
+        .ordered(by: [WindowOrdering(.bind(.integer(2)))])
+    let query = Select { call.filter(Bind(.integer(3))) }
+    let result = try query.emit(profile: .f2d, limits: SQLLimits(nodes: 10, depth: 4))
+    #expect(result.sql == "SELECT (json_group_object(?1, ?2 ORDER BY ?3) FILTER (WHERE ?4))")
+    #expect(result.bindings == [.text("a"), .integer(1), .integer(2), .integer(3)])
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try query.emit(profile: .f2d, limits: SQLLimits(nodes: 9)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try query.emit(profile: .f2d, limits: SQLLimits(depth: 3)) }
+    #expect(throws: SQLError.unsupportedFeature(.jsonAggregates)) { try Select { AggregateCall.jsonGroupArray(.literal(.integer(1))) }.emit(profile: .f2c) }
+    #expect(try Select { AggregateCall.jsonbGroupObject(.literal(.text("k")), value: .literal(.integer(1))) }.emit(profile: .f2d).sql == "SELECT jsonb_group_object('k', 1)")
+    let distinct = AggregateCall.jsonbGroupArray(.literal(.integer(1)), distinct: true)
+    #expect(try Select { distinct }.emit(profile: .f2d).sql == "SELECT jsonb_group_array(DISTINCT 1)")
+    #expect(throws: SQLError.distinctWindowAggregate) { try Select { distinct.over(WindowSpec()) }.emit(profile: .f2d) }
+    #expect(try Select { AggregateCall.jsonGroupArray(.literal(.integer(1))).over(WindowSpec()) }.emit(profile: .f2d).sql == "SELECT (json_group_array(1) OVER ())")
+}
+
+@Test
 func jsonMutationAndInspectionSignaturesPreserveOperands() throws {
     let query = Select { Expression.call(JSONFunction.set, [.bind(.text("{}")), .bind(.text("$.a")), .bind(.text("[1]"))]) }
     #expect(throws: SQLError.unsupportedFeature(.jsonFunctions)) { try query.emit(profile: .f2c) }

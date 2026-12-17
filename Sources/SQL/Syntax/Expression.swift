@@ -344,6 +344,26 @@ public struct AggregateCall: Sendable {
         Self(expression: .stringAggregate(.stringAggregate, arguments: [value, separator], distinct: false))
     }
 
+    /// Creates json_group_array(value), with optional DISTINCT.
+    public static func jsonGroupArray(_ value: Expression, distinct: Bool = false) -> Self {
+        Self(expression: .jsonAggregate(.groupArray, arguments: [value], distinct: distinct))
+    }
+
+    /// Creates jsonb_group_array(value), with optional DISTINCT.
+    public static func jsonbGroupArray(_ value: Expression, distinct: Bool = false) -> Self {
+        Self(expression: .jsonAggregate(.binaryGroupArray, arguments: [value], distinct: distinct))
+    }
+
+    /// Creates json_group_object(label, value).
+    public static func jsonGroupObject(_ label: Expression, value: Expression) -> Self {
+        Self(expression: .jsonAggregate(.groupObject, arguments: [label, value], distinct: false))
+    }
+
+    /// Creates jsonb_group_object(label, value).
+    public static func jsonbGroupObject(_ label: Expression, value: Expression) -> Self {
+        Self(expression: .jsonAggregate(.binaryGroupObject, arguments: [label, value], distinct: false))
+    }
+
     /// Adds ordered aggregate input expressions; SQLite determines their runtime semantics.
     public func ordered(by terms: [WindowOrdering]) -> Self {
         Self(expression: .orderedAggregate(expression, terms: terms))
@@ -590,6 +610,8 @@ public struct Expression: Sendable {
         case registeredFunction(RegisteredScalarFunction, [Expression])
         /// A checked JSON or JSONB scalar function.
         case jsonFunction(JSONFunction, [Expression])
+        /// A typed JSON or JSONB aggregate with fixed arguments.
+        case jsonAggregate(JSONAggregateFunction, [Expression], distinct: Bool)
         /// A typed string aggregate with its fixed arguments.
         case stringAggregate(StringAggregateFunction, [Expression], distinct: Bool)
         /// A typed aggregate with structured argument-order terms.
@@ -911,6 +933,10 @@ public struct Expression: Sendable {
         make(arguments) { .stringAggregate(function, arguments, distinct: distinct) }
     }
 
+    static func jsonAggregate(_ function: JSONAggregateFunction, arguments: [Expression], distinct: Bool) -> Self {
+        make(arguments) { .jsonAggregate(function, arguments, distinct: distinct) }
+    }
+
     static func orderedAggregate(_ aggregate: Expression, terms: [WindowOrdering]) -> Self {
         if case .invalid = aggregate.syntax { return aggregate }
         if case .orderedAggregate = aggregate.syntax { return Self(.invalid(.duplicateClause(.orderBy))) }
@@ -999,7 +1025,7 @@ public struct Expression: Sendable {
     }
     private var isDistinctAggregate: Bool {
         switch syntax {
-        case .function(_, _, let distinct), .stringAggregate(_, _, let distinct): distinct
+        case .function(_, _, let distinct), .stringAggregate(_, _, let distinct), .jsonAggregate(_, _, let distinct): distinct
         default: false
         }
     }
