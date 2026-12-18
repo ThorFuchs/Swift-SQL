@@ -120,6 +120,8 @@ public enum SQLiteFeature: String, Sendable {
     case schemaColumnReferences
     /// Structured named or unnamed column CHECK constraints.
     case schemaColumnChecks
+    /// Structured generated columns with explicit storage.
+    case schemaGeneratedColumns
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -220,6 +222,7 @@ public struct SQLiteProfile: Sendable {
         case .schemaColumnCollation: f3bEnabled
         case .schemaColumnReferences: f3bEnabled
         case .schemaColumnChecks: f3bEnabled
+        case .schemaGeneratedColumns: f3bEnabled
         }
     }
 }

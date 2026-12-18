@@ -39,7 +39,7 @@
     ],
     "negativeControl": "Tests/CompileFail/SchemaAsQuery.swift"
   },
-  "scope": "DROP, CREATE VIEW, CREATE TABLE AS and basic CREATE TABLE with literals, collation, references and column CHECK; no full DDL or trigger-definition claim",
+  "scope": "DROP, CREATE VIEW, CREATE TABLE AS and basic CREATE TABLE with literals, collation, references, checks and generated columns; no full DDL or trigger-definition claim",
   "view": {
     "feature": "schemaView",
     "rule": "F3B-D02",
@@ -152,6 +152,7 @@
       "COLLATE",
       "REFERENCES",
       "CHECK",
+      "GENERATED",
       "basic constraints"
     ],
     "bindings": "forbidden",
@@ -227,5 +228,34 @@
       "f3b-check-subquery"
     ],
     "nativeBindingControl": "CHECK rejects parameters"
+  },
+  "generatedColumns": {
+    "feature": "schemaGeneratedColumns",
+    "rule": "F3B-D08",
+    "forms": [
+      "structured expression",
+      "explicit GENERATED ALWAYS AS",
+      "explicit VIRTUAL or STORED"
+    ],
+    "storage": [
+      {
+        "case": "virtual",
+        "sql": "VIRTUAL"
+      },
+      {
+        "case": "stored",
+        "sql": "STORED"
+      }
+    ],
+    "bindings": "rejected recursively",
+    "nativeCases": [
+      "f3b-generated-virtual",
+      "f3b-generated-stored",
+      "f3b-generated-subquery",
+      "f3b-generated-nondeterministic",
+      "f3b-generated-default",
+      "f3b-generated-only"
+    ],
+    "nativeBindingControl": "generated columns reject parameters"
   }
 }

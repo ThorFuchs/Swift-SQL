@@ -115,6 +115,7 @@ struct SQLiteEmitter {
             if column.collation != nil { clauseCount += 1 }
             if column.reference != nil { clauseCount += 1 }
             if column.check != nil { clauseCount += 1 }
+            if column.generated != nil { clauseCount += 1 }
             try listSize(clauseCount)
             if let defaultValue = column.defaultValue {
                 guard profile.admits(.schemaColumnDefaults) else { throw .unsupportedFeature(.schemaColumnDefaults) }
@@ -137,6 +138,11 @@ struct SQLiteEmitter {
                 try visit()
                 if let name = check.name { try write(" CONSTRAINT "); try identifier(name) }
                 try write(" CHECK ("); try expression(check.condition, depth: 1); try write(")")
+            }
+            if let generated = column.generated {
+                guard profile.admits(.schemaGeneratedColumns) else { throw .unsupportedFeature(.schemaGeneratedColumns) }
+                try visit(); try write(" GENERATED ALWAYS AS ("); try expression(generated.expression, depth: 1)
+                try write(") "); try write(generated.storage.rawValue)
             }
             for constraint in column.constraints {
                 try visit(); try write(" "); try write(constraint.rawValue)

@@ -1940,17 +1940,23 @@
       "form": "Generated ALWAYS AS (…) VIRTUAL/STORED",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits explicit GENERATED ALWAYS AS with VIRTUAL or STORED structured expressions; binds are rejected recursively and SQLite validates native legality.",
+      "admittedSubforms": [
+        "Structured generated expression with explicit VIRTUAL or STORED"
+      ],
       "remainingSubforms": [
-        "Generated column ALWAYS AS with VIRTUAL or STORED"
+        "Implicit generated-column spellings and further expression, index and native contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D08",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaGeneratedColumnsRejectBindingsAndPreserveBudgets",
+        "Tools/sqlite_oracle.py:f3b-generated-virtual,f3b-generated-stored,f3b-generated-subquery,f3b-generated-nondeterministic,f3b-generated-default,f3b-generated-only"
       ]
     },
     {

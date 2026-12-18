@@ -2,6 +2,21 @@ import SQL
 import Testing
 
 @Test
+func schemaGeneratedColumnsRejectBindingsAndPreserveBudgets() throws {
+    let expression = Expression.binary(.column(QualifiedName("n")), .multiply, .literal(.integer(2)))
+    let generated = SchemaGenerated(expression, storage: .stored)
+    let table = SchemaTable(QualifiedName("items"), columns: [SchemaColumn(Identifier("n"), type: .integer), SchemaColumn(Identifier("doubled"), type: .integer, generated: generated)])
+    let result = try table.emit(profile: .f3b, limits: SQLLimits(nodes: 8, depth: 2))
+    #expect(result.sql == "CREATE TABLE \"items\" (\"n\" INTEGER, \"doubled\" INTEGER GENERATED ALWAYS AS ((\"n\" * 2)) STORED)")
+    #expect(result.bindings.isEmpty)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try table.emit(profile: .f3b, limits: SQLLimits(nodes: 7)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try table.emit(profile: .f3b, limits: SQLLimits(depth: 1)) }
+    #expect(throws: SQLError.unsupportedFeature(.schemaCreateTable)) { try table.emit(profile: .f3a) }
+    let bad = SchemaGenerated(.binary(.column(QualifiedName("n")), .multiply, .bind(.integer(2))), storage: .virtual)
+    #expect(throws: SQLError.schemaBindingForbidden) { try SchemaTable(QualifiedName("t"), columns: [SchemaColumn(Identifier("n")), SchemaColumn(Identifier("g"), generated: bad)]).emit(profile: .f3b) }
+}
+
+@Test
 func schemaColumnCheckRejectsBindingsAndPreservesBudgets() throws {
     let condition = Expression.binary(.column(QualifiedName("n")), .greaterThan, .literal(.integer(0)))
     let check = SchemaCheck(condition, name: Identifier("positive"))

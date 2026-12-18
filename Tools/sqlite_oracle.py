@@ -117,6 +117,12 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3b-generated-virtual": ("CREATE TABLE st_generated(n INTEGER, g INTEGER GENERATED ALWAYS AS (n*2) VIRTUAL)", [], {"schemaGenerated": {"hidden": 2}}),
+        "f3b-generated-stored": ("CREATE TABLE st_generated(n INTEGER, g INTEGER GENERATED ALWAYS AS (n*2) STORED)", [], {"schemaGenerated": {"hidden": 3}}),
+        "f3b-generated-subquery": ("CREATE TABLE st_generated(n, g GENERATED ALWAYS AS ((SELECT 1)) VIRTUAL)", [], {"schemaGenerated": {"error": "subqueries prohibited in generated columns"}}),
+        "f3b-generated-nondeterministic": ("CREATE TABLE st_generated(n, g GENERATED ALWAYS AS (random()) STORED)", [], {"schemaGenerated": {"error": "non-deterministic functions prohibited in generated columns"}}),
+        "f3b-generated-default": ("CREATE TABLE st_generated(n INTEGER, g INTEGER DEFAULT 0 GENERATED ALWAYS AS (n*2) STORED)", [], {"schemaGenerated": {"error": "error in generated column"}}),
+        "f3b-generated-only": ("CREATE TABLE st_generated(g INTEGER GENERATED ALWAYS AS (1) VIRTUAL)", [], {"schemaGenerated": {"error": "must have at least one non-generated column"}}),
         "f3b-check-named": ("CREATE TABLE st_checked(n INTEGER CONSTRAINT positive CHECK(n>0))", [], {"schemaCheck": {"name": "st_checked", "constraint": "positive"}}),
         "f3b-check-unnamed": ("CREATE TABLE st_unnamed(n INTEGER CHECK(n>0))", [], {"schemaCheck": {"name": "st_unnamed", "constraint": None}}),
         "f3b-check-subquery": ("CREATE TABLE st_check_subquery(n CHECK((SELECT 1)))", [], {"schemaCheck": {"name": "st_check_subquery", "error": "subqueries prohibited in CHECK constraints"}}),
@@ -800,6 +806,47 @@ def parameter_slots(sql):
     return slots
 
 
+def verify_schema_generated(sql, bindings, expected):
+    """Check generated-column metadata, recomputation, errors and rollback."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        before = connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name").fetchall()
+        connection.execute("BEGIN")
+        try:
+            connection.execute(sql, bindings)
+        except sqlite3.Error as error:
+            if "error" not in expected or expected["error"] not in str(error):
+                raise AssertionError("unexpected native generated-column schema error") from error
+        else:
+            if "error" in expected:
+                raise AssertionError("expected generated-column schema error was not raised")
+            info = connection.execute('PRAGMA table_xinfo("st_generated")').fetchall()
+            if len(info) != 2 or info[0][1:3] != ('n','INTEGER') or info[0][6] != 0 or info[1][1:3] != ('g','INTEGER') or info[1][6] != expected["hidden"]:
+                raise AssertionError("generated-column metadata differs")
+            connection.execute("INSERT INTO st_generated(n) VALUES(3)")
+            if connection.execute("SELECT n,g FROM st_generated").fetchall() != [(3,6)]:
+                raise AssertionError("generated-column insert result differs")
+            connection.execute("UPDATE st_generated SET n=4")
+            if connection.execute("SELECT n,g FROM st_generated").fetchall() != [(4,8)]:
+                raise AssertionError("generated-column update result differs")
+            try:
+                connection.execute("INSERT INTO st_generated(n,g) VALUES(1,2)")
+            except sqlite3.OperationalError as error:
+                if "cannot INSERT into generated column" not in str(error):
+                    raise AssertionError("unexpected generated-column write error") from error
+            else:
+                raise AssertionError("native SQLite accepted a direct generated-column write")
+        if not connection.in_transaction:
+            raise AssertionError("generated-column statement ended transaction")
+        connection.rollback()
+        if exact(connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name").fetchall()) != exact(before):
+            raise AssertionError("generated-column rollback failed to restore schema")
+    finally:
+        connection.close()
+
+
 def verify_schema_check(sql, bindings, expected):
     """Check actual CHECK behavior, NULL semantics and rollback in a fresh database."""
     connection = sqlite3.connect(":memory:")
@@ -1321,6 +1368,15 @@ def main():
             raise RuntimeError("CHECK parameter control unexpectedly succeeded")
         report["schemaCheckBindingNegativeControl"] = "PASS: native SQLite rejects bind parameters in CHECK constraints"
 
+        try:
+            connection.execute("CREATE TABLE prohibited_generated(n INTEGER, g INTEGER GENERATED ALWAYS AS (n * ?) STORED)", (2,))
+        except sqlite3.OperationalError as error:
+            if "parameters prohibited in generated columns" not in str(error):
+                raise RuntimeError("unexpected generated-column parameter control error") from error
+        else:
+            raise RuntimeError("generated-column parameter control unexpectedly succeeded")
+        report["schemaGeneratedBindingNegativeControl"] = "PASS: native SQLite rejects bind parameters in generated columns"
+
         for fixture in document["fixtures"]:
             result = {"id": fixture["id"], "status": "FAIL"}
             try:
@@ -1339,6 +1395,13 @@ def main():
                     plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
                     if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
                         raise AssertionError("native query plan contradicts the explicit index requirement")
+                if isinstance(expected, dict) and "schemaGenerated" in expected:
+                    verify_schema_generated(reference_sql, reference_bindings, expected["schemaGenerated"])
+                    verify_schema_generated(sql, bindings, expected["schemaGenerated"])
+                    outcome = "expected-native-error" if "error" in expected["schemaGenerated"] else "schema-and-rollback"
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict) and "schemaCheck" in expected:
                     verify_schema_check(reference_sql, reference_bindings, expected["schemaCheck"])
                     verify_schema_check(sql, bindings, expected["schemaCheck"])

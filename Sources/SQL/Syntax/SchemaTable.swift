@@ -84,6 +84,39 @@ public struct SchemaCheck: Sendable {
     }
 }
 
+/// Explicit storage choices for a generated column.
+public enum SchemaGeneratedStorage: String, Sendable {
+    /// A virtual generated column.
+    case virtual = "VIRTUAL"
+    /// A stored generated column.
+    case stored = "STORED"
+}
+
+/// A bounded generated-column expression and explicit storage choice.
+public struct SchemaGenerated: Sendable {
+    /// The bounded expression; invalid construction retains a null placeholder.
+    public let expression: Expression
+    /// The explicit generated-column storage choice.
+    public let storage: SchemaGeneratedStorage
+    /// The first construction diagnostic, if any.
+    public let diagnostic: SQLError?
+
+    private init(error: SQLError) {
+        expression = .literal(.null); storage = .virtual; diagnostic = error
+    }
+
+    private init(expression: Expression, storage: SchemaGeneratedStorage) {
+        self.expression = expression; self.storage = storage; diagnostic = nil
+    }
+
+    /// Constructs a generated expression without inspecting or executing a database.
+    public init(_ expression: Expression, storage: SchemaGeneratedStorage) {
+        if case .invalid(let error) = expression.syntax { self.init(error: error); return }
+        guard expression.nodeCount < SyntaxLimits.maximumNodes else { self.init(error: .limitExceeded(.nodes)); return }
+        self.init(expression: expression, storage: storage)
+    }
+}
+
 /// One bounded structured CREATE TABLE column definition.
 public struct SchemaColumn: Sendable {
     /// The unqualified column name.
@@ -98,24 +131,29 @@ public struct SchemaColumn: Sendable {
     public let reference: SchemaReference?
     /// Optional structured CHECK constraint.
     public let check: SchemaCheck?
+    /// Optional structured generated-column expression.
+    public let generated: SchemaGenerated?
     /// Basic constraints in their original order.
     public let constraints: [SchemaColumnConstraint]
     /// The first construction diagnostic, if any.
     public let diagnostic: SQLError?
 
     /// Constructs a bounded column definition without executing SQL.
-    public init(_ name: Identifier, type: SQLDeclaredType? = nil, defaultValue: SchemaDefault? = nil, collation: Identifier? = nil, reference: SchemaReference? = nil, check: SchemaCheck? = nil, constraints: [SchemaColumnConstraint] = []) {
+    public init(_ name: Identifier, type: SQLDeclaredType? = nil, defaultValue: SchemaDefault? = nil, collation: Identifier? = nil, reference: SchemaReference? = nil, check: SchemaCheck? = nil, generated: SchemaGenerated? = nil, constraints: [SchemaColumnConstraint] = []) {
         var clauseCount = constraints.count
         if defaultValue != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
         if collation != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
         if reference != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
         if check != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
+        if generated != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
         if clauseCount > SyntaxLimits.maximumClauseItems {
-            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.check = nil; self.constraints = []; self.diagnostic = .limitExceeded(.clauseItems)
+            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.check = nil; self.generated = nil; self.constraints = []; self.diagnostic = .limitExceeded(.clauseItems)
         } else if let error = check?.diagnostic {
-            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.check = nil; self.constraints = []; self.diagnostic = error
+            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.check = nil; self.generated = nil; self.constraints = []; self.diagnostic = error
+        } else if let error = generated?.diagnostic {
+            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.check = nil; self.generated = nil; self.constraints = []; self.diagnostic = error
         } else {
-            self.name = name; self.type = type; self.defaultValue = defaultValue; self.collation = collation; self.reference = reference; self.check = check; self.constraints = constraints; self.diagnostic = nil
+            self.name = name; self.type = type; self.defaultValue = defaultValue; self.collation = collation; self.reference = reference; self.check = check; self.generated = generated; self.constraints = constraints; self.diagnostic = nil
         }
     }
 }
@@ -164,6 +202,12 @@ public struct SchemaTable: Sendable {
                 guard additional <= SyntaxLimits.maximumNodes - nodes,
                       check.condition.nodeCount <= SyntaxLimits.maximumNodes - nodes - additional else { self.init(error: .limitExceeded(.nodes)); return }
                 additional += check.condition.nodeCount
+            }
+            if let generated = column.generated {
+                additional += 1
+                guard additional <= SyntaxLimits.maximumNodes - nodes,
+                      generated.expression.nodeCount <= SyntaxLimits.maximumNodes - nodes - additional else { self.init(error: .limitExceeded(.nodes)); return }
+                additional += generated.expression.nodeCount
             }
             guard additional <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
             nodes += additional

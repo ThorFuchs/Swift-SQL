@@ -580,3 +580,23 @@ let result = try table.emit(profile: .f3b)
 precondition(result.sql == "CREATE TABLE \"items\" (\"n\" INTEGER CONSTRAINT \"positive\" CHECK ((\"n\" > 0)))")
 precondition(result.bindings.isEmpty)
 ```
+
+## Generated columns
+
+``SchemaGenerated`` supplies a structured generated-column expression with an
+explicit ``SchemaGeneratedStorage`` choice of `VIRTUAL` or `STORED`. Bind
+parameters are rejected during schema emission, including inside nested
+expressions. SQLite determines generated-expression legality: it rejects
+subqueries, nondeterministic functions and incompatible defaults, and requires
+at least one ordinary column. Creation and subsequent data operations remain
+consumer-owned.
+
+```swift
+import SQL
+
+let doubled = SchemaGenerated(.binary(.column(QualifiedName("n")), .multiply, .literal(.integer(2))), storage: .stored)
+let table = SchemaTable(QualifiedName("items"), columns: [SchemaColumn(Identifier("n"), type: .integer), SchemaColumn(Identifier("doubled"), type: .integer, generated: doubled)])
+let result = try table.emit(profile: .f3b)
+precondition(result.sql == "CREATE TABLE \"items\" (\"n\" INTEGER, \"doubled\" INTEGER GENERATED ALWAYS AS ((\"n\" * 2)) STORED)")
+precondition(result.bindings.isEmpty)
+```

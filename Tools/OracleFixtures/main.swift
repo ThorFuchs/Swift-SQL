@@ -229,6 +229,24 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("f3b-generated-virtual", SchemaTable(QualifiedName("st_generated"), columns: [
+            SchemaColumn(Identifier("n"), type: .integer), SchemaColumn(Identifier("g"), type: .integer, generated: SchemaGenerated(.binary(column("n"), .multiply, .literal(.integer(2))), storage: .virtual))
+        ])),
+        Fixture("f3b-generated-stored", SchemaTable(QualifiedName("st_generated"), columns: [
+            SchemaColumn(Identifier("n"), type: .integer), SchemaColumn(Identifier("g"), type: .integer, generated: SchemaGenerated(.binary(column("n"), .multiply, .literal(.integer(2))), storage: .stored))
+        ])),
+        Fixture("f3b-generated-subquery", SchemaTable(QualifiedName("st_generated"), columns: [
+            SchemaColumn(Identifier("n")), SchemaColumn(Identifier("g"), generated: SchemaGenerated(.scalarSubquery(.select(Select([item(.literal(.integer(1)))]))), storage: .virtual))
+        ])),
+        Fixture("f3b-generated-nondeterministic", SchemaTable(QualifiedName("st_generated"), columns: [
+            SchemaColumn(Identifier("n")), SchemaColumn(Identifier("g"), generated: SchemaGenerated(.call(.randomValue, []), storage: .stored))
+        ])),
+        Fixture("f3b-generated-default", SchemaTable(QualifiedName("st_generated"), columns: [
+            SchemaColumn(Identifier("n"), type: .integer), SchemaColumn(Identifier("g"), type: .integer, defaultValue: .literal(.integer(0)), generated: SchemaGenerated(.binary(column("n"), .multiply, .literal(.integer(2))), storage: .stored))
+        ])),
+        Fixture("f3b-generated-only", SchemaTable(QualifiedName("st_generated"), columns: [
+            SchemaColumn(Identifier("g"), type: .integer, generated: SchemaGenerated(.literal(.integer(1)), storage: .virtual))
+        ])),
         Fixture("f3b-check-named", SchemaTable(QualifiedName("st_checked"), columns: [
             SchemaColumn(Identifier("n"), type: .integer, check: SchemaCheck(.binary(column("n"), .greaterThan, .literal(.integer(0))), name: Identifier("positive")))
         ])),
