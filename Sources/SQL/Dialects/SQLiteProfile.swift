@@ -124,6 +124,8 @@ public enum SQLiteFeature: String, Sendable {
     case schemaGeneratedColumns
     /// Structured CREATE INDEX with expression terms and an optional predicate.
     case schemaCreateIndex
+    /// Structured ALTER TABLE rename and drop-column operations.
+    case schemaAlter
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -226,6 +228,7 @@ public struct SQLiteProfile: Sendable {
         case .schemaColumnChecks: f3bEnabled
         case .schemaGeneratedColumns: f3bEnabled
         case .schemaCreateIndex: f3bEnabled
+        case .schemaAlter: f3bEnabled
         }
     }
 }

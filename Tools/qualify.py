@@ -489,6 +489,17 @@ def main():
                 or create_index["nativeCases"] != ["f3b-index-json-partial", "f3b-index-unique-collation", "f3b-index-if-not-exists", "f3b-index-duplicate", "f3b-index-subquery", "f3b-index-nondeterministic", "f3b-index-where-subquery", "f3b-index-where-nondeterministic"]
                 or "public struct SchemaIndex:" not in index_source or "public struct SchemaIndexTerm:" not in index_source or "public struct SchemaIndexPredicate:" not in index_source):
             raise RuntimeError("F3B CREATE INDEX ledger differs from its declared forms")
+        alter = f3b["alterTable"]
+        alter_source = (ROOT / "Sources/SQL/Syntax/SchemaAlter.swift").read_text()
+        alter_cases_source = alter_source.split("public enum SchemaAlterOperation:", 1)[1].split("/// An immutable", 1)[0]
+        alter_cases = re.findall(r'^\s*case\s+(\w+)\(', alter_cases_source, re.M)
+        if (alter["feature"] != "schemaAlter" or alter["rule"] != "F3B-D10"
+                or alter["forms"] != ["rename table", "rename column", "drop column"] or alter_cases != ["renameTable", "renameColumn", "dropColumn"] or alter["targetComponents"] != "1..2"
+                or alter["operationNames"] != "unqualified identifiers" or alter["bindings"] != "forbidden" or alter["resultType"] != "RenderedSchema"
+                or alter["nativeCases"] != ["f3b-alter-rename-table", "f3b-alter-rename-column", "f3b-alter-drop-column", "f3b-alter-drop-primary", "f3b-alter-missing-column", "f3b-alter-duplicate-name"]
+                or "case renameTable(Identifier)" not in alter_source or "case renameColumn(from: Identifier, to: Identifier)" not in alter_source
+                or "case dropColumn(Identifier)" not in alter_source or "public struct SchemaAlter:" not in alter_source):
+            raise RuntimeError("F3B ALTER TABLE ledger differs from its declared forms")
         report["f3bFeatures"] = f3b
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]

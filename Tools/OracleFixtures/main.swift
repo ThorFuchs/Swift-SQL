@@ -41,6 +41,12 @@ private struct Fixture: Encodable {
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
+    init(_ id: String, _ statement: SchemaAlter, profile: SQLiteProfile = .f3b) throws {
+        self.id = id
+        let output = try statement.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
     init(_ id: String, _ statement: SchemaIndex, profile: SQLiteProfile = .f3b) throws {
         self.id = id
         let output = try statement.emit(profile: profile)
@@ -235,6 +241,12 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("f3b-alter-rename-table", SchemaAlter(QualifiedName([Identifier("main"), Identifier("alt_source")]), operation: .renameTable(Identifier("alt_renamed")))),
+        Fixture("f3b-alter-rename-column", SchemaAlter(QualifiedName("alt_source"), operation: .renameColumn(from: Identifier("label"), to: Identifier("title")))),
+        Fixture("f3b-alter-drop-column", SchemaAlter(QualifiedName("alt_source"), operation: .dropColumn(Identifier("extra")))),
+        Fixture("f3b-alter-drop-primary", SchemaAlter(QualifiedName("alt_source"), operation: .dropColumn(Identifier("id")))),
+        Fixture("f3b-alter-missing-column", SchemaAlter(QualifiedName("alt_source"), operation: .renameColumn(from: Identifier("missing"), to: Identifier("x")))),
+        Fixture("f3b-alter-duplicate-name", SchemaAlter(QualifiedName("alt_source"), operation: .renameTable(Identifier("alt_existing")))),
         Fixture("f3b-index-json-partial", SchemaIndex(QualifiedName("idx_positive"), on: Identifier("idx_docs"), terms: [
             SchemaIndexTerm(.call(JSONFunction.extract, [column("doc"), .literal(.text("$.n"))]), direction: .descending)
         ], predicate: SchemaIndexPredicate(.binary(.call(JSONFunction.extract, [column("doc"), .literal(.text("$.n"))]), .greaterThan, .literal(.integer(0)))))),

@@ -39,7 +39,7 @@
     ],
     "negativeControl": "Tests/CompileFail/SchemaAsQuery.swift"
   },
-  "scope": "DROP, CREATE VIEW, CREATE TABLE AS, basic CREATE TABLE and CREATE INDEX subsets; no full DDL or trigger-definition claim",
+  "scope": "DROP, CREATE VIEW, CREATE TABLE AS, basic CREATE TABLE, CREATE INDEX and ALTER rename/drop subsets; no full DDL or trigger-definition claim",
   "view": {
     "feature": "schemaView",
     "rule": "F3B-D02",
@@ -295,5 +295,26 @@
       "f3b-index-where-nondeterministic"
     ],
     "nativeBindingControl": "index terms and partial predicates reject parameters"
+  },
+  "alterTable": {
+    "feature": "schemaAlter",
+    "rule": "F3B-D10",
+    "forms": [
+      "rename table",
+      "rename column",
+      "drop column"
+    ],
+    "targetComponents": "1..2",
+    "operationNames": "unqualified identifiers",
+    "bindings": "forbidden",
+    "resultType": "RenderedSchema",
+    "nativeCases": [
+      "f3b-alter-rename-table",
+      "f3b-alter-rename-column",
+      "f3b-alter-drop-column",
+      "f3b-alter-drop-primary",
+      "f3b-alter-missing-column",
+      "f3b-alter-duplicate-name"
+    ]
   }
 }

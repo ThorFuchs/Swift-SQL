@@ -175,6 +175,23 @@ struct SQLiteEmitter {
         return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
+    mutating func emit(_ statement: SchemaAlter) throws(SQLError) -> RenderedSchema {
+        try validateLimits()
+        if let error = statement.diagnostic { throw error }
+        guard profile.admits(.schemaAlter) else { throw .unsupportedFeature(.schemaAlter) }
+        try visit(); try write("ALTER TABLE "); try visit(); try qualified(statement.table, role: .schemaObject)
+        try visit()
+        switch statement.operation {
+        case .renameTable(let name):
+            try write(" RENAME TO "); try identifier(name)
+        case .renameColumn(let old, let new):
+            try write(" RENAME COLUMN "); try identifier(old); try write(" TO "); try identifier(new)
+        case .dropColumn(let name):
+            try write(" DROP COLUMN "); try identifier(name)
+        }
+        return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
     mutating func emit(_ statement: Insert) throws(SQLError) -> RenderedMutation {
         try validateLimits()
         if let error = statement.diagnostic { throw error }

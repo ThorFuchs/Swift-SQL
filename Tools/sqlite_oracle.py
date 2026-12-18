@@ -117,6 +117,12 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3b-alter-rename-table": ("ALTER TABLE main.alt_source RENAME TO alt_renamed", [], {"schemaAlter": {"kind": "rename-table"}}),
+        "f3b-alter-rename-column": ("ALTER TABLE alt_source RENAME COLUMN label TO title", [], {"schemaAlter": {"kind": "rename-column"}}),
+        "f3b-alter-drop-column": ("ALTER TABLE alt_source DROP COLUMN extra", [], {"schemaAlter": {"kind": "drop-column"}}),
+        "f3b-alter-drop-primary": ("ALTER TABLE alt_source DROP COLUMN id", [], {"schemaAlter": {"error": "cannot drop PRIMARY KEY column"}}),
+        "f3b-alter-missing-column": ("ALTER TABLE alt_source RENAME COLUMN missing TO x", [], {"schemaAlter": {"error": "no such column"}}),
+        "f3b-alter-duplicate-name": ("ALTER TABLE alt_source RENAME TO alt_existing", [], {"schemaAlter": {"error": "already another table or index"}}),
         "f3b-index-json-partial": ("CREATE INDEX idx_positive ON idx_docs(json_extract(doc,'$.n') DESC) WHERE json_extract(doc,'$.n')>0", [], {"schemaIndex": {"name": "idx_positive", "created": True, "kind": "json"}}),
         "f3b-index-unique-collation": ("CREATE UNIQUE INDEX idx_labels ON idx_docs(label COLLATE NOCASE DESC)", [], {"schemaIndex": {"name": "idx_labels", "created": True, "kind": "unique"}}),
         "f3b-index-if-not-exists": ("CREATE INDEX IF NOT EXISTS idx_existing ON idx_docs(doc)", [], {"schemaIndex": {"name": "idx_existing", "created": False, "kind": "existing"}}),
@@ -814,6 +820,56 @@ def parameter_slots(sql):
             continue
         index += 1
     return slots
+
+
+def verify_schema_alter(sql, bindings, expected):
+    """Check ALTER metadata, dependent view, rows, errors and rollback."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        connection.execute("PRAGMA legacy_alter_table=OFF")
+        if connection.execute("PRAGMA legacy_alter_table").fetchone() != (0,):
+            raise AssertionError("ALTER dependency-rewrite mode could not be selected")
+        connection.executescript("CREATE TABLE alt_source(id INTEGER PRIMARY KEY,label TEXT,extra TEXT); "
+                                 "INSERT INTO alt_source VALUES(1,'one','extra'); "
+                                 "CREATE VIEW alt_view AS SELECT label FROM alt_source; CREATE TABLE alt_existing(id INTEGER);")
+        def snapshot():
+            return connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema WHERE name GLOB 'alt_*' ORDER BY name").fetchall()
+        before = snapshot()
+        connection.execute("BEGIN")
+        try:
+            connection.execute(sql, bindings)
+        except sqlite3.Error as error:
+            if "error" not in expected or expected["error"] not in str(error):
+                raise AssertionError("unexpected native ALTER TABLE error") from error
+        else:
+            if "error" in expected:
+                raise AssertionError("expected native ALTER TABLE error was not raised")
+            kind = expected["kind"]
+            table = 'alt_renamed' if kind == 'rename-table' else 'alt_source'
+            columns = [row[1] for row in connection.execute(f'PRAGMA table_info("{table}")').fetchall()]
+            expected_columns = {'rename-table': ['id','label','extra'], 'rename-column': ['id','title','extra'], 'drop-column': ['id','label']}[kind]
+            if columns != expected_columns:
+                raise AssertionError("ALTER TABLE column metadata differs")
+            rows = connection.execute(f'SELECT * FROM "{table}" ORDER BY id').fetchall()
+            expected_rows = [(1,'one')] if kind == 'drop-column' else [(1,'one','extra')]
+            if rows != expected_rows or connection.execute("SELECT * FROM alt_view").fetchall() != [('one',)]:
+                raise AssertionError("ALTER TABLE rows or dependent view differ")
+            view_sql = connection.execute("SELECT sql FROM sqlite_schema WHERE type='view' AND name='alt_view'").fetchone()[0]
+            if kind == 'rename-table' and 'alt_renamed' not in view_sql:
+                raise AssertionError("table rename did not update dependent view")
+            if kind == 'rename-column' and 'title' not in view_sql:
+                raise AssertionError("column rename did not update dependent view")
+        if "error" in expected and exact(snapshot()) != exact(before):
+            raise AssertionError("failed ALTER changed schema")
+        if not connection.in_transaction:
+            raise AssertionError("ALTER TABLE unexpectedly ended transaction")
+        connection.rollback()
+        if exact(snapshot()) != exact(before) or connection.execute("SELECT * FROM alt_source").fetchall() != [(1,'one','extra')]:
+            raise AssertionError("ALTER TABLE rollback failed to restore schema and rows")
+    finally:
+        connection.close()
 
 
 def verify_schema_index(sql, bindings, expected):
@@ -1534,6 +1590,13 @@ def main():
                     plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
                     if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
                         raise AssertionError("native query plan contradicts the explicit index requirement")
+                if isinstance(expected, dict) and "schemaAlter" in expected:
+                    verify_schema_alter(reference_sql, reference_bindings, expected["schemaAlter"])
+                    verify_schema_alter(sql, bindings, expected["schemaAlter"])
+                    outcome = "expected-native-error" if "error" in expected["schemaAlter"] else "schema-and-rollback"
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict) and "schemaIndex" in expected:
                     verify_schema_index(reference_sql, reference_bindings, expected["schemaIndex"])
                     verify_schema_index(sql, bindings, expected["schemaIndex"])

@@ -2088,17 +2088,23 @@
       "form": "ALTER TABLE RENAME TO / RENAME COLUMN / ADD COLUMN / DROP COLUMN",
       "originalStage": "F3/G",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits structured ALTER TABLE rename table, rename column and drop column; SQLite determines dependency rewrites and eligibility.",
+      "admittedSubforms": [
+        "ALTER TABLE RENAME TO, RENAME COLUMN and DROP COLUMN"
+      ],
       "remainingSubforms": [
-        "RENAME TABLE, RENAME COLUMN, ADD COLUMN and DROP COLUMN"
+        "ADD COLUMN and further dependency, foreign-key and schema contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_altertable.html (accessed 2026-12-16; SHA256 deb6861b7727d2d2a0bb149788579a8b7eb442bcc58d075bc92422ee2d77f370)"
+        "https://www.sqlite.org/lang_altertable.html (accessed 2026-12-16; SHA256 deb6861b7727d2d2a0bb149788579a8b7eb442bcc58d075bc92422ee2d77f370)",
+        "Specification/Swift-SQL-F3B.html#F3B-D10",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaAlterPreservesRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f3b-alter-rename-table,f3b-alter-rename-column,f3b-alter-drop-column,f3b-alter-drop-primary,f3b-alter-missing-column,f3b-alter-duplicate-name"
       ]
     },
     {

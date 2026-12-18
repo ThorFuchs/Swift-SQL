@@ -2,6 +2,20 @@ import SQL
 import Testing
 
 @Test
+func schemaAlterPreservesRolesAndBudgets() throws {
+    let table = QualifiedName([Identifier("main"), Identifier("items")])
+    let rename = SchemaAlter(table, operation: .renameColumn(from: Identifier("old"), to: Identifier("new")))
+    let result = try rename.emit(profile: .f3b, limits: SQLLimits(nodes: 3))
+    #expect(result.sql == "ALTER TABLE \"main\".\"items\" RENAME COLUMN \"old\" TO \"new\"")
+    #expect(result.bindings.isEmpty)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try rename.emit(profile: .f3b, limits: SQLLimits(nodes: 2)) }
+    #expect(throws: SQLError.unsupportedFeature(.schemaAlter)) { try rename.emit(profile: .f3a) }
+    #expect(throws: SQLError.invalidQualification(.schemaObject, components: 0)) { try SchemaAlter(QualifiedName([]), operation: .dropColumn(Identifier("x"))).emit(profile: .f3b) }
+    #expect(throws: SQLError.nulInIdentifier) { try SchemaAlter(table, operation: .renameTable(Identifier("bad\0name"))).emit(profile: .f3b) }
+    #expect(try SchemaAlter(QualifiedName("t"), operation: .dropColumn(Identifier("x"))).emit(profile: .f3b).sql == "ALTER TABLE \"t\" DROP COLUMN \"x\"")
+}
+
+@Test
 func schemaIndexRejectsBindingsAndPreservesBudgets() throws {
     let term = SchemaIndexTerm(.column(QualifiedName("name")), collation: Identifier("NOCASE"), direction: .descending)
     let predicate = SchemaIndexPredicate(.binary(.column(QualifiedName("n")), .greaterThan, .literal(.integer(0))))
