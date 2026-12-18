@@ -615,3 +615,24 @@ let result = try table.emit(profile: .f3b)
 precondition(result.sql == "CREATE TABLE \"documents\" (\"doc\" TEXT, \"n\" INTEGER GENERATED ALWAYS AS (json_extract(\"doc\", '$.n')) STORED)")
 precondition(result.bindings.isEmpty)
 ```
+
+## Creating indexes
+
+``SchemaIndex`` creates a structured index over a nonempty list of
+``SchemaIndexTerm`` expressions, with optional `UNIQUE`, `IF NOT EXISTS`,
+collations, directions and a ``SchemaIndexPredicate``. Bind parameters are
+rejected during schema emission in both terms and the partial predicate.
+SQLite determines expression legality, collation availability, index effects
+and query plans; subqueries and nondeterministic functions are rejected in the
+native contexts tested. JSON expression indexes require a native JSON provider.
+
+```swift
+import SQL
+
+let value = Expression.call(JSONFunction.extract, [.column(QualifiedName("doc")), .literal(.text("$.n"))])
+let predicate = SchemaIndexPredicate(.binary(value, .greaterThan, .literal(.integer(0))))
+let index = SchemaIndex(QualifiedName("idx"), on: Identifier("docs"), terms: [SchemaIndexTerm(value, direction: .descending)], predicate: predicate)
+let result = try index.emit(profile: .f3b)
+precondition(result.sql == "CREATE INDEX \"idx\" ON \"docs\" (json_extract(\"doc\", '$.n') DESC) WHERE (json_extract(\"doc\", '$.n') > 0)")
+precondition(result.bindings.isEmpty)
+```

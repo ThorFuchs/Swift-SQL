@@ -476,6 +476,19 @@ def main():
                 or generated["nativeCases"] != ["f3b-generated-virtual", "f3b-generated-stored", "f3b-generated-subquery", "f3b-generated-nondeterministic", "f3b-generated-default", "f3b-generated-only"]
                 or "public struct SchemaGenerated:" not in table_source):
             raise RuntimeError("F3B generated-column ledger differs from its declared forms")
+        create_index = f3b["createIndex"]
+        index_source = (ROOT / "Sources/SQL/Syntax/SchemaIndex.swift").read_text()
+        direction_source = select_source.split("public enum SortDirection:", 1)[1].split("}", 1)[0]
+        direction_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', direction_source, re.M)]
+        if (create_index["feature"] != "schemaCreateIndex" or create_index["rule"] != "F3B-D09"
+                or create_index["forms"] != ["optional UNIQUE", "optional IF NOT EXISTS", "nonempty ordered expression terms", "optional term collation and direction", "optional structured partial predicate"]
+                or create_index["directions"] != [{"case": "ascending", "sql": "ASC"}, {"case": "descending", "sql": "DESC"}]
+                or direction_cases != create_index["directions"]
+                or create_index["bindings"] != "rejected recursively in terms and predicate" or create_index["resultType"] != "RenderedSchema"
+                or create_index["nativeBindingControl"] != "index terms and partial predicates reject parameters"
+                or create_index["nativeCases"] != ["f3b-index-json-partial", "f3b-index-unique-collation", "f3b-index-if-not-exists", "f3b-index-duplicate", "f3b-index-subquery", "f3b-index-nondeterministic", "f3b-index-where-subquery", "f3b-index-where-nondeterministic"]
+                or "public struct SchemaIndex:" not in index_source or "public struct SchemaIndexTerm:" not in index_source or "public struct SchemaIndexPredicate:" not in index_source):
+            raise RuntimeError("F3B CREATE INDEX ledger differs from its declared forms")
         report["f3bFeatures"] = f3b
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
@@ -610,7 +623,7 @@ def main():
         oracle_result = run("sqlite-oracle", oracle_command, env=oracle_environment, expect=None)
         oracle = json.loads(oracle_result.stdout)
         report["nativeOracle"] = {key: oracle[key] for key in (
-            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "schemaViewBindingNegativeControl", "schemaCheckBindingNegativeControl", "schemaGeneratedBindingNegativeControl", "foreignKeySwitchControl", "fixtureSHA256"
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "schemaViewBindingNegativeControl", "schemaCheckBindingNegativeControl", "schemaGeneratedBindingNegativeControl", "schemaIndexBindingNegativeControl", "foreignKeySwitchControl", "fixtureSHA256"
         ) if key in oracle}
         if oracle_result.returncode != 0 or oracle.get("status") != "PASS":
             if oracle.get("status") == "HOLD":

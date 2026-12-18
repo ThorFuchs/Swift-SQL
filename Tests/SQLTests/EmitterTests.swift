@@ -2,6 +2,24 @@ import SQL
 import Testing
 
 @Test
+func schemaIndexRejectsBindingsAndPreservesBudgets() throws {
+    let term = SchemaIndexTerm(.column(QualifiedName("name")), collation: Identifier("NOCASE"), direction: .descending)
+    let predicate = SchemaIndexPredicate(.binary(.column(QualifiedName("n")), .greaterThan, .literal(.integer(0))))
+    let index = SchemaIndex(QualifiedName([Identifier("main"), Identifier("idx")]), on: Identifier("people"), terms: [term], predicate: predicate, unique: true, ifNotExists: true)
+    let result = try index.emit(profile: .f3b, limits: SQLLimits(nodes: 9, depth: 2))
+    #expect(result.sql == "CREATE UNIQUE INDEX IF NOT EXISTS \"main\".\"idx\" ON \"people\" (\"name\" COLLATE \"NOCASE\" DESC) WHERE (\"n\" > 0)")
+    #expect(result.bindings.isEmpty)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try index.emit(profile: .f3b, limits: SQLLimits(nodes: 8)) }
+    #expect(throws: SQLError.limitExceeded(.depth)) { try index.emit(profile: .f3b, limits: SQLLimits(depth: 1)) }
+    #expect(throws: SQLError.unsupportedFeature(.schemaCreateIndex)) { try index.emit(profile: .f3a) }
+    #expect(throws: SQLError.emptyClause(.indexTerms)) { try SchemaIndex(QualifiedName("i"), on: Identifier("t"), terms: []).emit(profile: .f3b) }
+    let badTerm = SchemaIndexTerm(.bind(.integer(1)))
+    #expect(throws: SQLError.schemaBindingForbidden) { try SchemaIndex(QualifiedName("i"), on: Identifier("t"), terms: [badTerm]).emit(profile: .f3b) }
+    let badPredicate = SchemaIndexPredicate(.binary(.column(QualifiedName("n")), .greaterThan, .bind(.integer(1))))
+    #expect(throws: SQLError.schemaBindingForbidden) { try SchemaIndex(QualifiedName("i"), on: Identifier("t"), terms: [term], predicate: badPredicate).emit(profile: .f3b) }
+}
+
+@Test
 func schemaGeneratedColumnsRejectBindingsAndPreserveBudgets() throws {
     let expression = Expression.binary(.column(QualifiedName("n")), .multiply, .literal(.integer(2)))
     let generated = SchemaGenerated(expression, storage: .stored)

@@ -41,6 +41,12 @@ private struct Fixture: Encodable {
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
+    init(_ id: String, _ statement: SchemaIndex, profile: SQLiteProfile = .f3b) throws {
+        self.id = id
+        let output = try statement.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
     init(_ id: String, _ statement: SchemaTable, profile: SQLiteProfile = .f3b) throws {
         self.id = id
         let output = try statement.emit(profile: profile)
@@ -229,6 +235,18 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("f3b-index-json-partial", SchemaIndex(QualifiedName("idx_positive"), on: Identifier("idx_docs"), terms: [
+            SchemaIndexTerm(.call(JSONFunction.extract, [column("doc"), .literal(.text("$.n"))]), direction: .descending)
+        ], predicate: SchemaIndexPredicate(.binary(.call(JSONFunction.extract, [column("doc"), .literal(.text("$.n"))]), .greaterThan, .literal(.integer(0)))))),
+        Fixture("f3b-index-unique-collation", SchemaIndex(QualifiedName("idx_labels"), on: Identifier("idx_docs"), terms: [
+            SchemaIndexTerm(column("label"), collation: Identifier("NOCASE"), direction: .descending)
+        ], unique: true)),
+        Fixture("f3b-index-if-not-exists", SchemaIndex(QualifiedName("idx_existing"), on: Identifier("idx_docs"), terms: [SchemaIndexTerm(column("doc"))], ifNotExists: true)),
+        Fixture("f3b-index-duplicate", SchemaIndex(QualifiedName("idx_existing"), on: Identifier("idx_docs"), terms: [SchemaIndexTerm(column("doc"))])),
+        Fixture("f3b-index-subquery", SchemaIndex(QualifiedName("idx_invalid"), on: Identifier("idx_docs"), terms: [SchemaIndexTerm(.scalarSubquery(.select(Select([item(.literal(.integer(1)))]))))])),
+        Fixture("f3b-index-nondeterministic", SchemaIndex(QualifiedName("idx_invalid"), on: Identifier("idx_docs"), terms: [SchemaIndexTerm(.call(.randomValue, []))])),
+        Fixture("f3b-index-where-subquery", SchemaIndex(QualifiedName("idx_invalid"), on: Identifier("idx_docs"), terms: [SchemaIndexTerm(column("label"))], predicate: SchemaIndexPredicate(.scalarSubquery(.select(Select([item(.literal(.integer(1)))])))))),
+        Fixture("f3b-index-where-nondeterministic", SchemaIndex(QualifiedName("idx_invalid"), on: Identifier("idx_docs"), terms: [SchemaIndexTerm(column("label"))], predicate: SchemaIndexPredicate(.binary(.call(.randomValue, []), .greaterThan, .literal(.integer(0)))))),
         Fixture("f3b-json-generated-virtual", SchemaTable(QualifiedName("st_json"), columns: [
             SchemaColumn(Identifier("doc"), type: .text), SchemaColumn(Identifier("n"), type: .integer, generated: SchemaGenerated(.call(JSONFunction.extract, [column("doc"), .literal(.text("$.n"))]), storage: .virtual))
         ])),

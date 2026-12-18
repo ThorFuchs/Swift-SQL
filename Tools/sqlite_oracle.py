@@ -117,6 +117,14 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3b-index-json-partial": ("CREATE INDEX idx_positive ON idx_docs(json_extract(doc,'$.n') DESC) WHERE json_extract(doc,'$.n')>0", [], {"schemaIndex": {"name": "idx_positive", "created": True, "kind": "json"}}),
+        "f3b-index-unique-collation": ("CREATE UNIQUE INDEX idx_labels ON idx_docs(label COLLATE NOCASE DESC)", [], {"schemaIndex": {"name": "idx_labels", "created": True, "kind": "unique"}}),
+        "f3b-index-if-not-exists": ("CREATE INDEX IF NOT EXISTS idx_existing ON idx_docs(doc)", [], {"schemaIndex": {"name": "idx_existing", "created": False, "kind": "existing"}}),
+        "f3b-index-duplicate": ("CREATE INDEX idx_existing ON idx_docs(doc)", [], {"schemaIndex": {"name": "idx_existing", "created": False, "error": "already exists", "errorPrefix": "index "}}),
+        "f3b-index-subquery": ("CREATE INDEX idx_invalid ON idx_docs((SELECT 1))", [], {"schemaIndex": {"name": "idx_invalid", "created": False, "error": "subqueries prohibited in index expressions"}}),
+        "f3b-index-nondeterministic": ("CREATE INDEX idx_invalid ON idx_docs(random())", [], {"schemaIndex": {"name": "idx_invalid", "created": False, "error": "non-deterministic functions prohibited in index expressions"}}),
+        "f3b-index-where-subquery": ("CREATE INDEX idx_invalid ON idx_docs(label) WHERE (SELECT 1)", [], {"schemaIndex": {"name": "idx_invalid", "created": False, "error": "subqueries prohibited in partial index WHERE clauses"}}),
+        "f3b-index-where-nondeterministic": ("CREATE INDEX idx_invalid ON idx_docs(label) WHERE random()>0", [], {"schemaIndex": {"name": "idx_invalid", "created": False, "error": "non-deterministic functions prohibited in partial index WHERE clauses"}}),
         "f3b-json-generated-virtual": ("CREATE TABLE st_json(doc TEXT, n INTEGER GENERATED ALWAYS AS (json_extract(doc,'$.n')) VIRTUAL)", [], {"schemaGeneratedJSON": {"hidden": 2}}),
         "f3b-json-generated-stored": ("CREATE TABLE st_json(doc TEXT, n INTEGER GENERATED ALWAYS AS (json_extract(doc,'$.n')) STORED)", [], {"schemaGeneratedJSON": {"hidden": 3}}),
         "f3b-generated-virtual": ("CREATE TABLE st_generated(n INTEGER, g INTEGER GENERATED ALWAYS AS (n*2) VIRTUAL)", [], {"schemaGenerated": {"hidden": 2}}),
@@ -808,6 +816,81 @@ def parameter_slots(sql):
     return slots
 
 
+def verify_schema_index(sql, bindings, expected):
+    """Check native index metadata, plan, effects, errors and rollback."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        connection.executescript("CREATE TABLE idx_docs(doc TEXT,label TEXT); CREATE INDEX idx_existing ON idx_docs(label);")
+        initial = [('{"n":1}', 'Alpha'), ('{"n":2}', 'Beta'), ('{"n":-1}', 'Gamma')]
+        connection.executemany("INSERT INTO idx_docs(doc,label) VALUES(?,?)", initial)
+        connection.commit()
+        def snapshot():
+            return connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema WHERE name GLOB 'idx_*' ORDER BY name").fetchall()
+        before = snapshot()
+        connection.execute("BEGIN")
+        try:
+            connection.execute(sql, bindings)
+        except sqlite3.Error as error:
+            if ("error" not in expected or expected["error"] not in str(error)
+                    or not str(error).startswith(expected.get("errorPrefix", ""))):
+                raise AssertionError("unexpected native CREATE INDEX error") from error
+        else:
+            if "error" in expected:
+                raise AssertionError("expected native CREATE INDEX error was not raised")
+        after = snapshot()
+        if expected["created"]:
+            added = [row for row in after if row not in before]
+            if len(added) != 1 or added[0][:3] != ('index', expected["name"], 'idx_docs') or not added[0][3]:
+                raise AssertionError("created index metadata differs")
+            if [row for row in after if row != added[0]] != before:
+                raise AssertionError("CREATE INDEX changed existing schema metadata")
+        elif exact(after) != exact(before):
+            raise AssertionError("existing index metadata unexpectedly changed")
+        if "error" not in expected:
+            indexes = connection.execute('PRAGMA index_list("idx_docs")').fetchall()
+            selected = [r for r in indexes if r[1] == expected["name"]]
+            if len(selected) != 1:
+                raise AssertionError("index_list did not expose expected index")
+            info = connection.execute('PRAGMA index_xinfo("' + expected["name"] + '")').fetchall()
+            if not info:
+                raise AssertionError("index_xinfo returned no terms")
+            if expected["kind"] == "json":
+                if selected[0][2] != 0 or selected[0][4] != 1 or info[0][1] != -2 or info[0][3] != 1:
+                    raise AssertionError("JSON partial expression index metadata differs")
+                query = "SELECT json_extract(doc,'$.n') FROM idx_docs WHERE json_extract(doc,'$.n')>0 ORDER BY json_extract(doc,'$.n') DESC"
+                plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + query))
+                if "idx_positive" not in plan or "INDEX" not in plan or connection.execute(query).fetchall() != [(2,), (1,)]:
+                    raise AssertionError("JSON partial index plan or rows differ")
+                try:
+                    connection.execute("INSERT INTO idx_docs VALUES(?,?)", ('bad', 'Delta'))
+                except sqlite3.OperationalError as error:
+                    if "malformed JSON" not in str(error):
+                        raise AssertionError("unexpected JSON index error") from error
+                else:
+                    raise AssertionError("JSON index accepted malformed JSON")
+            elif expected["kind"] == "unique":
+                if selected[0][2] != 1 or selected[0][4] != 0 or info[0][1] != 1 or info[0][3] != 1 or info[0][4] != 'NOCASE':
+                    raise AssertionError("unique collation index metadata differs")
+                try:
+                    connection.execute("INSERT INTO idx_docs VALUES(?,?)", ('{"n":4}', 'alpha'))
+                except sqlite3.IntegrityError as error:
+                    if "UNIQUE constraint failed" not in str(error):
+                        raise AssertionError("unexpected unique index error") from error
+                else:
+                    raise AssertionError("NOCASE unique index accepted duplicate value")
+            elif info[0][1] != 1:
+                raise AssertionError("IF NOT EXISTS changed existing index definition")
+        if connection.execute("SELECT doc,label FROM idx_docs ORDER BY rowid").fetchall() != initial or not connection.in_transaction:
+            raise AssertionError("index fixture rows or transaction state differ")
+        connection.rollback()
+        if exact(snapshot()) != exact(before) or connection.execute("SELECT doc,label FROM idx_docs ORDER BY rowid").fetchall() != initial:
+            raise AssertionError("index rollback failed to restore schema and rows")
+    finally:
+        connection.close()
+
+
 def verify_schema_generated_json(sql, bindings, expected):
     """Check JSON-derived generated values, invalid input and rollback on native SQLite."""
     connection = sqlite3.connect(":memory:")
@@ -1415,6 +1498,24 @@ def main():
             raise RuntimeError("generated-column parameter control unexpectedly succeeded")
         report["schemaGeneratedBindingNegativeControl"] = "PASS: native SQLite rejects bind parameters in generated columns"
 
+        index_control = sqlite3.connect(":memory:")
+        try:
+            for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+                index_control.setconfig(option, False)
+            index_control.execute("CREATE TABLE t(x TEXT)")
+            for statement, fragment in (("CREATE INDEX i ON t(x || ?)", "parameters prohibited in index expressions"),
+                                        ("CREATE INDEX i ON t(x) WHERE x > ?", "parameters prohibited in partial index WHERE clauses")):
+                try:
+                    index_control.execute(statement, ('a',))
+                except sqlite3.OperationalError as error:
+                    if fragment not in str(error):
+                        raise RuntimeError("unexpected index parameter control error") from error
+                else:
+                    raise RuntimeError("index parameter control unexpectedly succeeded")
+        finally:
+            index_control.close()
+        report["schemaIndexBindingNegativeControl"] = "PASS: native SQLite rejects parameters in index terms and partial predicates"
+
         for fixture in document["fixtures"]:
             result = {"id": fixture["id"], "status": "FAIL"}
             try:
@@ -1433,6 +1534,13 @@ def main():
                     plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
                     if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
                         raise AssertionError("native query plan contradicts the explicit index requirement")
+                if isinstance(expected, dict) and "schemaIndex" in expected:
+                    verify_schema_index(reference_sql, reference_bindings, expected["schemaIndex"])
+                    verify_schema_index(sql, bindings, expected["schemaIndex"])
+                    outcome = "expected-native-error" if "error" in expected["schemaIndex"] else "schema-and-rollback"
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict) and "schemaGeneratedJSON" in expected:
                     verify_schema_generated_json(reference_sql, reference_bindings, expected["schemaGeneratedJSON"])
                     verify_schema_generated_json(sql, bindings, expected["schemaGeneratedJSON"])

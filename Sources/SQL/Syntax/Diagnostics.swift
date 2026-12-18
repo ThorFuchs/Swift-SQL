@@ -34,6 +34,8 @@ public enum SQLClause: String, Sendable {
     case viewColumns
     /// A CREATE TABLE column list.
     case tableColumns
+    /// A CREATE INDEX term list.
+    case indexTerms
     /// A RETURNING clause.
     case returning
     /// An UPDATE assignment list.

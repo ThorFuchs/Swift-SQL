@@ -39,7 +39,7 @@
     ],
     "negativeControl": "Tests/CompileFail/SchemaAsQuery.swift"
   },
-  "scope": "DROP, CREATE VIEW, CREATE TABLE AS and basic CREATE TABLE with literals, collation, references, checks and generated columns; no full DDL or trigger-definition claim",
+  "scope": "DROP, CREATE VIEW, CREATE TABLE AS, basic CREATE TABLE and CREATE INDEX subsets; no full DDL or trigger-definition claim",
   "view": {
     "feature": "schemaView",
     "rule": "F3B-D02",
@@ -261,5 +261,39 @@
       "f3b-json-generated-virtual",
       "f3b-json-generated-stored"
     ]
+  },
+  "createIndex": {
+    "feature": "schemaCreateIndex",
+    "rule": "F3B-D09",
+    "forms": [
+      "optional UNIQUE",
+      "optional IF NOT EXISTS",
+      "nonempty ordered expression terms",
+      "optional term collation and direction",
+      "optional structured partial predicate"
+    ],
+    "directions": [
+      {
+        "case": "ascending",
+        "sql": "ASC"
+      },
+      {
+        "case": "descending",
+        "sql": "DESC"
+      }
+    ],
+    "bindings": "rejected recursively in terms and predicate",
+    "resultType": "RenderedSchema",
+    "nativeCases": [
+      "f3b-index-json-partial",
+      "f3b-index-unique-collation",
+      "f3b-index-if-not-exists",
+      "f3b-index-duplicate",
+      "f3b-index-subquery",
+      "f3b-index-nondeterministic",
+      "f3b-index-where-subquery",
+      "f3b-index-where-nondeterministic"
+    ],
+    "nativeBindingControl": "index terms and partial predicates reject parameters"
   }
 }

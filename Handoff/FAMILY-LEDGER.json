@@ -2000,18 +2000,23 @@
       "form": "CREATE [UNIQUE] INDEX … ON … (expr) WHERE",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits structured CREATE INDEX with optional UNIQUE, IF NOT EXISTS, expression terms, collations, directions and partial WHERE; native runtime determines eligibility and plans.",
+      "admittedSubforms": [
+        "CREATE INDEX with ordered structured terms, optional UNIQUE, IF NOT EXISTS, collations, directions and partial predicate"
+      ],
       "remainingSubforms": [
-        "CREATE INDEX and UNIQUE INDEX",
-        "Indexed expressions, collations, order and partial WHERE"
+        "Further multi-term, collation-provider, schema and query-plan contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createindex.html (accessed 2026-12-16; SHA256 13c810d494653e2400e49ba563e5894b5bb623e4b797a10e84251ef598e39519)"
+        "https://www.sqlite.org/lang_createindex.html (accessed 2026-12-16; SHA256 13c810d494653e2400e49ba563e5894b5bb623e4b797a10e84251ef598e39519)",
+        "Specification/Swift-SQL-F3B.html#F3B-D09",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaIndexRejectsBindingsAndPreservesBudgets",
+        "Tools/sqlite_oracle.py:f3b-index-json-partial,f3b-index-unique-collation,f3b-index-if-not-exists,f3b-index-duplicate,f3b-index-subquery,f3b-index-nondeterministic,f3b-index-where-subquery,f3b-index-where-nondeterministic"
       ]
     },
     {
@@ -2721,12 +2726,13 @@
       "originalStage": "F3/G",
       "workPackage": "F3B",
       "status": "PARTIAL",
-      "note": "F3B admits generated columns using structured JSON extract syntax; native JSON provider availability remains independent.",
+      "note": "F3B admits structured JSON extract in generated columns and partial expression indexes; native JSON provider and planner behavior remain independent.",
       "admittedSubforms": [
-        "VIRTUAL and STORED generated columns using structured json_extract"
+        "VIRTUAL and STORED generated columns using structured json_extract",
+        "Partial expression index using structured json_extract, with one verified native query plan"
       ],
       "remainingSubforms": [
-        "Partial and expression indexes over JSON; other JSON signatures and native contexts"
+        "Other JSON signatures, index patterns and native plan contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -2735,7 +2741,10 @@
         "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
         "Specification/Swift-SQL-F3B.html#F3B-D08",
         "Specification/F3B-FEATURES.json",
-        "Tools/sqlite_oracle.py:f3b-json-generated-virtual,f3b-json-generated-stored"
+        "Tools/sqlite_oracle.py:f3b-json-generated-virtual,f3b-json-generated-stored",
+        "Specification/Swift-SQL-F3B.html#F3B-D09",
+        "Tests/SQLTests/EmitterTests.swift:schemaIndexRejectsBindingsAndPreservesBudgets",
+        "Tools/sqlite_oracle.py:f3b-index-json-partial"
       ]
     },
     {

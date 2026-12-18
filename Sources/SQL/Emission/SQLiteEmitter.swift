@@ -152,6 +152,29 @@ struct SQLiteEmitter {
         return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
+    mutating func emit(_ statement: SchemaIndex) throws(SQLError) -> RenderedSchema {
+        try validateLimits()
+        if let error = statement.diagnostic { throw error }
+        guard profile.admits(.schemaCreateIndex) else { throw .unsupportedFeature(.schemaCreateIndex) }
+        try visit(); try write(statement.unique ? "CREATE UNIQUE INDEX " : "CREATE INDEX ")
+        if statement.ifNotExists { try write("IF NOT EXISTS ") }
+        try visit(); try qualified(statement.name, role: .schemaObject)
+        try write(" ON "); try visit(); try identifier(statement.table)
+        try listSize(statement.terms.count); try write(" (")
+        schemaDefinition = true
+        for (index, term) in statement.terms.enumerated() {
+            if index != 0 { try write(", ") }
+            try visit(); try expression(term.expression, depth: 1)
+            if let collation = term.collation { try write(" COLLATE "); try identifier(collation) }
+            if let direction = term.direction { try write(" "); try write(direction.rawValue) }
+        }
+        try write(")")
+        if let predicate = statement.predicate {
+            try write(" WHERE "); try visit(); try expression(predicate.condition, depth: 1)
+        }
+        return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
     mutating func emit(_ statement: Insert) throws(SQLError) -> RenderedMutation {
         try validateLimits()
         if let error = statement.diagnostic { throw error }
