@@ -316,5 +316,23 @@
       "f3b-alter-missing-column",
       "f3b-alter-duplicate-name"
     ]
+  },
+  "alterAddColumn": {
+    "feature": "schemaAlterAddColumn",
+    "rule": "F3B-D11",
+    "forms": [
+      "structured column",
+      "shared column clause roles"
+    ],
+    "bindings": "rejected recursively in schema expressions",
+    "resultType": "RenderedSchema",
+    "nativeCases": [
+      "f3b-alter-add-column",
+      "f3b-alter-add-virtual",
+      "f3b-alter-add-unique",
+      "f3b-alter-add-not-null",
+      "f3b-alter-add-stored",
+      "f3b-alter-add-check"
+    ]
   }
 }

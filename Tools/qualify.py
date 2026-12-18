@@ -494,12 +494,19 @@ def main():
         alter_cases_source = alter_source.split("public enum SchemaAlterOperation:", 1)[1].split("/// An immutable", 1)[0]
         alter_cases = re.findall(r'^\s*case\s+(\w+)\(', alter_cases_source, re.M)
         if (alter["feature"] != "schemaAlter" or alter["rule"] != "F3B-D10"
-                or alter["forms"] != ["rename table", "rename column", "drop column"] or alter_cases != ["renameTable", "renameColumn", "dropColumn"] or alter["targetComponents"] != "1..2"
+                or alter["forms"] != ["rename table", "rename column", "drop column"] or alter_cases != ["renameTable", "renameColumn", "dropColumn", "addColumn"] or alter["targetComponents"] != "1..2"
                 or alter["operationNames"] != "unqualified identifiers" or alter["bindings"] != "forbidden" or alter["resultType"] != "RenderedSchema"
                 or alter["nativeCases"] != ["f3b-alter-rename-table", "f3b-alter-rename-column", "f3b-alter-drop-column", "f3b-alter-drop-primary", "f3b-alter-missing-column", "f3b-alter-duplicate-name"]
                 or "case renameTable(Identifier)" not in alter_source or "case renameColumn(from: Identifier, to: Identifier)" not in alter_source
                 or "case dropColumn(Identifier)" not in alter_source or "public struct SchemaAlter:" not in alter_source):
             raise RuntimeError("F3B ALTER TABLE ledger differs from its declared forms")
+        add_column = f3b["alterAddColumn"]
+        if (add_column["feature"] != "schemaAlterAddColumn" or add_column["rule"] != "F3B-D11"
+                or add_column["forms"] != ["structured column", "shared column clause roles"]
+                or add_column["bindings"] != "rejected recursively in schema expressions" or add_column["resultType"] != "RenderedSchema"
+                or add_column["nativeCases"] != ['f3b-alter-add-column', 'f3b-alter-add-virtual', 'f3b-alter-add-unique', 'f3b-alter-add-not-null', 'f3b-alter-add-stored', 'f3b-alter-add-check']
+                or "case addColumn(SchemaColumn)" not in alter_source):
+            raise RuntimeError("F3B ALTER ADD COLUMN ledger differs from its declared forms")
         report["f3bFeatures"] = f3b
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]

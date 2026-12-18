@@ -108,48 +108,52 @@ struct SQLiteEmitter {
         try listSize(statement.columns.count); try write(" (")
         for (index, column) in statement.columns.enumerated() {
             if index != 0 { try write(", ") }
-            try visit(); try identifier(column.name)
-            if let type = column.type { try write(" "); try write(type.rawValue) }
-            var clauseCount = column.constraints.count
-            if column.defaultValue != nil { clauseCount += 1 }
-            if column.collation != nil { clauseCount += 1 }
-            if column.reference != nil { clauseCount += 1 }
-            if column.check != nil { clauseCount += 1 }
-            if column.generated != nil { clauseCount += 1 }
-            try listSize(clauseCount)
-            if let defaultValue = column.defaultValue {
-                guard profile.admits(.schemaColumnDefaults) else { throw .unsupportedFeature(.schemaColumnDefaults) }
-                try visit(); try write(" DEFAULT ")
-                switch defaultValue { case .literal(let value): try literal(value) }
-            }
-            if let collation = column.collation {
-                guard profile.admits(.schemaColumnCollation) else { throw .unsupportedFeature(.schemaColumnCollation) }
-                try visit(); try write(" COLLATE "); try identifier(collation)
-            }
-            if let reference = column.reference {
-                guard profile.admits(.schemaColumnReferences) else { throw .unsupportedFeature(.schemaColumnReferences) }
-                try visit(); try write(" REFERENCES "); try identifier(reference.table)
-                if let target = reference.column { try write(" ("); try identifier(target); try write(")") }
-                if let action = reference.onDelete { try visit(); try write(" ON DELETE "); try write(action.rawValue) }
-                if let action = reference.onUpdate { try visit(); try write(" ON UPDATE "); try write(action.rawValue) }
-            }
-            if let check = column.check {
-                guard profile.admits(.schemaColumnChecks) else { throw .unsupportedFeature(.schemaColumnChecks) }
-                try visit()
-                if let name = check.name { try write(" CONSTRAINT "); try identifier(name) }
-                try write(" CHECK ("); try expression(check.condition, depth: 1); try write(")")
-            }
-            if let generated = column.generated {
-                guard profile.admits(.schemaGeneratedColumns) else { throw .unsupportedFeature(.schemaGeneratedColumns) }
-                try visit(); try write(" GENERATED ALWAYS AS ("); try expression(generated.expression, depth: 1)
-                try write(") "); try write(generated.storage.rawValue)
-            }
-            for constraint in column.constraints {
-                try visit(); try write(" "); try write(constraint.rawValue)
-            }
+            try schemaColumn(column)
         }
         try write(")")
         return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    private mutating func schemaColumn(_ column: SchemaColumn) throws(SQLError) {
+        try visit(); try identifier(column.name)
+        if let type = column.type { try write(" "); try write(type.rawValue) }
+        var clauseCount = column.constraints.count
+        if column.defaultValue != nil { clauseCount += 1 }
+        if column.collation != nil { clauseCount += 1 }
+        if column.reference != nil { clauseCount += 1 }
+        if column.check != nil { clauseCount += 1 }
+        if column.generated != nil { clauseCount += 1 }
+        try listSize(clauseCount)
+        if let defaultValue = column.defaultValue {
+            guard profile.admits(.schemaColumnDefaults) else { throw .unsupportedFeature(.schemaColumnDefaults) }
+            try visit(); try write(" DEFAULT ")
+            switch defaultValue { case .literal(let value): try literal(value) }
+        }
+        if let collation = column.collation {
+            guard profile.admits(.schemaColumnCollation) else { throw .unsupportedFeature(.schemaColumnCollation) }
+            try visit(); try write(" COLLATE "); try identifier(collation)
+        }
+        if let reference = column.reference {
+            guard profile.admits(.schemaColumnReferences) else { throw .unsupportedFeature(.schemaColumnReferences) }
+            try visit(); try write(" REFERENCES "); try identifier(reference.table)
+            if let target = reference.column { try write(" ("); try identifier(target); try write(")") }
+            if let action = reference.onDelete { try visit(); try write(" ON DELETE "); try write(action.rawValue) }
+            if let action = reference.onUpdate { try visit(); try write(" ON UPDATE "); try write(action.rawValue) }
+        }
+        if let check = column.check {
+            guard profile.admits(.schemaColumnChecks) else { throw .unsupportedFeature(.schemaColumnChecks) }
+            try visit()
+            if let name = check.name { try write(" CONSTRAINT "); try identifier(name) }
+            try write(" CHECK ("); try expression(check.condition, depth: 1); try write(")")
+        }
+        if let generated = column.generated {
+            guard profile.admits(.schemaGeneratedColumns) else { throw .unsupportedFeature(.schemaGeneratedColumns) }
+            try visit(); try write(" GENERATED ALWAYS AS ("); try expression(generated.expression, depth: 1)
+            try write(") "); try write(generated.storage.rawValue)
+        }
+        for constraint in column.constraints {
+            try visit(); try write(" "); try write(constraint.rawValue)
+        }
     }
 
     mutating func emit(_ statement: SchemaIndex) throws(SQLError) -> RenderedSchema {
@@ -188,6 +192,9 @@ struct SQLiteEmitter {
             try write(" RENAME COLUMN "); try identifier(old); try write(" TO "); try identifier(new)
         case .dropColumn(let name):
             try write(" DROP COLUMN "); try identifier(name)
+        case .addColumn(let column):
+            guard profile.admits(.schemaAlterAddColumn) else { throw .unsupportedFeature(.schemaAlterAddColumn) }
+            try write(" ADD COLUMN "); schemaDefinition = true; try schemaColumn(column)
         }
         return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }

@@ -241,6 +241,12 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("f3b-alter-add-column", SchemaAlter(QualifiedName("alt_source"), operation: .addColumn(SchemaColumn(Identifier("note"), type: .text, defaultValue: .literal(.text("x")), constraints: [.notNull])))),
+        Fixture("f3b-alter-add-virtual", SchemaAlter(QualifiedName("alt_source"), operation: .addColumn(SchemaColumn(Identifier("doubled"), type: .integer, generated: SchemaGenerated(.binary(.column(QualifiedName("id")), .multiply, .literal(.integer(2))), storage: .virtual))))),
+        Fixture("f3b-alter-add-unique", SchemaAlter(QualifiedName("alt_source"), operation: .addColumn(SchemaColumn(Identifier("u"), type: .text, constraints: [.unique])))),
+        Fixture("f3b-alter-add-not-null", SchemaAlter(QualifiedName("alt_source"), operation: .addColumn(SchemaColumn(Identifier("m"), type: .text, constraints: [.notNull])))),
+        Fixture("f3b-alter-add-stored", SchemaAlter(QualifiedName("alt_source"), operation: .addColumn(SchemaColumn(Identifier("s"), type: .integer, generated: SchemaGenerated(.binary(.column(QualifiedName("id")), .multiply, .literal(.integer(2))), storage: .stored))))),
+        Fixture("f3b-alter-add-check", SchemaAlter(QualifiedName("alt_source"), operation: .addColumn(SchemaColumn(Identifier("c"), type: .integer, check: SchemaCheck(.binary(.column(QualifiedName("id")), .greaterThan, .literal(.integer(10)))))))),
         Fixture("f3b-alter-rename-table", SchemaAlter(QualifiedName([Identifier("main"), Identifier("alt_source")]), operation: .renameTable(Identifier("alt_renamed")))),
         Fixture("f3b-alter-rename-column", SchemaAlter(QualifiedName("alt_source"), operation: .renameColumn(from: Identifier("label"), to: Identifier("title")))),
         Fixture("f3b-alter-drop-column", SchemaAlter(QualifiedName("alt_source"), operation: .dropColumn(Identifier("extra")))),

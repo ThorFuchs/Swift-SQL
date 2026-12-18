@@ -156,6 +156,32 @@ public struct SchemaColumn: Sendable {
             self.name = name; self.type = type; self.defaultValue = defaultValue; self.collation = collation; self.reference = reference; self.check = check; self.generated = generated; self.constraints = constraints; self.diagnostic = nil
         }
     }
+
+    var admittedNodeCount: Int? {
+        guard diagnostic == nil else { return nil }
+        var nodes = 1 + constraints.count
+        if defaultValue != nil { nodes += 1 }
+        if collation != nil { nodes += 1 }
+        if let reference {
+            nodes += 1
+            if reference.onDelete != nil { nodes += 1 }
+            if reference.onUpdate != nil { nodes += 1 }
+        }
+        guard nodes <= SyntaxLimits.maximumNodes else { return nil }
+        if let check {
+            guard nodes < SyntaxLimits.maximumNodes else { return nil }
+            nodes += 1
+            guard check.condition.nodeCount <= SyntaxLimits.maximumNodes - nodes else { return nil }
+            nodes += check.condition.nodeCount
+        }
+        if let generated {
+            guard nodes < SyntaxLimits.maximumNodes else { return nil }
+            nodes += 1
+            guard generated.expression.nodeCount <= SyntaxLimits.maximumNodes - nodes else { return nil }
+            nodes += generated.expression.nodeCount
+        }
+        return nodes
+    }
 }
 
 /// An immutable CREATE TABLE statement with structured column definitions.
@@ -187,30 +213,8 @@ public struct SchemaTable: Sendable {
         var nodes = 2
         for column in columns {
             if let error = column.diagnostic { self.init(error: error); return }
-            guard nodes < SyntaxLimits.maximumNodes else { self.init(error: .limitExceeded(.nodes)); return }
-            nodes += 1
-            var additional = column.constraints.count
-            if column.defaultValue != nil { additional += 1 }
-            if column.collation != nil { additional += 1 }
-            if let reference = column.reference {
-                additional += 1
-                if reference.onDelete != nil { additional += 1 }
-                if reference.onUpdate != nil { additional += 1 }
-            }
-            if let check = column.check {
-                additional += 1
-                guard additional <= SyntaxLimits.maximumNodes - nodes,
-                      check.condition.nodeCount <= SyntaxLimits.maximumNodes - nodes - additional else { self.init(error: .limitExceeded(.nodes)); return }
-                additional += check.condition.nodeCount
-            }
-            if let generated = column.generated {
-                additional += 1
-                guard additional <= SyntaxLimits.maximumNodes - nodes,
-                      generated.expression.nodeCount <= SyntaxLimits.maximumNodes - nodes - additional else { self.init(error: .limitExceeded(.nodes)); return }
-                additional += generated.expression.nodeCount
-            }
-            guard additional <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
-            nodes += additional
+            guard let count = column.admittedNodeCount, count <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
+            nodes += count
         }
         self.init(name: name, columns: columns, temporary: temporary, ifNotExists: ifNotExists)
     }

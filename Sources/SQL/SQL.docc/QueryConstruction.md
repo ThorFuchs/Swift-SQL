@@ -642,8 +642,9 @@ precondition(result.bindings.isEmpty)
 ``SchemaAlter`` admits a structured table rename, column rename or column drop.
 Each name is an identifier role and the emitted ``RenderedSchema`` has no
 bindings or execution authority. SQLite determines dependency rewrites,
-column eligibility, native errors and transaction effects. ADD COLUMN and
-other ALTER forms remain outside this subset.
+column eligibility, native errors and transaction effects. ADD COLUMN uses the
+same structured column roles, and SQLite validates restrictions against existing rows.
+Bindings in column schema expressions are rejected. Other ALTER forms remain outside this subset.
 
 ```swift
 import SQL
@@ -651,5 +652,15 @@ import SQL
 let alter = SchemaAlter(QualifiedName("people"), operation: .renameColumn(from: Identifier("old"), to: Identifier("name")))
 let result = try alter.emit(profile: .f3b)
 precondition(result.sql == "ALTER TABLE \"people\" RENAME COLUMN \"old\" TO \"name\"")
+precondition(result.bindings.isEmpty)
+```
+
+```swift
+import SQL
+
+let column = SchemaColumn(Identifier("note"), type: .text, defaultValue: .literal(.text("x")), constraints: [.notNull])
+let addColumn = SchemaAlter(QualifiedName("people"), operation: .addColumn(column))
+let result = try addColumn.emit(profile: .f3b)
+precondition(result.sql == "ALTER TABLE \"people\" ADD COLUMN \"note\" TEXT DEFAULT 'x' NOT NULL")
 precondition(result.bindings.isEmpty)
 ```

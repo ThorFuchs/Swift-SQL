@@ -6,6 +6,8 @@ public enum SchemaAlterOperation: Sendable {
     case renameColumn(from: Identifier, to: Identifier)
     /// Drop one unqualified column.
     case dropColumn(Identifier)
+    /// Add one structured column definition.
+    case addColumn(SchemaColumn)
 }
 
 /// An immutable structured ALTER TABLE statement. Construction never executes SQL.
@@ -22,6 +24,14 @@ public struct SchemaAlter: Sendable {
         if table.parts.isEmpty || table.parts.count > 2 {
             self.table = QualifiedName(""); self.operation = .renameTable(Identifier(""))
             self.diagnostic = .invalidQualification(.schemaObject, components: table.parts.count)
+        } else if case .addColumn(let column) = operation {
+            if let error = column.diagnostic {
+                self.table = QualifiedName(""); self.operation = .renameTable(Identifier("")); self.diagnostic = error
+            } else if let count = column.admittedNodeCount, count <= SyntaxLimits.maximumNodes - 3 {
+                self.table = table; self.operation = operation; self.diagnostic = nil
+            } else {
+                self.table = QualifiedName(""); self.operation = .renameTable(Identifier("")); self.diagnostic = .limitExceeded(.nodes)
+            }
         } else {
             self.table = table; self.operation = operation; self.diagnostic = nil
         }

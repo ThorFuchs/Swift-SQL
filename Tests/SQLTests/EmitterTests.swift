@@ -16,6 +16,22 @@ func schemaAlterPreservesRolesAndBudgets() throws {
 }
 
 @Test
+func schemaAlterAddColumnSharesColumnRolesAndBudgets() throws {
+    let column = SchemaColumn(Identifier("note"), type: .text, defaultValue: .literal(.text("x")), constraints: [.notNull])
+    let alter = SchemaAlter(QualifiedName("items"), operation: .addColumn(column))
+    let result = try alter.emit(profile: .f3b, limits: SQLLimits(nodes: 6, clauseItems: 2))
+    #expect(result.sql == "ALTER TABLE \"items\" ADD COLUMN \"note\" TEXT DEFAULT 'x' NOT NULL")
+    #expect(result.bindings.isEmpty)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try alter.emit(profile: .f3b, limits: SQLLimits(nodes: 5)) }
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try alter.emit(profile: .f3b, limits: SQLLimits(clauseItems: 1)) }
+    #expect(throws: SQLError.unsupportedFeature(.schemaAlter)) { try alter.emit(profile: .f3a) }
+    let bad = SchemaCheck(.binary(.column(QualifiedName("n")), .greaterThan, .bind(.integer(0))))
+    #expect(throws: SQLError.schemaBindingForbidden) { try SchemaAlter(QualifiedName("items"), operation: .addColumn(SchemaColumn(Identifier("n"), check: bad))).emit(profile: .f3b) }
+    let oversized = SchemaColumn(Identifier("secret"), constraints: Array(repeating: .unique, count: 4097))
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try SchemaAlter(QualifiedName("items"), operation: .addColumn(oversized)).emit(profile: .f3b) }
+}
+
+@Test
 func schemaIndexRejectsBindingsAndPreservesBudgets() throws {
     let term = SchemaIndexTerm(.column(QualifiedName("name")), collation: Identifier("NOCASE"), direction: .descending)
     let predicate = SchemaIndexPredicate(.binary(.column(QualifiedName("n")), .greaterThan, .literal(.integer(0))))

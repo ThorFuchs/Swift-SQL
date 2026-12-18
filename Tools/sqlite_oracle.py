@@ -117,6 +117,12 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3b-alter-add-column": ("ALTER TABLE alt_source ADD COLUMN note TEXT DEFAULT 'x' NOT NULL", [], {"schemaAlter": {"kind": "add-column"}}),
+        "f3b-alter-add-virtual": ("ALTER TABLE alt_source ADD COLUMN doubled INTEGER GENERATED ALWAYS AS (id * 2) VIRTUAL", [], {"schemaAlter": {"kind": "add-virtual"}}),
+        "f3b-alter-add-unique": ("ALTER TABLE alt_source ADD COLUMN u TEXT UNIQUE", [], {"schemaAlter": {"error": "Cannot add a UNIQUE column"}}),
+        "f3b-alter-add-not-null": ("ALTER TABLE alt_source ADD COLUMN m TEXT NOT NULL", [], {"schemaAlter": {"error": "Cannot add a NOT NULL column"}}),
+        "f3b-alter-add-stored": ("ALTER TABLE alt_source ADD COLUMN s INTEGER GENERATED ALWAYS AS (id * 2) STORED", [], {"schemaAlter": {"error": "cannot add a STORED column"}}),
+        "f3b-alter-add-check": ("ALTER TABLE alt_source ADD COLUMN c INTEGER CHECK (id > 10)", [], {"schemaAlter": {"error": "CHECK constraint failed"}}),
         "f3b-alter-rename-table": ("ALTER TABLE main.alt_source RENAME TO alt_renamed", [], {"schemaAlter": {"kind": "rename-table"}}),
         "f3b-alter-rename-column": ("ALTER TABLE alt_source RENAME COLUMN label TO title", [], {"schemaAlter": {"kind": "rename-column"}}),
         "f3b-alter-drop-column": ("ALTER TABLE alt_source DROP COLUMN extra", [], {"schemaAlter": {"kind": "drop-column"}}),
@@ -848,14 +854,21 @@ def verify_schema_alter(sql, bindings, expected):
                 raise AssertionError("expected native ALTER TABLE error was not raised")
             kind = expected["kind"]
             table = 'alt_renamed' if kind == 'rename-table' else 'alt_source'
-            columns = [row[1] for row in connection.execute(f'PRAGMA table_info("{table}")').fetchall()]
-            expected_columns = {'rename-table': ['id','label','extra'], 'rename-column': ['id','title','extra'], 'drop-column': ['id','label']}[kind]
+            metadata = connection.execute(f'PRAGMA table_xinfo("{table}")').fetchall()
+            columns = [row[1] for row in metadata]
+            expected_columns = {'rename-table': ['id','label','extra'], 'rename-column': ['id','title','extra'], 'drop-column': ['id','label'], 'add-column': ['id','label','extra','note'], 'add-virtual': ['id','label','extra','doubled']}[kind]
             if columns != expected_columns:
                 raise AssertionError("ALTER TABLE column metadata differs")
             rows = connection.execute(f'SELECT * FROM "{table}" ORDER BY id').fetchall()
-            expected_rows = [(1,'one')] if kind == 'drop-column' else [(1,'one','extra')]
+            expected_rows = {'drop-column': [(1,'one')], 'add-column': [(1,'one','extra','x')], 'add-virtual': [(1,'one','extra',2)]}.get(kind, [(1,'one','extra')])
             if rows != expected_rows or connection.execute("SELECT * FROM alt_view").fetchall() != [('one',)]:
                 raise AssertionError("ALTER TABLE rows or dependent view differ")
+            if kind == 'add-virtual':
+                if metadata[-1][6] != 2:
+                    raise AssertionError("virtual generated column metadata differs")
+                connection.execute("UPDATE alt_source SET id=2")
+                if connection.execute("SELECT doubled FROM alt_source").fetchall() != [(4,)]:
+                    raise AssertionError("added virtual column did not recompute")
             view_sql = connection.execute("SELECT sql FROM sqlite_schema WHERE type='view' AND name='alt_view'").fetchone()[0]
             if kind == 'rename-table' and 'alt_renamed' not in view_sql:
                 raise AssertionError("table rename did not update dependent view")
