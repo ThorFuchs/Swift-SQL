@@ -1,0 +1,119 @@
+{
+  "wave": "F5",
+  "scope": "Issue #2 partial: reproducible isolated local strict Linux and WASI consumer gates",
+  "status": "PARTIAL",
+  "baselineCommit": "85233c4",
+  "witness": {
+    "schema": "swift-sql-portability-consumer-v1",
+    "status": "PASS_LINUX_WASI",
+    "startedAtUTC": "2026-12-18T12:18:57.079838+00:00",
+    "finishedAtUTC": "2026-12-18T12:19:35.606412+00:00",
+    "host": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "swift": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+    "swiftDriverSHA256": "044feadf281f95806a5df85211f22fa7920efa25492a104bbd19ae33a6eb7be1",
+    "wasmkitVersion": "0.3.1",
+    "wasmkitSHA256": "cd2d3e2fc7d27bc2a360729896f7b36ec11a7f66010dedda14eee4f9156fa052",
+    "sdkID": "swift-6.4.2-RELEASE_wasm",
+    "sdkBundleTree": {
+      "sha256": "361a5f7fee64e593a51d1516f7fd43890d86b05bfd8c9d264ce95d398313fa45",
+      "entries": 3325,
+      "method": "SHA256 of sorted JSON records: type, relative path, content SHA256 or link target"
+    },
+    "sdkArchiveSHA256": "83baca83553f8c443cda7b84800912e6e709c3acd2e7ebf277794ca5836c0da5",
+    "sdkProvenanceCaveat": "Archive checksum is independently verified when supplied; the installed tree is separately hashed, not reconstructed from that archive here.",
+    "sourceSHA256": {
+      "Package.swift": "65eb1d9beed1ca72ec1d63db38a2054cfaa9a2b0bef2ccc158a607e7df060afe",
+      "Tools/qualify_portability.py": "537a7eabe9f13ba9a44efcc286610261e4b7f64c9d751038ebc85e63c7794a39",
+      "Tools/ConsumerWitness/Package.swift": "c60200ce582fbed9b0e4dbfc1d19e69342f97c7140f277a804205c089372b4e6",
+      "Sources/SQL/DSL/Expressions.swift": "2397b8e68593d3030d35b3bdcd64369d4ad271d460a1071a9985f4a7ea4cc240",
+      "Sources/SQL/DSL/SQLBuilder.swift": "867ddc872f00ad8271be773070431fb9b068e44d9d16da79b40816d9c2e8709c",
+      "Sources/SQL/DSL/Schema.swift": "27f3965584df3df9e7a6632aa3b187bfa6d212cd03029579c61c8075282a80fc",
+      "Sources/SQL/Dialects/SQLiteProfile.swift": "5d81b4d4aec8ab69b4437e936ef08ea281b9c7052130d36e90fba44610ec0ff1",
+      "Sources/SQL/Emission/SQLiteEmitter.swift": "cdcc065ffb34379a819f99cc336d66e1c3f32af60f0fc452c14934e71865fd69",
+      "Sources/SQL/Syntax/CompoundSelect.swift": "d467ac47a9e95c925afef341248110b65dbaaa6917ab93ba7079f287fbc177ac",
+      "Sources/SQL/Syntax/Diagnostics.swift": "72b37e57a40819bfdbec9c0095de7253d9e89e4849431364807c8414ca35c6e8",
+      "Sources/SQL/Syntax/Expression.swift": "b95025b3b3cc2312ad6bf987f794a38628739041fa2bb0755be14f28520c1cb7",
+      "Sources/SQL/Syntax/FTS5Function.swift": "b429a4a3f879da2a7de60ebf664b8ddc961d59f5ef08594777a3222744b40fa0",
+      "Sources/SQL/Syntax/Insert.swift": "9e2829bed42ce80ed876f42f9b516b7ef8dee0a55fa72a9d39c46d2976cd12ba",
+      "Sources/SQL/Syntax/JSONFunction.swift": "d99581bdc64350f617d45a68392768df8d76f4cb5f1e55040746caea5f2d52eb",
+      "Sources/SQL/Syntax/SchemaAlter.swift": "e8f203a164e182b9b7b57129674bdd8c1a401cdef8e01e089c782ee4ad05f49c",
+      "Sources/SQL/Syntax/SchemaDrop.swift": "bec6b34b2cc6b6ebe5b2267f7077dcd131628840d3e40580ba61844114cb8738",
+      "Sources/SQL/Syntax/SchemaIndex.swift": "971b251fd34cff85d658a4f99ce245132152863c2f5231d9e3236054543e3974",
+      "Sources/SQL/Syntax/SchemaTable.swift": "034b9d553331bdd0eceac7835e6806bf2cd8d615c240784cb6e3a6b64aee6197",
+      "Sources/SQL/Syntax/SchemaTableAs.swift": "10e6a375ba9dc11c958bc0694a9aa6811d8718dca97cc28222e8eedb6a0edd93",
+      "Sources/SQL/Syntax/SchemaView.swift": "a3aa5f36c19b09e77d4a806ec415564f683cb3dfbf0bcd9b7734c565e424af21",
+      "Sources/SQL/Syntax/Select.swift": "66abfbac072910b639e1544f6775e415f45ccb7b6e984b70492d8a934069e420",
+      "Sources/SQL/Syntax/UpdateDelete.swift": "bd62ac436eb6804d65e36ad603d6b23b4fa5f4471b6651d6b161ad577b6fa571",
+      "Sources/SQL/Syntax/Values.swift": "e1755ea1675795bbdab0557aab1f1505c6711fe27eb9cfe0a655fef6a7775b2d",
+      "Sources/SQL/Syntax/ValuesQuery.swift": "5b62d29639edb7dbeeb810ee9547ede8da3f12edcb02f663715282596cfcc1c5",
+      "Sources/SQL/Syntax/Window.swift": "279677ca8461ade324491c49fefe1917ec97f4466d37e643c993a1e91ebc11d2",
+      "Sources/SQL/Syntax/WithSelect.swift": "17f3bc8cffebe13139697916ce79935ca1f8342786a1488497bc6fa2e6478c6b",
+      "Tools/ConsumerWitness/Sources/SQLConsumerWitness/main.swift": "4ebe38ece327a99511fd33eb072bd77054d74fb1ee67e40041443fa287ecdb48"
+    },
+    "graph": {
+      "status": "PASS_SINGLE_LOCAL_SQL",
+      "exitCode": 0,
+      "elapsedSeconds": 1.2816742679999606,
+      "logSHA256": "c1545b744b1975ac92c7b24267d3eef04ecf992c4ebb5f668baf6a7c3a91ba11"
+    },
+    "linux": {
+      "build": {
+        "exitCode": 0,
+        "elapsedSeconds": 17.039545193999857,
+        "logSHA256": "f175f6c826cf263c45e92800b318a2bb4021adb4be287921c09d208cabc8e46c"
+      },
+      "run": {
+        "exitCode": 0,
+        "elapsedSeconds": 0.01635531900001297,
+        "logSHA256": "d4bae3e9b0f6ff7c87c1362d2d2ca8a598f4c52e6aca2bdf53116635c7af458e"
+      },
+      "binarySHA256": "2dfc2debb2825a691167c7f74255cfc312a25f723aef58859d5695f0edafde0c",
+      "binaryBytes": 2069632
+    },
+    "wasi": {
+      "build": {
+        "exitCode": 0,
+        "elapsedSeconds": 16.844511339000064,
+        "logSHA256": "870346bf3fcc2f8b788bde33b3bf12a08944e8b5c34ce3a0303bc8eaa43f9fd8"
+      },
+      "run": {
+        "exitCode": 0,
+        "elapsedSeconds": 0.26499052799999845,
+        "logSHA256": "d4bae3e9b0f6ff7c87c1362d2d2ca8a598f4c52e6aca2bdf53116635c7af458e"
+      },
+      "wasmSHA256": "028dd411b67d9df019cea46a3167c51c5ed19096c49c73eae4ee476b52ee523b",
+      "wasmBytes": 8793009
+    },
+    "strictFlags": [
+      "-Xswiftc",
+      "-strict-concurrency=complete",
+      "-Xswiftc",
+      "-strict-memory-safety",
+      "-Xswiftc",
+      "-Werror",
+      "-Xswiftc",
+      "StrictMemorySafety"
+    ],
+    "timeoutSeconds": 300,
+    "limitations": [
+      "WASI runs a pure SQL consumer; it does not exercise native SQLite or a WASI database adapter.",
+      "This Linux/WASI check does not qualify Apple SDKs, deployment floors, Apple runtime or system SQLite.",
+      "The Swift driver is hashed; other host toolchain binaries and dynamic libraries are not comprehensively fingerprinted.",
+      "This is a local executable check, not an actual hosted CI run or release admission."
+    ]
+  },
+  "controls": {
+    "wrongRuntimeVersion": "PASS: /bin/true rejected as WasmKit",
+    "wrongSwiftPatch": "PASS: simulated Swift 6.4.20 rejected",
+    "existingScratch": "PASS: existing build paths rejected without deletion",
+    "timeout": "PASS: sleep process terminated and reaped with 0.02 second timeout",
+    "sdkTreeFingerprint": "PASS: changing file content and symlink target changed fingerprint"
+  },
+  "held": [
+    "No hosted CI run was performed; this is a reproducible local automation command.",
+    "Apple toolchain, SDK deployment floors, actual macOS/iOS execution and Apple SQLite capabilities remain unqualified.",
+    "WASI runs the pure consumer and does not qualify native SQLite or a database adapter on WASI.",
+    "The SDK archive is separately verified against the historical official checksum; this run hashes the installed tree but does not prove it was reconstructed from that archive."
+  ],
+  "reproduce": "python3 -B Tools/qualify_portability.py --sdk-dir /workspace/scratch/swift-sdks --sdk-archive /workspace/scratch/swift-wasm.tar.gz --output .qualification/NEW-EMPTY-DIRECTORY/receipt.json"
+}
