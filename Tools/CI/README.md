@@ -4,8 +4,9 @@ The workflow provisions Swift 6.4.2, its WASI SDK and SQLite 3.54.1 into a fresh
 job-local directory. Archives are pinned to previously recorded SHA-256 values;
 no sudo or global dependency installation is used. It records the actual
 runner OS/image, tool versions and source receipts, then runs the handoff
-validator, strict core/native SQLite qualification, DocC, and Linux/WASI
-external consumers. It checks the CI input hashes again after the run.
+validator, capability-matrix consistency check, strict core/native SQLite
+qualification, DocC, and Linux/WASI external consumers. It checks the CI input
+hashes again after the run.
 Optional archive paths can be supplied through
 `SWIFT_SQL_CI_SWIFT_ARCHIVE`, `SWIFT_SQL_CI_WASI_ARCHIVE` and
 `SWIFT_SQL_CI_SQLITE_ARCHIVE` for offline reproduction; they are checked against

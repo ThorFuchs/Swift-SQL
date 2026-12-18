@@ -23,6 +23,7 @@ mkdir -p .qualification/ci
 } > .qualification/ci/environment.log 2>&1
 sha256sum Tools/CI/bootstrap-linux.sh Tools/CI/run-linux.sh .github/workflows/linux-wasi.yml > .qualification/ci/ci-inputs.sha256
 "$CI_PYTHON" -B Handoff/validate_handoff.py > .qualification/ci/handoff.json
+"$CI_PYTHON" -B Tools/build_capability_matrix.py --check > .qualification/ci/capability-matrix.log
 "$CI_PYTHON" -B Tools/qualify.py --oracle-python "$CI_PYTHON" \
   --sqlite-library-dir "$CI_ROOT/sqlite/lib" --require-sqlite-version 3.54.1 \
   --output-dir .qualification/ci/core > .qualification/ci/core-driver.log 2>&1

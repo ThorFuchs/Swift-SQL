@@ -1,10 +1,12 @@
 # Swift-SQL
 
-An engine-independent Swift syntax layer for SQL. The first implementation
-provides a concrete SELECT AST, parameter-pack authoring DSL and a bounded
-SQLite emitter. SQL semantics stay explicit; execution belongs to the consumer.
+An engine-independent Swift syntax layer for SQL, with a concrete bounded AST,
+parameter-pack authoring DSL and SQLite emitter. The experimental implementation
+includes the F1 SELECT baseline and explicitly selected subsets of later query,
+JSON/FTS, mutation and schema profiles. SQL semantics stay explicit; execution
+belongs to the consumer.
 
-**Experimental F1 implementation. No stable API or production release.**
+**Experimental implementation. No stable API or production release.**
 Swift tools 6.4, Swift 6 language mode. Library product and module: `SQL`.
 The core has no package dependencies, Foundation, SwiftUI, macro plugin,
 database connection, parser or arbitrary SQL-fragment callback.
@@ -49,7 +51,7 @@ a `Table` member is available through an explicit key path: `table.column(\.name
 In files importing Foundation, use `SQL.Expression` for explicit type annotations
 to distinguish it from `Foundation.Expression`.
 
-## Implemented F1 surface
+## F1 baseline surface
 
 | Area | Admitted forms |
 | --- | --- |
@@ -57,13 +59,18 @@ to distinguish it from `Foundation.Expression`.
 | Sources | Named table with optional schema and alias; INNER/LEFT JOIN with ON/USING; CROSS JOIN without constraint |
 | Clauses | WHERE, GROUP BY, HAVING, ORDER BY, LIMIT and OFFSET |
 | Expressions | Column references, bindings, literals, unary/binary operators, NULL tests, IN/NOT IN, BETWEEN, COLLATE, grouping |
-| Functions | count/count(*), sum, total, avg, min/max, length, lower/upper, abs, coalesce, nullif, typeof, hex; checked arities and DISTINCT |
+| Functions | count/count(*), sum, total, avg, min/max, length, lower/upper, abs, coalesce, nullif, typeof, hex; checked arities, with DISTINCT only in admitted forms |
 | Authoring | Typed descriptors, KeyPath lookup, role-checked builder, host if/else/for and immutable modifiers |
 | Output | One SQL string plus separate, numbered, occurrence-ordered bindings |
 
-CTEs, subqueries, windows, compound SELECTs, JSON/FTS/vector extensions, DML,
-DDL, result decoding and schema macros remain later waves. The historical
-132-family grammar inventory is a coverage plan, not an implemented-API claim.
+Additional bounded forms for CTEs, subqueries, windows, compound queries,
+JSON/FTS, DML and DDL are available only in explicitly selected experimental
+profiles. They are partial, and syntax admission does not prove a native
+provider or execution capability. Vector providers, schema macros and result
+mapping remain outside the admitted subset. See the
+[capability audit](Documentation/CAPABILITY-AUDIT.md) and its
+[132-family matrix](Documentation/CAPABILITY-FAMILY-MATRIX.md) for the actual
+scope, evidence and open work.
 
 ## Contracts
 
@@ -83,6 +90,7 @@ limits, grammar boundaries and native-validation responsibilities.
 ```bash
 swift test
 python3 -B Tools/qualify.py --output-dir .qualification/f1
+python3 -B Tools/build_capability_matrix.py --check
 python3 -B Tools/builder_benchmark.py --output .qualification/builder-benchmark.json
 ```
 
@@ -95,11 +103,13 @@ records its actual engine version; strict DQS is mandatory.
 `--require-sqlite-version 3.54.1` requires the first consumer's exact baseline.
 `--oracle-python` and `--sqlite-library-dir` select an explicit local oracle
 environment. No tool rewrites the manifest or silently substitutes an older
-Swift version. Apple deployment targets and WASI require separate runs.
+Swift version. WASI has a separately recorded consumer run; Apple deployment
+and execution gates remain open.
 
 ## Language documentation
 
 - [DocC catalog](Sources/SQL/SQL.docc/SQL.md): authored API reference and nine topical guides.
+- [Language specifications and feature registers](Specification/README.md): F1 and experimental F2A–F3B subsets.
 - [Swift-SQL F1 Language Specification](Specification/Swift-SQL-F1.html): normative,
   standalone project Editor's Draft in W3C-style HTML, with stable rule IDs,
   grammar and linked conformance witnesses. Not a W3C publication.
@@ -128,6 +138,7 @@ for the 132 original grammar-family scope and coverage register.
 
 ## Architecture and evidence
 
+- [Capability audit and current profile overview](Documentation/CAPABILITY-AUDIT.md)
 - [Architecture](Documentation/ARCHITECTURE.md)
 - [Modern Swift design audit R2](Documentation/DSL-AUDIT-R2.md)
 - [F1 implementation and qualification](Documentation/F1-IMPLEMENTATION.md)

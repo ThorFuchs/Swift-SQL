@@ -23,3 +23,21 @@ SQLite signature catalogue or runtime capability probe.
 
 The separate [F2A expression draft](Swift-SQL-F2A.html) specifies the explicitly
 selected experimental profile. It does not alter F1 or complete F2A.
+
+## Later experimental profile drafts
+
+The profile drafts build on their explicitly admitted predecessors; choosing a
+profile is syntax admission and does not probe a runtime or provide execution
+authority. Each draft and its feature ledger describe a partial subset:
+
+| Profile | Specification | Exact feature/signature ledger |
+| --- | --- | --- |
+| F2A | [Expressions](Swift-SQL-F2A.html) | [Features](F2A-FEATURES.json), [functions](F2A-FUNCTIONS.json) |
+| F2B | [Queries](Swift-SQL-F2B.html) | [Features](F2B-FEATURES.json) |
+| F2C | [Aggregates and windows](Swift-SQL-F2C.html) | [Features](F2C-FEATURES.json) |
+| F2D | [JSON and FTS5](Swift-SQL-F2D.html) | [Features](F2D-FEATURES.json) |
+| F3A | [Mutations](Swift-SQL-F3A.html) | [Features](F3A-FEATURES.json) |
+| F3B | [Schema](Swift-SQL-F3B.html) | [Features](F3B-FEATURES.json) |
+
+See the [capability audit](../Documentation/CAPABILITY-AUDIT.md) for the
+current cross-profile overview, independent evidence and open gates.
