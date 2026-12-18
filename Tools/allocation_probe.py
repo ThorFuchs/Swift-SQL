@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VARIANTS = ('A-list', 'B-pack', 'C-partial')
 COUNTS = (20, 100, 500)
 MODES = ('construct-and-emit', 'emit-reused')
-PATTERN = re.compile(r'^SWIFT_SQL_MEMCOUNTS malloc=(\d+) calloc=(\d+) realloc=(\d+) free=(\d+)$', re.M)
+PATTERN = re.compile(r'^SWIFT_SQL_MEMCOUNTS malloc=(\d+) calloc=(\d+) realloc=(\d+) free=(\d+) posix_memalign=(\d+)$', re.M)
 
 
 def digest(path):
@@ -67,15 +67,17 @@ def main():
     for name, expected in before['inputSHA256'].items():
         if digest(ROOT / name) != expected:
             raise RuntimeError(f'runtime benchmark input changed: {name}')
-    tracked = [ROOT / 'Tools/allocation_probe.py', ROOT / 'Tools/AllocationProbe/interpose.c', ROOT / 'Tools/AllocationProbe/control.c']
+    tracked = [ROOT / 'Tools/allocation_probe.py', ROOT / 'Tools/AllocationProbe/interpose.c', ROOT / 'Tools/AllocationProbe/control.c', ROOT / 'Tools/AllocationProbe/alignment_semantics.c']
     source_hashes = {str(p.relative_to(ROOT)): digest(p) for p in tracked}
     output = args.output.resolve().parent
     output.mkdir(parents=True, exist_ok=True)
     shared = output / 'interpose.so'
     control = output / 'control'
+    alignment_control = output / 'alignment-control'
     compile_shared = [args.cc, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-fPIC', '-shared', str(tracked[1]), '-o', str(shared)]
     compile_control = [args.cc, '-std=c11', '-O0', '-fno-builtin', '-Wall', '-Wextra', '-Werror', str(tracked[2]), '-ldl', '-o', str(control)]
-    for command in (compile_shared, compile_control):
+    compile_alignment = [args.cc, '-std=c11', '-O0', '-fno-builtin', '-Wall', '-Wextra', '-Werror', str(tracked[3]), '-o', str(alignment_control)]
+    for command in (compile_shared, compile_control, compile_alignment):
         subprocess.run(command, cwd=ROOT, check=True, capture_output=True, timeout=60)
     plain = os.environ.copy()
     plain.pop('LD_PRELOAD', None)
@@ -85,8 +87,15 @@ def main():
     if exit_code != 2:
         raise RuntimeError('negative interposer control did not fail as expected')
     exit_code, stdout, stderr = run([str(control)], instrumented, args.timeout)
-    if exit_code != 0 or 'PASS exact malloc/calloc/realloc/free calls' not in stdout or not PATTERN.search(stderr):
+    if exit_code != 0 or 'PASS exact malloc/calloc/realloc/free/posix_memalign calls and alignment semantics' not in stdout or not PATTERN.search(stderr):
         raise RuntimeError('known-allocation interposer control failed')
+    baseline_alignment = run([str(alignment_control)], plain, args.timeout)
+    observed_alignment = run([str(alignment_control)], instrumented, args.timeout)
+    if (baseline_alignment[0] != 0 or observed_alignment[0] != 0
+            or baseline_alignment[1] != observed_alignment[1]
+            or 'PASS valid alignment, invalid alignment, errno, zero size and allocation failure' not in baseline_alignment[1]
+            or not PATTERN.search(observed_alignment[2])):
+        raise RuntimeError('native and instrumented alignment semantics differ')
     c_version = subprocess.run([args.cc, '--version'], check=True, capture_output=True, text=True).stdout.splitlines()[0]
     started = datetime.now(timezone.utc).isoformat()
     results = []
@@ -106,7 +115,7 @@ def main():
                         matches = PATTERN.findall(error_text)
                         if len(matches) != 1:
                             raise RuntimeError('missing or ambiguous interposer counts')
-                        calls = dict(zip(('malloc', 'calloc', 'realloc', 'free'), map(int, matches[0])))
+                        calls = dict(zip(('malloc', 'calloc', 'realloc', 'free', 'posix_memalign'), map(int, matches[0])))
                         if not all(calls[key] > 0 for key in ('malloc', 'free')):
                             raise RuntimeError('allocation probe produced an implausible all-zero channel')
                         results.append({'variant': variant, 'children': count, 'mode': mode, 'iterations': iterations,
@@ -131,19 +140,21 @@ def main():
                 for iterations in (1, args.iterations):
                     group = [s for s in results if (s['children'], s['mode'], s['variant'], s['iterations']) == (count, mode, variant, iterations)]
                     summary.append({'children': count, 'mode': mode, 'variant': variant, 'iterations': iterations,
-                                    'samples': len(group), 'medianCalls': {key: statistics.median(s['calls'][key] for s in group) for key in ('malloc', 'calloc', 'realloc', 'free')}})
-    receipt = {'schema': 'swift-sql-glibc-allocation-calls-v1', 'status': 'PASS_PARTIAL_ALLOCATOR_WITNESS',
+                                    'samples': len(group), 'medianCalls': {key: statistics.median(s['calls'][key] for s in group) for key in ('malloc', 'calloc', 'realloc', 'free', 'posix_memalign')}})
+    receipt = {'schema': 'swift-sql-glibc-allocation-calls-v2', 'status': 'PASS_PARTIAL_ALLOCATOR_WITNESS',
                'startedAtUTC': started, 'finishedAtUTC': datetime.now(timezone.utc).isoformat(),
                'host': platform.platform(), 'libc': f'{libc_name} {libc_version}', 'cCompiler': c_version,
-               'compileShared': compile_shared[1:-1] + ['<output>'], 'compileControl': compile_control[1:-1] + ['<output>'],
+               'compileShared': compile_shared[1:-1] + ['<output>'], 'compileControl': compile_control[1:-1] + ['<output>'], 'compileAlignment': compile_alignment[1:-1] + ['<output>'],
                'sourceSHA256': source_hashes, 'runtimeReceiptSHA256': digest(args.runtime_receipt), 'runtimeBinarySHA256': before['binarySHA256'],
-               'interposerSHA256': digest(shared), 'controlSHA256': digest(control),
-               'controls': {'withoutInterposer': 'PASS: control exited 2', 'withInterposer': 'PASS: exact 1 malloc, 1 calloc, 1 realloc, 2 free calls after reset',
+               'interposerSHA256': digest(shared), 'controlSHA256': digest(control), 'alignmentControlSHA256': digest(alignment_control),
+               'nativeAlignmentSummary': baseline_alignment[1].strip(), 'instrumentedAlignmentSummary': observed_alignment[1].strip(),
+               'controls': {'withoutInterposer': 'PASS: control exited 2', 'withInterposer': 'PASS: exact 1 malloc, 1 calloc, 1 realloc, 3 free and 1 successful posix_memalign call after reset; invalid alignment counted separately',
+                            'nativeVsInstrumentedAlignment': 'PASS: valid and invalid alignment, errno, zero-size and allocation-failure behavior matched on both',
                             'uninstrumentedSwift': 'PASS: same binary checked SQL and bindings'},
                'samples': results, 'sampleCount': len(results), 'summary': summary,
-               'limitations': ['Counts are whole-process calls routed through four interposed glibc symbols; not all Swift allocations or bytes.',
-                   'Aligned APIs, internal libc calls, custom allocators, mmap and calls bypassing symbols are not counted.',
-                   'Calls include startup, input checks, construction and warmup and teardown; no per-operation subtraction is claimed.',
+               'limitations': ['Counts cover calls routed through five interposed glibc symbols from interposer availability until its destructor; not all Swift allocations or bytes.',
+                   'Aligned APIs other than posix_memalign, internal libc calls, custom allocators, mmap and calls bypassing symbols are not counted.',
+                   'Calls include startup, input checks, construction, warmup and part of teardown; later teardown and calls before interposer availability are not observed. No per-operation subtraction is claimed.',
                    'Interposition changes behavior and adds overhead; instrumented elapsed time is not a performance result.',
                    'The __libc_* entry points are a private glibc ABI; this witness is limited to this Linux x86_64 setup.']}
     args.output.write_text(json.dumps(receipt, indent=2) + '\n')
