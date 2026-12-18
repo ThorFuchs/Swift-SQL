@@ -1,0 +1,44 @@
+name: Linux and WASI qualification
+
+on:
+  pull_request:
+  push:
+    branches: [work/f1-sql-core]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Provision pinned task-local toolchains
+        shell: bash
+        run: bash Tools/CI/bootstrap-linux.sh "$RUNNER_TEMP/swift-sql-qualification"
+      - name: Run Linux and WASI gates
+        shell: bash
+        run: bash Tools/CI/run-linux.sh "$RUNNER_TEMP/swift-sql-qualification"
+      - name: Retain qualification receipts and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: linux-wasi-qualification-${{ github.run_id }}
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 7
+          path: |
+            .qualification/ci/*.json
+            .qualification/ci/*.log
+            .qualification/ci/*.sha256
+            .qualification/ci/core/*.json
+            .qualification/ci/core/*.log
+            .qualification/ci/documentation/receipt.json
+            .qualification/ci/portability/receipt.json
+            .qualification/ci/portability/*.log
