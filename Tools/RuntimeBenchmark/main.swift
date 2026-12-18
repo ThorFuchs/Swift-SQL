@@ -1,6 +1,9 @@
 import Dispatch
 import Foundation
 import SQL
+#if ALLOCATION_WINDOW
+import AllocationWindow
+#endif
 
 // A and C are the same independent reference builders used by the typecheck benchmark.
 func makeQuery(_ variant: String, _ count: Int) throws -> Select {
@@ -66,11 +69,17 @@ precondition(reference.sql == referenceSQL && reference.bindings == referenceBin
 for _ in 0..<5 { _ = try query.emit() }
 var checksum = 0
 let start = DispatchTime.now().uptimeNanoseconds
+#if ALLOCATION_WINDOW
+precondition(swift_sql_window_begin() == 1)
+#endif
 for _ in 0..<iterations {
     let item = mode == "emit-reused" ? query : try makeQuery(variant, count)
     let rendered = try item.emit()
     checksum += rendered.sql.utf8.count + rendered.bindings.count
 }
+#if ALLOCATION_WINDOW
+precondition(swift_sql_window_end() == 1)
+#endif
 let elapsed = DispatchTime.now().uptimeNanoseconds - start
 precondition(checksum == iterations * (referenceSQL.utf8.count + referenceBindings.count))
 let result: [String: Any] = ["variant": variant, "children": count, "iterations": iterations,

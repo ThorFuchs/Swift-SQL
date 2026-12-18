@@ -5,6 +5,8 @@ Feature-Branch `work/f1-sql-core` auf `abb54e4d756d3cded225e124c9b29978a6af7a18`
 dieses Audit ergänzt eine Abdeckungskorrektur im selben Arbeitsstand. Die API
 ist experimentell. Das Dokument beschreibt vorhandene, ausdrücklich begrenzte
 Teilformen und ihre Belege, keine vollständige SQLite-Konformität oder Freigabe.
+Der Link zur späteren Builder-Schleifenmessung wurde nach dem ursprünglichen
+Audit ergänzt; dessen Hashbeleg gilt für die damalige Dokumentfassung.
 
 ## Kurzüberblick
 
@@ -208,7 +210,7 @@ kann dagegen separate Query-Bindings enthalten. Siehe
 | Linux und WASI | Strikter externer Consumer auf Linux und als WASI-Executable mit WasmKit 0.3.1 ausgeführt. [Beleg](../Evidence/F5/linux-wasi-automation.json) | Kein nativer SQLite-Adapter auf WASI abgeleitet. |
 | SQLite-Adapter | Separater Adapter gegen gepinnte Swift-SQLite-Revision `57e5063bb584c343d70843277741f6977acc59c3`; je 16 Debug-/Release-Tests im aufgezeichneten Linux-Lauf. [Beleg](../Evidence/F3B/table-options.json) | Kein Bestandteil des Root-Produktgraphen; Apple und DML-/Schema-Adapter sind nicht qualifiziert. |
 | Hosted CI | GitHub meldet den [Linux-/WASI-Lauf für `abb54e4`](https://github.com/ThorFuchs/Swift-SQL/actions/runs/50303564112) erfolgreich. Der vorangehende Lauf ist [als API-Status belegt](../Evidence/F5/hosted-ci-3b7693f.json). | Die gehosteten Rohartefakte waren über die Cloud-Netzwerkregeln nicht unabhängig herunterladbar; die Runner-Imageversion ist veränderlich. |
-| Performance / Diagnose | Lokale [dynamische](../Evidence/F4/runtime-builder.json) und [statische](../Evidence/F4/static-builder.json) Builder-Messungen, begrenzte [Allocator-Beobachtungen](../Evidence/F4/glibc-requested-bytes.json) und [SourceKit-LSP-Proben](../Evidence/F4/sourcekit-isolated-diagnostics.json). | Keine vollständige Allokationszählung, allgemeine Performance-Rangliste oder grafische IDE-Qualifikation. Der LSP-Server meldete keine Dokumentversionen. |
+| Performance / Diagnose | Lokale [dynamische](../Evidence/F4/runtime-builder.json) und [statische](../Evidence/F4/static-builder.json) Builder-Messungen, begrenzte [Allocator-Beobachtungen](../Evidence/F4/glibc-requested-bytes.json) und [SourceKit-LSP-Proben](../Evidence/F4/sourcekit-isolated-diagnostics.json). | Eine [spätere Messung](../Evidence/F4/glibc-windowed-builder.json) grenzt die beobachteten glibc-Aufrufe auf das aufgewärmte Builder-Schleifenfenster ein. Keine vollständige Allokationszählung, allgemeine Performance-Rangliste oder grafische IDE-Qualifikation. Der LSP-Server meldete keine Dokumentversionen. |
 | Apple | Ein [konkreter Folgepfad](Qualification/APPLE-FOLLOWUP.md) ist vorbereitet. | Tatsächliche macOS-/iOS-SDK-, Deployment-, Laufzeit-, Consumer- und Apple-SQLite-Nachweise fehlen weiterhin. |
 
 Aktuelle Reproduktion und erforderliche getrennte Gates stehen in
