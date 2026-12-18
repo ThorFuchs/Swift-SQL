@@ -1,0 +1,162 @@
+{
+  "wave": "F4",
+  "scope": "Issue #2 partial: Swift 6.4.2 SourceKit-LSP dynamic builder edit diagnostics",
+  "status": "PARTIAL",
+  "baselineCommit": "423cd36",
+  "witness": {
+    "schema": "swift-sql-sourcekit-diagnostics-v1",
+    "status": "PASS_LOCAL_LSP",
+    "startedAtUTC": "2026-12-18T12:11:31.680050+00:00",
+    "finishedAtUTC": "2026-12-18T12:11:40.394726+00:00",
+    "swift": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+    "host": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "sourcekitSHA256": "63422661442d24ccc0e0bc764a16661f903692ca0b3e095fea56a00be7ca692c",
+    "configuration": "release",
+    "positiveBuildFlags": [
+      "-Xswiftc",
+      "-strict-concurrency=complete",
+      "-Xswiftc",
+      "-strict-memory-safety",
+      "-Xswiftc",
+      "-Werror",
+      "-Xswiftc",
+      "StrictMemorySafety"
+    ],
+    "lspFlags": [
+      "-Xswiftc",
+      "-strict-concurrency=complete",
+      "-Xswiftc",
+      "-strict-memory-safety",
+      "-Xswiftc",
+      "-Werror",
+      "-Xswiftc",
+      "StrictMemorySafety"
+    ],
+    "timeoutSeconds": 45,
+    "observations": [
+      {
+        "stage": "positive",
+        "documentVersion": 1,
+        "reportedVersion": null,
+        "elapsedSeconds": 1.1877833450000708,
+        "errors": []
+      },
+      {
+        "stage": "wildcard",
+        "documentVersion": 2,
+        "reportedVersion": null,
+        "elapsedSeconds": 1.2651774659999546,
+        "errors": [
+          {
+            "message": "Referencing instance method 'groupBy' on 'SQLContent' requires that 'AllColumns' conform to 'ExpressionContent'",
+            "source": "SourceKit",
+            "range": {
+              "start": {
+                "character": 4,
+                "line": 4
+              },
+              "end": {
+                "character": 4,
+                "line": 4
+              }
+            }
+          }
+        ]
+      },
+      {
+        "stage": "positive-after-wildcard",
+        "documentVersion": 3,
+        "reportedVersion": null,
+        "elapsedSeconds": 1.0878689080000186,
+        "errors": []
+      },
+      {
+        "stage": "field",
+        "documentVersion": 4,
+        "reportedVersion": null,
+        "elapsedSeconds": 1.0283800439999595,
+        "errors": [
+          {
+            "message": "Value of type 'Table<Documents>' has no dynamic member 'missing' using key path from root type 'Documents'",
+            "source": "SourceKit",
+            "range": {
+              "end": {
+                "line": 8,
+                "character": 31
+              },
+              "start": {
+                "line": 8,
+                "character": 24
+              }
+            }
+          },
+          {
+            "message": "Generic parameter 'Value' could not be inferred",
+            "source": "SourceKit",
+            "range": {
+              "end": {
+                "line": 8,
+                "character": 24
+              },
+              "start": {
+                "line": 8,
+                "character": 24
+              }
+            }
+          }
+        ]
+      },
+      {
+        "stage": "positive-after-field",
+        "documentVersion": 5,
+        "reportedVersion": null,
+        "elapsedSeconds": 1.066445339999973,
+        "errors": []
+      }
+    ],
+    "inputSHA256": {
+      "Package.swift": "65eb1d9beed1ca72ec1d63db38a2054cfaa9a2b0bef2ccc158a607e7df060afe",
+      "Tools/ide_diagnostics.py": "551d04bb058b6dd1d0b07e09bc97564d307f92e95d152e33fdcbf9939920726f",
+      "Tools/IDEDiagnostics/positive.swift": "4aef95ff73378a3ccf70d1999b4ca3e1f3db96affb3c7cf747b808cd1f036e53",
+      "Tests/CompileFail/WildcardInGrouping.swift": "f4e0d72622ce2a53b41243b01a6a5f2a6040ec72e14ead21c25f98e88ba1528c",
+      "Tests/CompileFail/UnknownField.swift": "6001a6bdeebe81fec97cf403733f1829c5dcab80c5e1867b491fca34c51a2df2",
+      "Sources/SQL/DSL/Expressions.swift": "2397b8e68593d3030d35b3bdcd64369d4ad271d460a1071a9985f4a7ea4cc240",
+      "Sources/SQL/DSL/SQLBuilder.swift": "867ddc872f00ad8271be773070431fb9b068e44d9d16da79b40816d9c2e8709c",
+      "Sources/SQL/DSL/Schema.swift": "27f3965584df3df9e7a6632aa3b187bfa6d212cd03029579c61c8075282a80fc",
+      "Sources/SQL/Dialects/SQLiteProfile.swift": "5d81b4d4aec8ab69b4437e936ef08ea281b9c7052130d36e90fba44610ec0ff1",
+      "Sources/SQL/Emission/SQLiteEmitter.swift": "cdcc065ffb34379a819f99cc336d66e1c3f32af60f0fc452c14934e71865fd69",
+      "Sources/SQL/Syntax/CompoundSelect.swift": "d467ac47a9e95c925afef341248110b65dbaaa6917ab93ba7079f287fbc177ac",
+      "Sources/SQL/Syntax/Diagnostics.swift": "72b37e57a40819bfdbec9c0095de7253d9e89e4849431364807c8414ca35c6e8",
+      "Sources/SQL/Syntax/Expression.swift": "b95025b3b3cc2312ad6bf987f794a38628739041fa2bb0755be14f28520c1cb7",
+      "Sources/SQL/Syntax/FTS5Function.swift": "b429a4a3f879da2a7de60ebf664b8ddc961d59f5ef08594777a3222744b40fa0",
+      "Sources/SQL/Syntax/Insert.swift": "9e2829bed42ce80ed876f42f9b516b7ef8dee0a55fa72a9d39c46d2976cd12ba",
+      "Sources/SQL/Syntax/JSONFunction.swift": "d99581bdc64350f617d45a68392768df8d76f4cb5f1e55040746caea5f2d52eb",
+      "Sources/SQL/Syntax/SchemaAlter.swift": "e8f203a164e182b9b7b57129674bdd8c1a401cdef8e01e089c782ee4ad05f49c",
+      "Sources/SQL/Syntax/SchemaDrop.swift": "bec6b34b2cc6b6ebe5b2267f7077dcd131628840d3e40580ba61844114cb8738",
+      "Sources/SQL/Syntax/SchemaIndex.swift": "971b251fd34cff85d658a4f99ce245132152863c2f5231d9e3236054543e3974",
+      "Sources/SQL/Syntax/SchemaTable.swift": "034b9d553331bdd0eceac7835e6806bf2cd8d615c240784cb6e3a6b64aee6197",
+      "Sources/SQL/Syntax/SchemaTableAs.swift": "10e6a375ba9dc11c958bc0694a9aa6811d8718dca97cc28222e8eedb6a0edd93",
+      "Sources/SQL/Syntax/SchemaView.swift": "a3aa5f36c19b09e77d4a806ec415564f683cb3dfbf0bcd9b7734c565e424af21",
+      "Sources/SQL/Syntax/Select.swift": "66abfbac072910b639e1544f6775e415f45ccb7b6e984b70492d8a934069e420",
+      "Sources/SQL/Syntax/UpdateDelete.swift": "bd62ac436eb6804d65e36ad603d6b23b4fa5f4471b6651d6b161ad577b6fa571",
+      "Sources/SQL/Syntax/Values.swift": "e1755ea1675795bbdab0557aab1f1505c6711fe27eb9cfe0a655fef6a7775b2d",
+      "Sources/SQL/Syntax/ValuesQuery.swift": "5b62d29639edb7dbeeb810ee9547ede8da3f12edcb02f663715282596cfcc1c5",
+      "Sources/SQL/Syntax/Window.swift": "279677ca8461ade324491c49fefe1917ec97f4466d37e643c993a1e91ebc11d2",
+      "Sources/SQL/Syntax/WithSelect.swift": "17f3bc8cffebe13139697916ce79935ca1f8342786a1488497bc6fa2e6478c6b"
+    },
+    "manifestSHA256": "6211eb8b08c7f8f7bb67a717c2778b90675842327bce0bc930c48b4a85e06e74",
+    "limitations": [
+      "SourceKit-LSP responses via a minimal scripted client, not a measured IDE UI.",
+      "Diagnostics omitting document versions cannot be independently correlated by version; stages wait for expected error text or an error-free notification.",
+      "One Linux host and one run; elapsed times include server and build-system scheduling and are not an IDE latency qualification.",
+      "Apple SDK, deployment, runtime and full IDE workflows are not qualified."
+    ]
+  },
+  "interpretation": "Actual SourceKit-LSP diagnostic notifications from a scripted client after edits; the recorded elapsed values are local observations, not end-to-end IDE latency.",
+  "held": [
+    "The tested server omitted diagnostic document versions; this client cannot prove version correlation solely from those notifications.",
+    "No graphical IDE, Apple SDK/deployment/runtime, Apple SQLite, allocator counts or full automated cross-platform workflow was qualified.",
+    "Issue #2 remains open until the remaining platform and consumer gates are actually closed."
+  ],
+  "reproduce": "python3 -B Tools/ide_diagnostics.py --output .qualification/ide-diagnostics/receipt.json"
+}
