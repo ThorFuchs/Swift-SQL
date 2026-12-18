@@ -1,0 +1,3337 @@
+{
+  "wave": "F4",
+  "scope": "Issue #2 partial: glibc observed call counts and requested-byte sums for optimized dynamic builder witnesses",
+  "status": "PARTIAL",
+  "baselineCommit": "db9057d",
+  "witness": {
+    "schema": "swift-sql-glibc-allocation-calls-v3",
+    "status": "PASS_PARTIAL_ALLOCATOR_WITNESS",
+    "startedAtUTC": "2026-12-18T12:52:53.569964+00:00",
+    "finishedAtUTC": "2026-12-18T12:52:54.818462+00:00",
+    "host": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "libc": "glibc 2.41",
+    "cCompiler": "cc (Debian 14.2.0-19) 14.2.0",
+    "compileShared": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fPIC",
+      "-shared",
+      "/workspace/Swift-SQL/Tools/AllocationProbe/interpose.c",
+      "-o",
+      "<output>"
+    ],
+    "compileControl": [
+      "-std=c11",
+      "-O0",
+      "-fno-builtin",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "/workspace/Swift-SQL/Tools/AllocationProbe/control.c",
+      "-ldl",
+      "-o",
+      "<output>"
+    ],
+    "compileAlignment": [
+      "-std=c11",
+      "-O0",
+      "-fno-builtin",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "/workspace/Swift-SQL/Tools/AllocationProbe/alignment_semantics.c",
+      "-o",
+      "<output>"
+    ],
+    "sourceSHA256": {
+      "Tools/allocation_probe.py": "c39a69319eb0fafdf8170b13b3c7d840644d534365005fbcdeda43642bb982d5",
+      "Tools/AllocationProbe/interpose.c": "12ba4cd39034d6bda72bae6e16998e90efbb14eb4a53feb89e42d2d0f516d45c",
+      "Tools/AllocationProbe/control.c": "f1825c3fd16949338035b57e741d5833a724a912f2938f0528a753024b17b5aa",
+      "Tools/AllocationProbe/alignment_semantics.c": "2c4e06b64cbb731a0cc5691503bfb8b4f0e65ba064baa289235dc07f8b955fd4"
+    },
+    "runtimeReceiptSHA256": "81fd642ebd355059d0c644c3fb2ebcf68246339d299b5f78c92eccce142bdaa9",
+    "runtimeBinarySHA256": "c20b9776ca42421bdf6e2e0af9703c46acb8458b45f5ffe23c7d3561319248f9",
+    "interposerSHA256": "3ff2705600ef9a100a473364bc52be6fb9829ee15f84f5f43829ec0385ad8a4b",
+    "controlSHA256": "3737a9006bd0b2f6bf5d0864b4a25cbe40d4d74b9d8d62aae6c38e91eb03a36a",
+    "alignmentControlSHA256": "9580488d009586d13f76805afbd7c2d037192c9b45d2e1c8c94ab1d9d6e4c674",
+    "nativeAlignmentSummary": "PASS valid alignment, invalid alignment, errno, zero size and allocation failure errno=12",
+    "instrumentedAlignmentSummary": "PASS valid alignment, invalid alignment, errno, zero size and allocation failure errno=12",
+    "controls": {
+      "withoutInterposer": "PASS: control exited 2",
+      "withInterposer": "PASS: exact call counts, non-null returns, requested bytes, failure exclusion and invalid alignment",
+      "nativeVsInstrumentedAlignment": "PASS: valid and invalid alignment, errno, zero-size and allocation-failure behavior matched on both",
+      "uninstrumentedSwift": "PASS: same binary checked SQL and bindings"
+    },
+    "samples": [
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 686,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 693,
+          "posix_memalign": 41
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 686,
+            "bytes": 189472
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 41,
+            "bytes": 2624
+          }
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 8610,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 8619,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 8610,
+            "bytes": 1379610
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 652,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 651,
+          "posix_memalign": 47
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 652,
+            "bytes": 185496
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 47,
+            "bytes": 3104
+          }
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 4501,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 4502,
+          "posix_memalign": 48
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 4501,
+            "bytes": 1109706
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 48,
+            "bytes": 3136
+          }
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 600,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 607,
+          "posix_memalign": 41
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 600,
+            "bytes": 182619
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 41,
+            "bytes": 2624
+          }
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 6441,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 6450,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 6441,
+            "bytes": 1115997
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 648,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 647,
+          "posix_memalign": 47
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 648,
+            "bytes": 185344
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 47,
+            "bytes": 3104
+          }
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 4513,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 4514,
+          "posix_memalign": 48
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 4513,
+            "bytes": 1110162
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 48,
+            "bytes": 3136
+          }
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 624,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 631,
+          "posix_memalign": 41
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 624,
+            "bytes": 183531
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 41,
+            "bytes": 2624
+          }
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 6497,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 6506,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 6497,
+            "bytes": 1118125
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 658,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 665,
+          "posix_memalign": 41
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 658,
+            "bytes": 188408
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 41,
+            "bytes": 2624
+          }
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 8590,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 8599,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 8590,
+            "bytes": 1378850
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 589,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 597,
+          "posix_memalign": 41
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 589,
+            "bytes": 178635
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 41,
+            "bytes": 2624
+          }
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1801,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1811,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1801,
+            "bytes": 410718
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 624,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 624,
+          "posix_memalign": 47
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 624,
+            "bytes": 178403
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 47,
+            "bytes": 3104
+          }
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1796,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1798,
+          "posix_memalign": 48
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1796,
+            "bytes": 408966
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 48,
+            "bytes": 3136
+          }
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 604,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 612,
+          "posix_memalign": 41
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 604,
+            "bytes": 177414
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 41,
+            "bytes": 2624
+          }
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1744,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1754,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1744,
+            "bytes": 406777
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 600,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 600,
+          "posix_memalign": 47
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 600,
+            "bytes": 177491
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 47,
+            "bytes": 3104
+          }
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1804,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1806,
+          "posix_memalign": 48
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1804,
+            "bytes": 409270
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 48,
+            "bytes": 3136
+          }
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 596,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 604,
+          "posix_memalign": 41
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 596,
+            "bytes": 177110
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 41,
+            "bytes": 2624
+          }
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1776,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1786,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1776,
+            "bytes": 407993
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 605,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 613,
+          "posix_memalign": 41
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 605,
+            "bytes": 179243
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 41,
+            "bytes": 2624
+          }
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1797,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1807,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1797,
+            "bytes": 410566
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1093,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1062,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1093,
+            "bytes": 306499
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 29617,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 29588,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 29617,
+            "bytes": 5304085
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 763,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 724,
+          "posix_memalign": 48
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 763,
+            "bytes": 279371
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 48,
+            "bytes": 3136
+          }
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 9356,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 9319,
+          "posix_memalign": 49
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 9356,
+            "bytes": 3819253
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 49,
+            "bytes": 3168
+          }
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 887,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 856,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 887,
+            "bytes": 280686
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 19436,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 19407,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 19436,
+            "bytes": 4008816
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 771,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 732,
+          "posix_memalign": 48
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 771,
+            "bytes": 279676
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 48,
+            "bytes": 3136
+          }
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 9384,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 9347,
+          "posix_memalign": 49
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 9384,
+            "bytes": 3820317
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 49,
+            "bytes": 3168
+          }
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 930,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 899,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 930,
+            "bytes": 282310
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 19424,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 19395,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 19424,
+            "bytes": 4008360
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1125,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1094,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1125,
+            "bytes": 307716
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 29629,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 29600,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 29629,
+            "bytes": 5304541
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 848,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 818,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 848,
+            "bytes": 265879
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 2415,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2387,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 2415,
+            "bytes": 1144266
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 655,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 617,
+          "posix_memalign": 48
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 655,
+            "bytes": 251031
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 48,
+            "bytes": 3136
+          }
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 2246,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2210,
+          "posix_memalign": 49
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 2246,
+            "bytes": 1130330
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 49,
+            "bytes": 3168
+          }
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 743,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 713,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 743,
+            "bytes": 252914
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 2331,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2303,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 2331,
+            "bytes": 1132093
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 675,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 637,
+          "posix_memalign": 48
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 675,
+            "bytes": 251791
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 48,
+            "bytes": 3136
+          }
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 2303,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2267,
+          "posix_memalign": 49
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 2303,
+            "bytes": 1132506
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 49,
+            "bytes": 3168
+          }
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 727,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 697,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 727,
+            "bytes": 252306
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 2295,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2267,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 2295,
+            "bytes": 1130725
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 859,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 829,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 859,
+            "bytes": 266287
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 2436,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2408,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 2436,
+            "bytes": 1145074
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 3151,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2920,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 3151,
+            "bytes": 825629
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 131451,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 131222,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 131451,
+            "bytes": 22887831
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1185,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 946,
+          "posix_memalign": 48
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1185,
+            "bytes": 667597
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 48,
+            "bytes": 3136
+          }
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 30430,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 30193,
+          "posix_memalign": 49
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 30430,
+            "bytes": 14862951
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 49,
+            "bytes": 3168
+          }
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 2141,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1910,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 2141,
+            "bytes": 697264
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 80841,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 80612,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 80841,
+            "bytes": 16420250
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1221,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 982,
+          "posix_memalign": 48
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1221,
+            "bytes": 668965
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 48,
+            "bytes": 3136
+          }
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 30414,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 30177,
+          "posix_memalign": 49
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 30414,
+            "bytes": 14862343
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 49,
+            "bytes": 3168
+          }
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 2157,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1926,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 2157,
+            "bytes": 697872
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 80841,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 80612,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 80841,
+            "bytes": 16420250
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 3151,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2920,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 3151,
+            "bytes": 825629
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 131463,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 131234,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 131463,
+            "bytes": 22888287
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1898,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1668,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1898,
+            "bytes": 639633
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 3870,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 3642,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 3870,
+            "bytes": 4206420
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 913,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 675,
+          "posix_memalign": 48
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 913,
+            "bytes": 560321
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 48,
+            "bytes": 3136
+          }
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 2873,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2637,
+          "posix_memalign": 49
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 2873,
+            "bytes": 4126652
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 49,
+            "bytes": 3168
+          }
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1357,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1127,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1357,
+            "bytes": 574100
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 3337,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 3109,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 3337,
+            "bytes": 4141175
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 937,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 699,
+          "posix_memalign": 48
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 937,
+            "bytes": 561233
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 48,
+            "bytes": 3136
+          }
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 2889,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2653,
+          "posix_memalign": 49
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 2889,
+            "bytes": 4127260
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 49,
+            "bytes": 3168
+          }
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1393,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1163,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1393,
+            "bytes": 575468
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 3365,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 3137,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 3365,
+            "bytes": 4142239
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1882,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1652,
+          "posix_memalign": 42
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 1882,
+            "bytes": 639025
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 42,
+            "bytes": 2656
+          }
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 3862,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 3634,
+          "posix_memalign": 43
+        },
+        "requestedBytes": {
+          "malloc": {
+            "nonnull": 3862,
+            "bytes": 4206116
+          },
+          "calloc": {
+            "nonnull": 11,
+            "bytes": 1480
+          },
+          "realloc": {
+            "nonnull": 1,
+            "bytes": 2988
+          },
+          "posix": {
+            "nonnull": 43,
+            "bytes": 2688
+          }
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      }
+    ],
+    "sampleCount": 72,
+    "summary": [
+      {
+        "children": 20,
+        "mode": "construct-and-emit",
+        "variant": "A-list",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 672.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 679.0,
+          "posix_memalign": 41.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 188940.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2624.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "construct-and-emit",
+        "variant": "A-list",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 8600.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 8609.0,
+          "posix_memalign": 42.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 1379230.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2656.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "construct-and-emit",
+        "variant": "B-pack",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 650.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 649.0,
+          "posix_memalign": 47.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 185420.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 3104.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "construct-and-emit",
+        "variant": "B-pack",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 4507.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 4508.0,
+          "posix_memalign": 48.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 1109934.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 3136.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "construct-and-emit",
+        "variant": "C-partial",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 612.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 619.0,
+          "posix_memalign": 41.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 183075.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2624.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "construct-and-emit",
+        "variant": "C-partial",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 6469.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 6478.0,
+          "posix_memalign": 42.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 1117061.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2656.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "emit-reused",
+        "variant": "A-list",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 597.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 605.0,
+          "posix_memalign": 41.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 178939.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2624.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "emit-reused",
+        "variant": "A-list",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1799.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1809.0,
+          "posix_memalign": 42.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 410642.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2656.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "emit-reused",
+        "variant": "B-pack",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 612.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 612.0,
+          "posix_memalign": 47.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 177947.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 3104.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "emit-reused",
+        "variant": "B-pack",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1800.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1802.0,
+          "posix_memalign": 48.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 409118.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 3136.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "emit-reused",
+        "variant": "C-partial",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 600.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 608.0,
+          "posix_memalign": 41.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 177262.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2624.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "emit-reused",
+        "variant": "C-partial",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1760.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1770.0,
+          "posix_memalign": 42.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 407385.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2656.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "construct-and-emit",
+        "variant": "A-list",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1109.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1078.0,
+          "posix_memalign": 42.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 307107.5,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2656.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "construct-and-emit",
+        "variant": "A-list",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 29623.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 29594.0,
+          "posix_memalign": 43.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 5304313.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2688.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "construct-and-emit",
+        "variant": "B-pack",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 767.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 728.0,
+          "posix_memalign": 48.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 279523.5,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 3136.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "construct-and-emit",
+        "variant": "B-pack",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 9370.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 9333.0,
+          "posix_memalign": 49.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 3819785.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 3168.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "construct-and-emit",
+        "variant": "C-partial",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 908.5,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 877.5,
+          "posix_memalign": 42.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 281498.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2656.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "construct-and-emit",
+        "variant": "C-partial",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 19430.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 19401.0,
+          "posix_memalign": 43.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 4008588.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2688.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "emit-reused",
+        "variant": "A-list",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 853.5,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 823.5,
+          "posix_memalign": 42.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 266083.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2656.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "emit-reused",
+        "variant": "A-list",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 2425.5,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 2397.5,
+          "posix_memalign": 43.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 1144670.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2688.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "emit-reused",
+        "variant": "B-pack",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 665.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 627.0,
+          "posix_memalign": 48.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 251411.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 3136.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "emit-reused",
+        "variant": "B-pack",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 2274.5,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 2238.5,
+          "posix_memalign": 49.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 1131418.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 3168.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "emit-reused",
+        "variant": "C-partial",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 735.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 705.0,
+          "posix_memalign": 42.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 252610.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2656.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "emit-reused",
+        "variant": "C-partial",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 2313.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 2285.0,
+          "posix_memalign": 43.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 1131409.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2688.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "construct-and-emit",
+        "variant": "A-list",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 3151.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 2920.0,
+          "posix_memalign": 42.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 825629.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2656.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "construct-and-emit",
+        "variant": "A-list",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 131457.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 131228.0,
+          "posix_memalign": 43.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 22888059.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2688.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "construct-and-emit",
+        "variant": "B-pack",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1203.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 964.0,
+          "posix_memalign": 48.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 668281.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 3136.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "construct-and-emit",
+        "variant": "B-pack",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 30422.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 30185.0,
+          "posix_memalign": 49.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 14862647.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 3168.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "construct-and-emit",
+        "variant": "C-partial",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 2149.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1918.0,
+          "posix_memalign": 42.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 697568.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2656.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "construct-and-emit",
+        "variant": "C-partial",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 80841.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 80612.0,
+          "posix_memalign": 43.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 16420250.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2688.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "emit-reused",
+        "variant": "A-list",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1890.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1660.0,
+          "posix_memalign": 42.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 639329.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2656.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "emit-reused",
+        "variant": "A-list",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 3866.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 3638.0,
+          "posix_memalign": 43.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 4206268.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2688.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "emit-reused",
+        "variant": "B-pack",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 925.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 687.0,
+          "posix_memalign": 48.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 560777.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 3136.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "emit-reused",
+        "variant": "B-pack",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 2881.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 2645.0,
+          "posix_memalign": 49.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 4126956.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 3168.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "emit-reused",
+        "variant": "C-partial",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1375.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1145.0,
+          "posix_memalign": 42.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 574784.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2656.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "emit-reused",
+        "variant": "C-partial",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 3351.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 3123.0,
+          "posix_memalign": 43.0
+        },
+        "medianRequestedBytes": {
+          "malloc": 4141707.0,
+          "calloc": 1480.0,
+          "realloc": 2988.0,
+          "posix": 2688.0
+        }
+      }
+    ],
+    "limitations": [
+      "Counts and requested-byte sums cover calls routed through five interposed glibc symbols from interposer availability until its destructor; not all Swift allocations or resident/allocated bytes.",
+      "Aligned APIs other than posix_memalign, internal libc calls, custom allocators, mmap and calls bypassing symbols are not counted.",
+      "Calls include startup, input checks, construction, warmup and part of teardown; later teardown and calls before interposer availability are not observed. No per-operation subtraction is claimed.",
+      "Byte sums are request sizes for non-null returned pointers: realloc counts the full new requested size, not net growth; neither allocator usable size nor retained/live bytes are measured.",
+      "Each counter is atomic, but the destructor reads counters separately while other threads may still run; the combined snapshot is not stop-the-world.",
+      "Interposition changes behavior and adds overhead; instrumented elapsed time is not a performance result.",
+      "The __libc_* entry points are a private glibc ABI; this witness is limited to this Linux x86_64 setup."
+    ]
+  },
+  "controls": {
+    "invalidIterationCount": "PASS: one-iteration measurement configuration rejected",
+    "timeout": "PASS: sleep 30 subprocess terminated and reaped with a 0.02 second timeout"
+  },
+  "interpretation": "Requested-byte sums include requested sizes for calls producing non-null pointers through four observed allocation entry points. Realloc contributes its full new requested size; null results contribute zero. This does not measure live bytes, actual allocator size, all Swift allocation paths or per-operation allocations. Counter snapshots are not stop-the-world.",
+  "held": [
+    "Other aligned APIs, mmap, internal libc calls, custom allocators and calls bypassing interposed symbols remain uncounted.",
+    "Interposition changes overhead and may change behavior in untested cases; private glibc ABI evidence is limited to this Linux host.",
+    "Apple platform, actual IDE UI, full allocation accounting and hosted cross-platform CI remain open."
+  ],
+  "reproduce": [
+    "python3 -B Tools/runtime_benchmark.py --output .qualification/runtime-builder/receipt.json --iterations 200 --repetitions 5",
+    "python3 -B Tools/allocation_probe.py --output .qualification/allocation-requested-new/receipt.json"
+  ]
+}

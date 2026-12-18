@@ -19,7 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 VARIANTS = ('A-list', 'B-pack', 'C-partial')
 COUNTS = (20, 100, 500)
 MODES = ('construct-and-emit', 'emit-reused')
-PATTERN = re.compile(r'^SWIFT_SQL_MEMCOUNTS malloc=(\d+) calloc=(\d+) realloc=(\d+) free=(\d+) posix_memalign=(\d+)$', re.M)
+PATTERN = re.compile(r'^SWIFT_SQL_MEMCOUNTS (.+)$', re.M)
+CALL_KEYS = ('malloc', 'calloc', 'realloc', 'free', 'posix_memalign')
+BYTE_KEYS = ('malloc', 'calloc', 'realloc', 'posix')
 
 
 def digest(path):
@@ -87,7 +89,7 @@ def main():
     if exit_code != 2:
         raise RuntimeError('negative interposer control did not fail as expected')
     exit_code, stdout, stderr = run([str(control)], instrumented, args.timeout)
-    if exit_code != 0 or 'PASS exact malloc/calloc/realloc/free/posix_memalign calls and alignment semantics' not in stdout or not PATTERN.search(stderr):
+    if exit_code != 0 or 'PASS exact calls, non-null returns, requested bytes, failed requests and alignment semantics' not in stdout or not PATTERN.search(stderr):
         raise RuntimeError('known-allocation interposer control failed')
     baseline_alignment = run([str(alignment_control)], plain, args.timeout)
     observed_alignment = run([str(alignment_control)], instrumented, args.timeout)
@@ -115,11 +117,21 @@ def main():
                         matches = PATTERN.findall(error_text)
                         if len(matches) != 1:
                             raise RuntimeError('missing or ambiguous interposer counts')
-                        calls = dict(zip(('malloc', 'calloc', 'realloc', 'free', 'posix_memalign'), map(int, matches[0])))
+                        tokens = [part.split('=', 1) for part in matches[0].split()]
+                        if any(len(part) != 2 or not part[1].isdigit() for part in tokens):
+                            raise RuntimeError('malformed interposer counts')
+                        counters = {key: int(value) for key, value in tokens}
+                        expected_keys = set(CALL_KEYS) | {f'{key}_{suffix}' for key in BYTE_KEYS for suffix in ('nonnull', 'requested')} | {'overflow'}
+                        if len(tokens) != len(counters) or set(counters) != expected_keys or counters['overflow'] != 0:
+                            raise RuntimeError('missing, duplicate, or overflowed allocation counters')
+                        calls = {key: counters[key] for key in CALL_KEYS}
+                        requested = {key: {'nonnull': counters[f'{key}_nonnull'], 'bytes': counters[f'{key}_requested']} for key in BYTE_KEYS}
+                        if any(requested[key]['nonnull'] > calls['posix_memalign' if key == 'posix' else key] for key in BYTE_KEYS):
+                            raise RuntimeError('non-null allocation returns exceed their call count')
                         if not all(calls[key] > 0 for key in ('malloc', 'free')):
                             raise RuntimeError('allocation probe produced an implausible all-zero channel')
                         results.append({'variant': variant, 'children': count, 'mode': mode, 'iterations': iterations,
-                                        'repetition': repetition + 1, 'calls': calls,
+                                        'repetition': repetition + 1, 'calls': calls, 'requestedBytes': requested,
                                         'checksum': witness['checksum'], 'sqlBytes': witness['sqlBytes'], 'bindings': witness['bindings']})
                 print(f'PASS children={count} mode={mode} repetition={repetition + 1}', flush=True)
     # The uninstrumented binary must still produce a valid witness.
@@ -140,21 +152,24 @@ def main():
                 for iterations in (1, args.iterations):
                     group = [s for s in results if (s['children'], s['mode'], s['variant'], s['iterations']) == (count, mode, variant, iterations)]
                     summary.append({'children': count, 'mode': mode, 'variant': variant, 'iterations': iterations,
-                                    'samples': len(group), 'medianCalls': {key: statistics.median(s['calls'][key] for s in group) for key in ('malloc', 'calloc', 'realloc', 'free', 'posix_memalign')}})
-    receipt = {'schema': 'swift-sql-glibc-allocation-calls-v2', 'status': 'PASS_PARTIAL_ALLOCATOR_WITNESS',
+                                    'samples': len(group), 'medianCalls': {key: statistics.median(s['calls'][key] for s in group) for key in CALL_KEYS},
+                                    'medianRequestedBytes': {key: statistics.median(s['requestedBytes'][key]['bytes'] for s in group) for key in BYTE_KEYS}})
+    receipt = {'schema': 'swift-sql-glibc-allocation-calls-v3', 'status': 'PASS_PARTIAL_ALLOCATOR_WITNESS',
                'startedAtUTC': started, 'finishedAtUTC': datetime.now(timezone.utc).isoformat(),
                'host': platform.platform(), 'libc': f'{libc_name} {libc_version}', 'cCompiler': c_version,
                'compileShared': compile_shared[1:-1] + ['<output>'], 'compileControl': compile_control[1:-1] + ['<output>'], 'compileAlignment': compile_alignment[1:-1] + ['<output>'],
                'sourceSHA256': source_hashes, 'runtimeReceiptSHA256': digest(args.runtime_receipt), 'runtimeBinarySHA256': before['binarySHA256'],
                'interposerSHA256': digest(shared), 'controlSHA256': digest(control), 'alignmentControlSHA256': digest(alignment_control),
                'nativeAlignmentSummary': baseline_alignment[1].strip(), 'instrumentedAlignmentSummary': observed_alignment[1].strip(),
-               'controls': {'withoutInterposer': 'PASS: control exited 2', 'withInterposer': 'PASS: exact 1 malloc, 1 calloc, 1 realloc, 3 free and 1 successful posix_memalign call after reset; invalid alignment counted separately',
+               'controls': {'withoutInterposer': 'PASS: control exited 2', 'withInterposer': 'PASS: exact call counts, non-null returns, requested bytes, failure exclusion and invalid alignment',
                             'nativeVsInstrumentedAlignment': 'PASS: valid and invalid alignment, errno, zero-size and allocation-failure behavior matched on both',
                             'uninstrumentedSwift': 'PASS: same binary checked SQL and bindings'},
                'samples': results, 'sampleCount': len(results), 'summary': summary,
-               'limitations': ['Counts cover calls routed through five interposed glibc symbols from interposer availability until its destructor; not all Swift allocations or bytes.',
+               'limitations': ['Counts and requested-byte sums cover calls routed through five interposed glibc symbols from interposer availability until its destructor; not all Swift allocations or resident/allocated bytes.',
                    'Aligned APIs other than posix_memalign, internal libc calls, custom allocators, mmap and calls bypassing symbols are not counted.',
                    'Calls include startup, input checks, construction, warmup and part of teardown; later teardown and calls before interposer availability are not observed. No per-operation subtraction is claimed.',
+                   'Byte sums are request sizes for non-null returned pointers: realloc counts the full new requested size, not net growth; neither allocator usable size nor retained/live bytes are measured.',
+                   'Each counter is atomic, but the destructor reads counters separately while other threads may still run; the combined snapshot is not stop-the-world.',
                    'Interposition changes behavior and adds overhead; instrumented elapsed time is not a performance result.',
                    'The __libc_* entry points are a private glibc ABI; this witness is limited to this Linux x86_64 setup.']}
     args.output.write_text(json.dumps(receipt, indent=2) + '\n')

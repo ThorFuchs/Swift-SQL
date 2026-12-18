@@ -16,11 +16,15 @@ compare valid, invalid, zero-size, allocation-failure and `errno` behavior with
 native glibc on the measured host. It runs the SQL measurement matrix with
 the preload, checks a separate uninstrumented witness, and preserves raw counts.
 
-These are observed calls, not total Swift allocations or bytes allocated.
+It also records the sum of requested sizes for calls producing a non-null
+pointer. These are observed calls and requested sizes, not total Swift
+allocations, actual allocated bytes or live memory. For `realloc` the full new
+requested size is counted; failed requests and null returns contribute no bytes.
 The interposer does not cover other aligned APIs, internal libc calls, mmap,
 custom allocators or calls that bypass these symbols. Counts include runtime
 startup, correctness checks, warmup and part of teardown; earlier or later
-calls are not observed. The instrumented process has different performance
-characteristics, so timings from it must not be used
+calls are not observed. Counters are atomic individually, but their final
+snapshot is not stop-the-world. The instrumented process has different
+performance characteristics, so timings from it must not be used
 as a speed comparison. The private glibc ABI and the actual toolchain make this
 Linux x86_64 evidence non-portable. No shipping target links this probe.
