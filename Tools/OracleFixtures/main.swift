@@ -229,6 +229,12 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("f3b-json-generated-virtual", SchemaTable(QualifiedName("st_json"), columns: [
+            SchemaColumn(Identifier("doc"), type: .text), SchemaColumn(Identifier("n"), type: .integer, generated: SchemaGenerated(.call(JSONFunction.extract, [column("doc"), .literal(.text("$.n"))]), storage: .virtual))
+        ])),
+        Fixture("f3b-json-generated-stored", SchemaTable(QualifiedName("st_json"), columns: [
+            SchemaColumn(Identifier("doc"), type: .text), SchemaColumn(Identifier("n"), type: .integer, generated: SchemaGenerated(.call(JSONFunction.extract, [column("doc"), .literal(.text("$.n"))]), storage: .stored))
+        ])),
         Fixture("f3b-generated-virtual", SchemaTable(QualifiedName("st_generated"), columns: [
             SchemaColumn(Identifier("n"), type: .integer), SchemaColumn(Identifier("g"), type: .integer, generated: SchemaGenerated(.binary(column("n"), .multiply, .literal(.integer(2))), storage: .virtual))
         ])),

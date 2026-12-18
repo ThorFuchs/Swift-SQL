@@ -117,6 +117,8 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3b-json-generated-virtual": ("CREATE TABLE st_json(doc TEXT, n INTEGER GENERATED ALWAYS AS (json_extract(doc,'$.n')) VIRTUAL)", [], {"schemaGeneratedJSON": {"hidden": 2}}),
+        "f3b-json-generated-stored": ("CREATE TABLE st_json(doc TEXT, n INTEGER GENERATED ALWAYS AS (json_extract(doc,'$.n')) STORED)", [], {"schemaGeneratedJSON": {"hidden": 3}}),
         "f3b-generated-virtual": ("CREATE TABLE st_generated(n INTEGER, g INTEGER GENERATED ALWAYS AS (n*2) VIRTUAL)", [], {"schemaGenerated": {"hidden": 2}}),
         "f3b-generated-stored": ("CREATE TABLE st_generated(n INTEGER, g INTEGER GENERATED ALWAYS AS (n*2) STORED)", [], {"schemaGenerated": {"hidden": 3}}),
         "f3b-generated-subquery": ("CREATE TABLE st_generated(n, g GENERATED ALWAYS AS ((SELECT 1)) VIRTUAL)", [], {"schemaGenerated": {"error": "subqueries prohibited in generated columns"}}),
@@ -806,6 +808,42 @@ def parameter_slots(sql):
     return slots
 
 
+def verify_schema_generated_json(sql, bindings, expected):
+    """Check JSON-derived generated values, invalid input and rollback on native SQLite."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        before = connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name").fetchall()
+        connection.execute("BEGIN")
+        connection.execute(sql, bindings)
+        info = connection.execute('PRAGMA table_xinfo("st_json")').fetchall()
+        if len(info) != 2 or info[0][1:3] != ('doc','TEXT') or info[0][6] != 0 or info[1][1:3] != ('n','INTEGER') or info[1][6] != expected["hidden"]:
+            raise AssertionError("JSON generated-column metadata differs")
+        connection.execute("INSERT INTO st_json(doc) VALUES(?)", ('{"n":4}',))
+        if connection.execute("SELECT n,typeof(n) FROM st_json").fetchall() != [(4,'integer')]:
+            raise AssertionError("JSON generated insert result differs")
+        connection.execute("UPDATE st_json SET doc=?", ('{"n":9}',))
+        if connection.execute("SELECT n,typeof(n) FROM st_json").fetchall() != [(9,'integer')]:
+            raise AssertionError("JSON generated update result differs")
+        try:
+            connection.execute("INSERT INTO st_json(doc) VALUES(?)", ('bad',))
+        except sqlite3.OperationalError as error:
+            if "malformed JSON" not in str(error):
+                raise AssertionError("unexpected JSON generated-column error") from error
+        else:
+            raise AssertionError("malformed JSON was unexpectedly accepted")
+        if connection.execute("SELECT n FROM st_json").fetchall() != [(9,)]:
+            raise AssertionError("malformed JSON changed prior generated rows")
+        if not connection.in_transaction:
+            raise AssertionError("JSON generated statement ended transaction")
+        connection.rollback()
+        if exact(connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name").fetchall()) != exact(before):
+            raise AssertionError("JSON generated rollback failed to restore schema")
+    finally:
+        connection.close()
+
+
 def verify_schema_generated(sql, bindings, expected):
     """Check generated-column metadata, recomputation, errors and rollback."""
     connection = sqlite3.connect(":memory:")
@@ -1395,6 +1433,12 @@ def main():
                     plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
                     if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
                         raise AssertionError("native query plan contradicts the explicit index requirement")
+                if isinstance(expected, dict) and "schemaGeneratedJSON" in expected:
+                    verify_schema_generated_json(reference_sql, reference_bindings, expected["schemaGeneratedJSON"])
+                    verify_schema_generated_json(sql, bindings, expected["schemaGeneratedJSON"])
+                    result.update(status="PASS", outcome="schema-and-rollback", bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict) and "schemaGenerated" in expected:
                     verify_schema_generated(reference_sql, reference_bindings, expected["schemaGenerated"])
                     verify_schema_generated(sql, bindings, expected["schemaGenerated"])

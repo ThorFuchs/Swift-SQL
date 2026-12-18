@@ -472,6 +472,7 @@ def main():
                 or generated["storage"] != [{"case": "virtual", "sql": "VIRTUAL"}, {"case": "stored", "sql": "STORED"}]
                 or generated_storage != generated["storage"] or generated["bindings"] != "rejected recursively"
                 or generated["nativeBindingControl"] != "generated columns reject parameters"
+                or generated["jsonNativeCases"] != ["f3b-json-generated-virtual", "f3b-json-generated-stored"]
                 or generated["nativeCases"] != ["f3b-generated-virtual", "f3b-generated-stored", "f3b-generated-subquery", "f3b-generated-nondeterministic", "f3b-generated-default", "f3b-generated-only"]
                 or "public struct SchemaGenerated:" not in table_source):
             raise RuntimeError("F3B generated-column ledger differs from its declared forms")

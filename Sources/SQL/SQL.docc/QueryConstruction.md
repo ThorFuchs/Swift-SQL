@@ -600,3 +600,18 @@ let result = try table.emit(profile: .f3b)
 precondition(result.sql == "CREATE TABLE \"items\" (\"n\" INTEGER, \"doubled\" INTEGER GENERATED ALWAYS AS ((\"n\" * 2)) STORED)")
 precondition(result.bindings.isEmpty)
 ```
+
+A generated expression may use the admitted structured JSON function syntax.
+Native support requires a SQLite runtime with the relevant JSON functions;
+this example does not assert index or query-plan behavior.
+
+```swift
+import SQL
+
+let extracted = Expression.call(JSONFunction.extract, [.column(QualifiedName("doc")), .literal(.text("$.n"))])
+let generated = SchemaGenerated(extracted, storage: .stored)
+let table = SchemaTable(QualifiedName("documents"), columns: [SchemaColumn(Identifier("doc"), type: .text), SchemaColumn(Identifier("n"), type: .integer, generated: generated)])
+let result = try table.emit(profile: .f3b)
+precondition(result.sql == "CREATE TABLE \"documents\" (\"doc\" TEXT, \"n\" INTEGER GENERATED ALWAYS AS (json_extract(\"doc\", '$.n')) STORED)")
+precondition(result.bindings.isEmpty)
+```

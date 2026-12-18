@@ -256,6 +256,10 @@
       "f3b-generated-default",
       "f3b-generated-only"
     ],
-    "nativeBindingControl": "generated columns reject parameters"
+    "nativeBindingControl": "generated columns reject parameters",
+    "jsonNativeCases": [
+      "f3b-json-generated-virtual",
+      "f3b-json-generated-stored"
+    ]
   }
 }
