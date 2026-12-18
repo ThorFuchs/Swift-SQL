@@ -1,0 +1,1696 @@
+{
+  "wave": "F4",
+  "scope": "Issue #2 partial: directly observed glibc allocation-call counts for optimized dynamic builder witnesses",
+  "status": "PARTIAL",
+  "baselineCommit": "5e9ce4d",
+  "witness": {
+    "schema": "swift-sql-glibc-allocation-calls-v1",
+    "status": "PASS_PARTIAL_ALLOCATOR_WITNESS",
+    "startedAtUTC": "2026-12-18T12:15:16.018338+00:00",
+    "finishedAtUTC": "2026-12-18T12:15:17.224851+00:00",
+    "host": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "libc": "glibc 2.41",
+    "cCompiler": "cc (Debian 14.2.0-19) 14.2.0",
+    "compileShared": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fPIC",
+      "-shared",
+      "/workspace/Swift-SQL/Tools/AllocationProbe/interpose.c",
+      "-o",
+      "<output>"
+    ],
+    "compileControl": [
+      "-std=c11",
+      "-O0",
+      "-fno-builtin",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "/workspace/Swift-SQL/Tools/AllocationProbe/control.c",
+      "-ldl",
+      "-o",
+      "<output>"
+    ],
+    "sourceSHA256": {
+      "Tools/allocation_probe.py": "7afc74db9a3345f491754d48760309a4f0ec5633c1fbc4a7d219605c9753180c",
+      "Tools/AllocationProbe/interpose.c": "f192aea19644cc0543a52c10c379a9ab8a51c0082974d9891b7efa81cd602b0f",
+      "Tools/AllocationProbe/control.c": "8b35ff10eb28da8cac0ed2df89bb9104c858c539ec73676abc36cfd5468fd4cf"
+    },
+    "runtimeReceiptSHA256": "81fd642ebd355059d0c644c3fb2ebcf68246339d299b5f78c92eccce142bdaa9",
+    "runtimeBinarySHA256": "c20b9776ca42421bdf6e2e0af9703c46acb8458b45f5ffe23c7d3561319248f9",
+    "interposerSHA256": "dcd950c6747413ac78caee5452d8a093c61497ffc94c1a6afd27c41885f18747",
+    "controlSHA256": "d3b338cf51908e06ae8fa7d7ab1190a8a993c34969255a3bf4336769548d11d7",
+    "controls": {
+      "withoutInterposer": "PASS: control exited 2",
+      "withInterposer": "PASS: exact 1 malloc, 1 calloc, 1 realloc, 2 free calls after reset",
+      "uninstrumentedSwift": "PASS: same binary checked SQL and bindings"
+    },
+    "samples": [
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 694,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 701
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 8597,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 8606
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 648,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 647
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 4513,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 4514
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 620,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 627
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 6485,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 6494
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 664,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 663
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 4493,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 4494
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 636,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 643
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 6445,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 6454
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 686,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 693
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 8589,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 8598
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 625,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 633
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1785,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1795
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 644,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 644
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1784,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1786
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 588,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 596
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1792,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1802
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 600,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 600
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "B-pack",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1784,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1786
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 564,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 572
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "C-partial",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1744,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1754
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 605,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 613
+        },
+        "checksum": 276,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 20,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1797,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1807
+        },
+        "checksum": 27600,
+        "sqlBytes": 266,
+        "bindings": 10
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1109,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1078
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 29621,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 29592
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 739,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 700
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 9360,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 9323
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 891,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 860
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 19428,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 19399
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 767,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 728
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 9392,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 9355
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 907,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 876
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 19400,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 19371
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1109,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1078
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 29613,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 29584
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 823,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 793
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 2427,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2399
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 679,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 641
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 2287,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2251
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 743,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 713
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 2291,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2263
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 687,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 649
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "B-pack",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 2243,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2207
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 755,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 725
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "C-partial",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 2327,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2299
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 860,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 830
+        },
+        "checksum": 1396,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 100,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 2452,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2424
+        },
+        "checksum": 139600,
+        "sqlBytes": 1346,
+        "bindings": 50
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 3135,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2904
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 131443,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 131214
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1197,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 958
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 30410,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 30173
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 2137,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1906
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 80849,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 80620
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1153,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 914
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 30406,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 30169
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 2125,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1894
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 80865,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 80636
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 3171,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2940
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "construct-and-emit",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 131459,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 131230
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1866,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1636
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 3850,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 3622
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 905,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 667
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 2909,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2673
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 1,
+        "calls": {
+          "malloc": 1369,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1139
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 1,
+        "calls": {
+          "malloc": 3369,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 3141
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 917,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 679
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "B-pack",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 2893,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 2657
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1365,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1135
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "C-partial",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 3361,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 3133
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 1,
+        "repetition": 2,
+        "calls": {
+          "malloc": 1882,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 1652
+        },
+        "checksum": 7147,
+        "sqlBytes": 6897,
+        "bindings": 250
+      },
+      {
+        "variant": "A-list",
+        "children": 500,
+        "mode": "emit-reused",
+        "iterations": 100,
+        "repetition": 2,
+        "calls": {
+          "malloc": 3838,
+          "calloc": 11,
+          "realloc": 1,
+          "free": 3610
+        },
+        "checksum": 714700,
+        "sqlBytes": 6897,
+        "bindings": 250
+      }
+    ],
+    "sampleCount": 72,
+    "summary": [
+      {
+        "children": 20,
+        "mode": "construct-and-emit",
+        "variant": "A-list",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 690.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 697.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "construct-and-emit",
+        "variant": "A-list",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 8593.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 8602.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "construct-and-emit",
+        "variant": "B-pack",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 656.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 655.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "construct-and-emit",
+        "variant": "B-pack",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 4503.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 4504.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "construct-and-emit",
+        "variant": "C-partial",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 628.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 635.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "construct-and-emit",
+        "variant": "C-partial",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 6465.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 6474.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "emit-reused",
+        "variant": "A-list",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 615.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 623.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "emit-reused",
+        "variant": "A-list",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1791.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1801.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "emit-reused",
+        "variant": "B-pack",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 622.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 622.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "emit-reused",
+        "variant": "B-pack",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1784.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1786.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "emit-reused",
+        "variant": "C-partial",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 576.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 584.0
+        }
+      },
+      {
+        "children": 20,
+        "mode": "emit-reused",
+        "variant": "C-partial",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1768.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1778.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "construct-and-emit",
+        "variant": "A-list",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1109.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1078.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "construct-and-emit",
+        "variant": "A-list",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 29617.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 29588.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "construct-and-emit",
+        "variant": "B-pack",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 753.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 714.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "construct-and-emit",
+        "variant": "B-pack",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 9376.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 9339.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "construct-and-emit",
+        "variant": "C-partial",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 899.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 868.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "construct-and-emit",
+        "variant": "C-partial",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 19414.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 19385.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "emit-reused",
+        "variant": "A-list",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 841.5,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 811.5
+        }
+      },
+      {
+        "children": 100,
+        "mode": "emit-reused",
+        "variant": "A-list",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 2439.5,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 2411.5
+        }
+      },
+      {
+        "children": 100,
+        "mode": "emit-reused",
+        "variant": "B-pack",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 683.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 645.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "emit-reused",
+        "variant": "B-pack",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 2265.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 2229.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "emit-reused",
+        "variant": "C-partial",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 749.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 719.0
+        }
+      },
+      {
+        "children": 100,
+        "mode": "emit-reused",
+        "variant": "C-partial",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 2309.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 2281.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "construct-and-emit",
+        "variant": "A-list",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 3153.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 2922.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "construct-and-emit",
+        "variant": "A-list",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 131451.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 131222.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "construct-and-emit",
+        "variant": "B-pack",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1175.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 936.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "construct-and-emit",
+        "variant": "B-pack",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 30408.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 30171.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "construct-and-emit",
+        "variant": "C-partial",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 2131.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1900.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "construct-and-emit",
+        "variant": "C-partial",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 80857.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 80628.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "emit-reused",
+        "variant": "A-list",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1874.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1644.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "emit-reused",
+        "variant": "A-list",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 3844.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 3616.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "emit-reused",
+        "variant": "B-pack",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 911.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 673.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "emit-reused",
+        "variant": "B-pack",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 2901.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 2665.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "emit-reused",
+        "variant": "C-partial",
+        "iterations": 1,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 1367.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 1137.0
+        }
+      },
+      {
+        "children": 500,
+        "mode": "emit-reused",
+        "variant": "C-partial",
+        "iterations": 100,
+        "samples": 2,
+        "medianCalls": {
+          "malloc": 3365.0,
+          "calloc": 11.0,
+          "realloc": 1.0,
+          "free": 3137.0
+        }
+      }
+    ],
+    "limitations": [
+      "Counts are whole-process calls routed through four interposed glibc symbols; not all Swift allocations or bytes.",
+      "Aligned APIs, internal libc calls, custom allocators, mmap and calls bypassing symbols are not counted.",
+      "Calls include startup, input checks, construction and warmup and teardown; no per-operation subtraction is claimed.",
+      "Interposition changes behavior and adds overhead; instrumented elapsed time is not a performance result.",
+      "The __libc_* entry points are a private glibc ABI; this witness is limited to this Linux x86_64 setup."
+    ]
+  },
+  "interpretation": "Actual calls routed through malloc, calloc, realloc and free interposition, measured in full processes with the same Swift runtime witness. These numbers do not count every allocation or allocate bytes and are not per-operation measurements.",
+  "timeoutControl": "PASS: /bin/sleep 30 terminated and reaped with a 0.02 second timeout",
+  "held": [
+    "The earlier glibc libmemusage probe crashed at Swift startup; this separate tested interposer reports only calls through four symbols and does not resolve full allocator accounting.",
+    "Aligned and custom allocator paths, internal libc calls, mmap and bypassed allocation symbols remain outside this witness.",
+    "Apple SDK/deployment/consumer qualification, full builder matrix and automated cross-platform checks remain open."
+  ],
+  "reproduce": [
+    "python3 -B Tools/runtime_benchmark.py --output .qualification/runtime-builder/receipt.json --iterations 200 --repetitions 5",
+    "python3 -B Tools/allocation_probe.py --output .qualification/allocation-probe/receipt.json"
+  ]
+}
