@@ -1,0 +1,74 @@
+{
+  "wave": "F5",
+  "scope": "Issue #2 partial: actual hosted GitHub Actions run status for pinned Linux/WASI workflow",
+  "status": "PASS_HOSTED_WORKFLOW_STATUS",
+  "commit": "3b7693fa85b6856b0b16bf6e5515a6bb23c9222b",
+  "run": {
+    "id": 50302595020,
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "createdAt": "2026-12-18T13:13:17Z",
+    "updatedAt": "2026-12-18T13:17:05Z",
+    "url": "https://github.com/ThorFuchs/Swift-SQL/actions/runs/50302595020",
+    "jobId": 155160117305,
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Check out full history",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Provision pinned task-local toolchains",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run Linux and WASI gates",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Retain qualification receipts and logs",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Check out full history",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "artifact": {
+    "id": 17230135932,
+    "name": "linux-wasi-qualification-50302595020",
+    "sizeBytes": 52313,
+    "githubReportedDigest": "sha256:881455f267e224cc1857f4f1dc266c5714f9611795d0761e1925b53b96ca3b22",
+    "expired": false,
+    "expiresAt": "2026-12-25T13:17:01Z",
+    "contentIndependentlyDownloaded": false
+  },
+  "workflowInputSHA256": {
+    "Tools/CI/bootstrap-linux.sh": "03ff2d94374f34b6147a9bf732ec3f7a0b1ee164d0ec653f89eff8249ebe455c",
+    "Tools/CI/run-linux.sh": "d95fe939368fc4d7cdd5dfa24d8a8670fe69eb92264cc5aaec953cd9f9afc708",
+    ".github/workflows/linux-wasi.yml": "bfb031676396636c8f471b88707930dea795ab030c20c97033526f49d4cda4d1"
+  },
+  "interpretation": "GitHub API reports success for every workflow step at the exact commit, including pinned bootstrap, Linux/WASI qualification and upload. The artifact digest is reported by GitHub; its bytes and hosted raw receipts were not independently inspected in this environment.",
+  "networkHold": "Artifact download was denied for the redirected Azure blob host; job-log download was denied for the redirected actions results host. Neither host is in the enforced Cloud network allowlist. No credentials or signed URLs are retained in this receipt.",
+  "held": [
+    "The local run separately established 114 Swift tests per configuration, 262 native cases and 84 DocC examples; those exact hosted counts are not independently asserted without downloading the hosted receipt.",
+    "Hosted ubuntu-24.04 runner image is mutable and its actual image version could not be inspected from the denied logs.",
+    "Apple platform, actual IDE UI, full allocation accounting and native SQLite on WASI remain separate open gates."
+  ]
+}
