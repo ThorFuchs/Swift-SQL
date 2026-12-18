@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import select
 import shutil
 import signal
@@ -79,7 +80,7 @@ def main():
     if not args.swift or not args.sourcekit_lsp or not 0 < args.timeout <= 120:
         parser.error('Swift, sourcekit-lsp and a timeout in (0, 120] are required')
     swift_version = subprocess.run([args.swift, '--version'], check=True, capture_output=True, text=True).stdout.strip()
-    if 'Swift version 6.4.2' not in swift_version:
+    if not re.search(r'^(?:Apple )?Swift version 6\.4\.2(?:\s|$)', swift_version):
         parser.error('Swift 6.4.2 is required')
     swift_driver = Path(shutil.which(args.swift) or args.swift).absolute()
     if Path(args.sourcekit_lsp).resolve() != (swift_driver.parent / 'sourcekit-lsp').resolve():
@@ -88,31 +89,50 @@ def main():
     start = datetime.now(timezone.utc).isoformat()
     out = args.output.resolve().parent
     consumer = out / 'consumer'
-    source_dir = consumer / 'Sources/IDEWitness'
-    source_dir.mkdir(parents=True, exist_ok=True)
-    unexpected = [p for p in source_dir.iterdir() if p.name != 'main.swift']
-    if unexpected:
-        raise RuntimeError(f'unexpected generated consumer sources: {unexpected}')
+    scratch = out / 'build'
+    if consumer.exists() or scratch.exists():
+        raise RuntimeError('consumer or build already exists; choose a fresh output directory')
     positive = (ROOT / 'Tools/IDEDiagnostics/positive.swift').read_text()
     files = {'positive': positive,
              'wildcard': (ROOT / 'Tests/CompileFail/WildcardInGrouping.swift').read_text(),
              'field': (ROOT / 'Tests/CompileFail/UnknownField.swift').read_text()}
-    target = source_dir / 'main.swift'
-    target.write_text(positive)
-    manifest = '''// swift-tools-version: 6.4
+    target_names = ('ValidProbe', 'WildcardProbe', 'FieldProbe')
+    targets = {}
+    for name in target_names:
+        source_dir = consumer / 'Sources' / name
+        source_dir.mkdir(parents=True)
+        target = source_dir / 'main.swift'
+        target.write_text(positive)
+        targets[name] = target
+    manifest = """// swift-tools-version: 6.4
 import PackageDescription
 let package = Package(name: "IDEWitness", dependencies: [.package(path: %s)],
-    targets: [.executableTarget(name: "IDEWitness", dependencies: [.product(name: "SQL", package: "Swift-SQL")])],
-    swiftLanguageModes: [.v6])
-''' % json.dumps(str(ROOT))
-    (consumer / 'Package.swift').write_text(manifest)
-    scratch = out / 'build'
-    build = [args.swift, 'build', '--package-path', str(consumer), '--scratch-path', str(scratch), '-c', 'release', *FLAGS]
-    with (out / 'build.log').open('w') as log:
-        subprocess.run(build, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=300)
+    targets: [%s], swiftLanguageModes: [.v6])
+""" % (json.dumps(str(ROOT)), ', '.join(
+        f'.executableTarget(name: "{name}", dependencies: [.product(name: "SQL", package: "Swift-SQL")])' for name in target_names))
+    manifest_path = consumer / 'Package.swift'
+    manifest_path.write_text(manifest)
+    manifest_hash = digest(manifest_path)
+    target_hashes = {name: digest(path) for name, path in targets.items()}
+    build = [args.swift, 'build', '--package-path', str(consumer), '--scratch-path', str(scratch),
+             '--product', 'ValidProbe', '-c', 'release', *FLAGS]
+    with (out / 'build.log').open('wb') as log:
+        build_process = subprocess.Popen(build, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            build_process.wait(timeout=300)
+        except BaseException:
+            try:
+                os.killpg(build_process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            build_process.wait()
+            raise
+        if build_process.returncode:
+            raise RuntimeError(f'positive consumer build failed: {build_process.returncode}')
     lsp_path = Path(args.sourcekit_lsp).resolve()
+    lsp_hash = digest(lsp_path)
+    swift_hash = digest(swift_driver.resolve())
     command = [str(lsp_path), '--configuration', 'release', '--scratch-path', str(scratch), *FLAGS]
-    uri = target.as_uri()
     observations = []
     with (out / 'sourcekit-lsp.log').open('wb') as log:
         process = subprocess.Popen(command, cwd=consumer, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -132,11 +152,18 @@ let package = Package(name: "IDEWitness", dependencies: [.package(path: %s)],
                     raise RuntimeError('LSP initialization failed')
                 client.reply_to_request(message)
             client.send({'jsonrpc': '2.0', 'method': 'initialized', 'params': {}})
-            stages = [('positive', None), ('wildcard', 'ExpressionContent'), ('positive-after-wildcard', None),
-                      ('field', "has no dynamic member 'missing'"), ('positive-after-field', None)]
-            for version, (stage, required) in enumerate(stages, 1):
+            # A different real package target/URI is used for each scenario. The
+            # negative documents are first opened invalid, so no earlier valid
+            # diagnostics for that URI can be mistaken for recovery.
+            stages = [('positive', None, 'ValidProbe', 1, True),
+                      ('wildcard', 'ExpressionContent', 'WildcardProbe', 1, True),
+                      ('positive-after-wildcard', None, 'WildcardProbe', 2, False),
+                      ('field', "has no dynamic member 'missing'", 'FieldProbe', 1, True),
+                      ('positive-after-field', None, 'FieldProbe', 2, False)]
+            for stage, required, target_name, version, opening in stages:
+                uri = targets[target_name].as_uri()
                 text = files['positive' if stage.startswith('positive') else stage]
-                if version == 1:
+                if opening:
                     msg = {'method': 'textDocument/didOpen', 'params': {'textDocument': {
                         'uri': uri, 'languageId': 'swift', 'version': version, 'text': text}}}
                 else:
@@ -150,17 +177,19 @@ let package = Package(name: "IDEWitness", dependencies: [.package(path: %s)],
                     if message.get('method') == 'textDocument/publishDiagnostics' and message.get('params', {}).get('uri') == uri:
                         params = message['params']
                         # Some SourceKit versions omit document version. Reject explicit stale versions.
-                        if 'version' in params and params['version'] != version:
+                        if params.get('version') is not None and params['version'] != version:
                             continue
                         errors = [d for d in params['diagnostics'] if d.get('severity') == 1]
                         if (required is None and not errors) or (required is not None and any(required in d.get('message', '') for d in errors)):
-                            observations.append({'stage': stage, 'documentVersion': version, 'reportedVersion': params.get('version'),
-                                'elapsedSeconds': time.monotonic() - started,
+                            observations.append({'stage': stage, 'target': target_name, 'documentVersion': version,
+                                'reportedVersion': params.get('version'), 'elapsedSeconds': time.monotonic() - started,
                                 'errors': [{'message': d['message'], 'source': d.get('source'), 'range': d.get('range')} for d in errors]})
                             print(f'PASS {stage}', flush=True)
                             break
                     else:
                         client.reply_to_request(message)
+                if stage in ('positive', 'positive-after-wildcard', 'positive-after-field'):
+                    client.send({'jsonrpc': '2.0', 'method': 'textDocument/didClose', 'params': {'textDocument': {'uri': uri}}})
         finally:
             if process.poll() is None:
                 try:
@@ -172,15 +201,16 @@ let package = Package(name: "IDEWitness", dependencies: [.package(path: %s)],
                 except subprocess.TimeoutExpired:
                     os.killpg(process.pid, signal.SIGKILL)
                     process.wait()
-    if before != source_hashes():
-        raise RuntimeError('source inputs changed during diagnostics')
-    result = {'schema': 'swift-sql-sourcekit-diagnostics-v1', 'status': 'PASS_LOCAL_LSP',
+    if (before != source_hashes() or digest(lsp_path) != lsp_hash or digest(swift_driver.resolve()) != swift_hash
+            or digest(manifest_path) != manifest_hash or any(digest(targets[name]) != target_hashes[name] for name in target_names)):
+        raise RuntimeError('source inputs, generated consumer or tool binaries changed during diagnostics')
+    result = {'schema': 'swift-sql-sourcekit-diagnostics-v2', 'status': 'PASS_LOCAL_LSP',
               'startedAtUTC': start, 'finishedAtUTC': datetime.now(timezone.utc).isoformat(),
-              'swift': swift_version, 'host': platform.platform(), 'sourcekitSHA256': digest(lsp_path),
+              'swift': swift_version, 'swiftDriverSHA256': swift_hash, 'host': platform.platform(), 'sourcekitSHA256': lsp_hash,
               'configuration': 'release', 'positiveBuildFlags': list(FLAGS), 'lspFlags': list(FLAGS), 'timeoutSeconds': args.timeout,
-              'observations': observations, 'inputSHA256': before, 'manifestSHA256': digest(consumer / 'Package.swift'),
+              'observations': observations, 'inputSHA256': before, 'manifestSHA256': manifest_hash, 'generatedSourcesSHA256': target_hashes,
               'limitations': ['SourceKit-LSP responses via a minimal scripted client, not a measured IDE UI.',
-                  'Diagnostics omitting document versions cannot be independently correlated by version; stages wait for expected error text or an error-free notification.',
+                  'Diagnostics omitting document versions cannot be independently correlated by version; distinct URIs and invalid-first negative scenarios reduce, but do not eliminate, ambiguity.',
                   'One Linux host and one run; elapsed times include server and build-system scheduling and are not an IDE latency qualification.',
                   'Apple SDK, deployment, runtime and full IDE workflows are not qualified.']}
     args.output.parent.mkdir(parents=True, exist_ok=True)
