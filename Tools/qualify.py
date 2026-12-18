@@ -507,6 +507,14 @@ def main():
                 or add_column["nativeCases"] != ['f3b-alter-add-column', 'f3b-alter-add-virtual', 'f3b-alter-add-unique', 'f3b-alter-add-not-null', 'f3b-alter-add-stored', 'f3b-alter-add-check']
                 or "case addColumn(SchemaColumn)" not in alter_source):
             raise RuntimeError("F3B ALTER ADD COLUMN ledger differs from its declared forms")
+        options = f3b["tableOptions"]
+        if (options["feature"] != "schemaTableOptions" or options["rule"] != "F3B-D12"
+                or options["forms"] != ["WITHOUT ROWID", "STRICT", "WITHOUT ROWID, STRICT"]
+                or options["signature"] != "SchemaTable(_:columns:temporary:ifNotExists:withoutRowid:strict:)"
+                or options["bindings"] != "forbidden" or options["resultType"] != "RenderedSchema"
+                or options["nativeCases"] != ['f3b-options-without-rowid', 'f3b-options-strict', 'f3b-options-combined', 'f3b-options-no-primary-key', 'f3b-options-invalid-type', 'f3b-options-missing-type']
+                or "withoutRowid: Bool = false, strict: Bool = false" not in table_source):
+            raise RuntimeError("F3B table option ledger differs from its declared forms")
         report["f3bFeatures"] = f3b
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]

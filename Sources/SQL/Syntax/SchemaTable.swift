@@ -194,29 +194,33 @@ public struct SchemaTable: Sendable {
     public let temporary: Bool
     /// Whether SQLite should apply IF NOT EXISTS.
     public let ifNotExists: Bool
+    /// Whether the table uses WITHOUT ROWID storage.
+    public let withoutRowid: Bool
+    /// Whether SQLite should enforce STRICT table typing.
+    public let strict: Bool
     /// The first construction diagnostic, if any.
     public let diagnostic: SQLError?
 
     private init(error: SQLError) {
-        name = QualifiedName(""); columns = []; temporary = false; ifNotExists = false; diagnostic = error
+        name = QualifiedName(""); columns = []; temporary = false; ifNotExists = false; withoutRowid = false; strict = false; diagnostic = error
     }
 
-    private init(name: QualifiedName, columns: [SchemaColumn], temporary: Bool, ifNotExists: Bool) {
-        self.name = name; self.columns = columns; self.temporary = temporary; self.ifNotExists = ifNotExists; diagnostic = nil
+    private init(name: QualifiedName, columns: [SchemaColumn], temporary: Bool, ifNotExists: Bool, withoutRowid: Bool, strict: Bool) {
+        self.name = name; self.columns = columns; self.temporary = temporary; self.ifNotExists = ifNotExists; self.withoutRowid = withoutRowid; self.strict = strict; diagnostic = nil
     }
 
     /// Constructs CREATE TABLE with a nonempty bounded list of columns.
-    public init(_ name: QualifiedName, columns: [SchemaColumn], temporary: Bool = false, ifNotExists: Bool = false) {
+    public init(_ name: QualifiedName, columns: [SchemaColumn], temporary: Bool = false, ifNotExists: Bool = false, withoutRowid: Bool = false, strict: Bool = false) {
         guard !name.parts.isEmpty, name.parts.count <= 2 else { self.init(error: .invalidQualification(.schemaObject, components: name.parts.count)); return }
         guard !columns.isEmpty else { self.init(error: .emptyClause(.tableColumns)); return }
         guard columns.count <= SyntaxLimits.maximumClauseItems else { self.init(error: .limitExceeded(.clauseItems)); return }
-        var nodes = 2
+        var nodes = 2 + (withoutRowid ? 1 : 0) + (strict ? 1 : 0)
         for column in columns {
             if let error = column.diagnostic { self.init(error: error); return }
             guard let count = column.admittedNodeCount, count <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
             nodes += count
         }
-        self.init(name: name, columns: columns, temporary: temporary, ifNotExists: ifNotExists)
+        self.init(name: name, columns: columns, temporary: temporary, ifNotExists: ifNotExists, withoutRowid: withoutRowid, strict: strict)
     }
 
     /// Emits schema SQL without granting execution authority.

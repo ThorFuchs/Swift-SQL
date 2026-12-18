@@ -16,6 +16,19 @@ func schemaAlterPreservesRolesAndBudgets() throws {
 }
 
 @Test
+func schemaTableOptionsPreserveOrderAndBudgets() throws {
+    let column = SchemaColumn(Identifier("id"), type: .integer, constraints: [.primaryKey])
+    let table = SchemaTable(QualifiedName("items"), columns: [column], withoutRowid: true, strict: true)
+    let result = try table.emit(profile: .f3b, limits: SQLLimits(nodes: 6))
+    #expect(result.sql == "CREATE TABLE \"items\" (\"id\" INTEGER PRIMARY KEY) WITHOUT ROWID, STRICT")
+    #expect(result.bindings.isEmpty)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try table.emit(profile: .f3b, limits: SQLLimits(nodes: 5)) }
+    #expect(throws: SQLError.unsupportedFeature(.schemaCreateTable)) { try table.emit(profile: .f3a) }
+    #expect(try SchemaTable(QualifiedName("t"), columns: [column], strict: true).emit(profile: .f3b).sql == "CREATE TABLE \"t\" (\"id\" INTEGER PRIMARY KEY) STRICT")
+    #expect(try SchemaTable(QualifiedName("t"), columns: [column], withoutRowid: true).emit(profile: .f3b).sql == "CREATE TABLE \"t\" (\"id\" INTEGER PRIMARY KEY) WITHOUT ROWID")
+}
+
+@Test
 func schemaAlterAddColumnSharesColumnRolesAndBudgets() throws {
     let column = SchemaColumn(Identifier("note"), type: .text, defaultValue: .literal(.text("x")), constraints: [.notNull])
     let alter = SchemaAlter(QualifiedName("items"), operation: .addColumn(column))

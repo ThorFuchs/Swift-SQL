@@ -338,6 +338,12 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3b-column-collation-missing", SchemaTable(QualifiedName("st_unavailable"), columns: [
             SchemaColumn(Identifier("a"), type: .text, collation: Identifier("missing_collation"))
         ])),
+        Fixture("f3b-options-without-rowid", SchemaTable(QualifiedName("st_options"), columns: [SchemaColumn(Identifier("id"), type: .integer, constraints: [.primaryKey]), SchemaColumn(Identifier("val"), type: .text)], withoutRowid: true)),
+        Fixture("f3b-options-strict", SchemaTable(QualifiedName("st_options"), columns: [SchemaColumn(Identifier("id"), type: .integer, constraints: [.primaryKey]), SchemaColumn(Identifier("val"), type: .text)], strict: true)),
+        Fixture("f3b-options-combined", SchemaTable(QualifiedName("st_options"), columns: [SchemaColumn(Identifier("id"), type: .integer, constraints: [.primaryKey]), SchemaColumn(Identifier("val"), type: .text)], withoutRowid: true, strict: true)),
+        Fixture("f3b-options-no-primary-key", SchemaTable(QualifiedName("st_options"), columns: [SchemaColumn(Identifier("val"), type: .text)], withoutRowid: true)),
+        Fixture("f3b-options-invalid-type", SchemaTable(QualifiedName("st_options"), columns: [SchemaColumn(Identifier("val"), type: .numeric)], strict: true)),
+        Fixture("f3b-options-missing-type", SchemaTable(QualifiedName("st_options"), columns: [SchemaColumn(Identifier("val"))], strict: true)),
         Fixture("f3b-table-constraints", SchemaTable(QualifiedName("st_created"), columns: [
             SchemaColumn(Identifier("id"), type: .integer, constraints: [.primaryKey]),
             SchemaColumn(Identifier("label"), type: .text, constraints: [.notNull, .unique])

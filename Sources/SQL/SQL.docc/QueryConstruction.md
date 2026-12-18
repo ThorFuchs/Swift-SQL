@@ -664,3 +664,18 @@ let result = try addColumn.emit(profile: .f3b)
 precondition(result.sql == "ALTER TABLE \"people\" ADD COLUMN \"note\" TEXT DEFAULT 'x' NOT NULL")
 precondition(result.bindings.isEmpty)
 ```
+
+## Table storage and typing
+
+``SchemaTable`` can request `WITHOUT ROWID`, `STRICT`, or both. SQLite
+validates the required primary key and permitted declared types, and enforces
+strict value typing at execution. These options do not probe a runtime.
+
+```swift
+import SQL
+
+let table = SchemaTable(QualifiedName("items"), columns: [SchemaColumn(Identifier("id"), type: .integer, constraints: [.primaryKey])], withoutRowid: true, strict: true)
+let result = try table.emit(profile: .f3b)
+precondition(result.sql == "CREATE TABLE \"items\" (\"id\" INTEGER PRIMARY KEY) WITHOUT ROWID, STRICT")
+precondition(result.bindings.isEmpty)
+```

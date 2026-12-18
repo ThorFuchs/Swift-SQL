@@ -160,6 +160,12 @@ def reference_cases():
         "f3b-reference-implicit": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent ON DELETE CASCADE ON UPDATE CASCADE)", [], {"schemaReference": {"action": "CASCADE", "implicit": True, "outcome": "cascade"}}),
         "f3b-column-defaults": ("CREATE TABLE st_defaults(n INTEGER DEFAULT -7, r REAL DEFAULT 1.5, t TEXT DEFAULT 'O''Brien' COLLATE NOCASE UNIQUE, b BLOB DEFAULT X'00FF', z TEXT DEFAULT NULL)", [], {"schemaTable": {"name": "st_defaults", "schema": "main", "columns": [('n','INTEGER',0,'-7',0),('r','REAL',0,'1.5',0),('t','TEXT',0,"'O''Brien'",0),('b','BLOB',0,"X'00FF'",0),('z','TEXT',0,'NULL',0)], "created": True, "defaults": True}}),
         "f3b-column-collation-missing": ("CREATE TABLE st_unavailable(a TEXT COLLATE missing_collation)", [], {"schemaTable": {"name": "st_unavailable", "schema": "main", "created": False, "error": "missing_collation", "errorPrefix": "no such collation sequence:"}}),
+        "f3b-options-without-rowid": ("CREATE TABLE st_options(id INTEGER PRIMARY KEY,val TEXT) WITHOUT ROWID", [], {"schemaTable": {"name": "st_options", "schema": "main", "columns": [('id','INTEGER',1,None,1),('val','TEXT',0,None,0)], "created": True, "options": [1,0]}}),
+        "f3b-options-strict": ("CREATE TABLE st_options(id INTEGER PRIMARY KEY,val TEXT) STRICT", [], {"schemaTable": {"name": "st_options", "schema": "main", "columns": [('id','INTEGER',0,None,1),('val','TEXT',0,None,0)], "created": True, "options": [0,1]}}),
+        "f3b-options-combined": ("CREATE TABLE st_options(id INTEGER PRIMARY KEY,val TEXT) WITHOUT ROWID, STRICT", [], {"schemaTable": {"name": "st_options", "schema": "main", "columns": [('id','INTEGER',1,None,1),('val','TEXT',0,None,0)], "created": True, "options": [1,1]}}),
+        "f3b-options-no-primary-key": ("CREATE TABLE st_options(val TEXT) WITHOUT ROWID", [], {"schemaTable": {"name": "st_options", "schema": "main", "created": False, "error": "PRIMARY KEY missing"}}),
+        "f3b-options-invalid-type": ("CREATE TABLE st_options(val NUMERIC) STRICT", [], {"schemaTable": {"name": "st_options", "schema": "main", "created": False, "error": "unknown datatype"}}),
+        "f3b-options-missing-type": ("CREATE TABLE st_options(val) STRICT", [], {"schemaTable": {"name": "st_options", "schema": "main", "created": False, "error": "missing datatype"}}),
         "f3b-table-constraints": ("CREATE TABLE st_created(id INTEGER PRIMARY KEY, label TEXT NOT NULL UNIQUE)", [], {"schemaTable": {"name": "st_created", "schema": "main", "columns": [('id','INTEGER',0,None,1),('label','TEXT',1,None,0)], "created": True, "constraints": True}}),
         "f3b-table-types": ("CREATE TABLE st_types(i INTEGER, r REAL, t TEXT, b BLOB, n NUMERIC, x)", [], {"schemaTable": {"name": "st_types", "schema": "main", "columns": [('i','INTEGER',0,None,0),('r','REAL',0,None,0),('t','TEXT',0,None,0),('b','BLOB',0,None,0),('n','NUMERIC',0,None,0),('x','',0,None,0)], "created": True}}),
         "f3b-table-temp": ("CREATE TEMP TABLE st_temp(data BLOB)", [], {"schemaTable": {"name": "st_temp", "schema": "temp", "columns": [('data','BLOB',0,None,0)], "created": True}}),
@@ -1196,6 +1202,29 @@ def verify_schema_table(sql, bindings, expected):
             columns = [(r[1], r[2], r[3], r[4], r[5]) for r in info]
             if exact(columns) != exact(expected["columns"]):
                 raise AssertionError("CREATE TABLE column metadata differs")
+            if "options" in expected:
+                metadata = connection.execute("PRAGMA main.table_list('st_options')").fetchone()
+                if list(metadata[4:6]) != expected["options"]:
+                    raise AssertionError("table option metadata differs")
+                connection.execute("INSERT INTO st_options(id,val) VALUES(1,'value')")
+                if expected["options"][0]:
+                    try:
+                        connection.execute("SELECT rowid FROM st_options").fetchall()
+                    except sqlite3.OperationalError as error:
+                        if "no such column" not in str(error):
+                            raise AssertionError("unexpected WITHOUT ROWID error") from error
+                    else:
+                        raise AssertionError("WITHOUT ROWID unexpectedly exposes rowid")
+                if expected["options"][1]:
+                    try:
+                        connection.execute("INSERT INTO st_options(id,val) VALUES(2,?)", (bytes([1]),))
+                    except sqlite3.IntegrityError as error:
+                        if "cannot store BLOB value in TEXT column" not in str(error):
+                            raise AssertionError("unexpected STRICT typing error") from error
+                    else:
+                        raise AssertionError("STRICT table accepted a BLOB in TEXT")
+                if connection.execute("SELECT id,val FROM st_options").fetchall() != [(1,'value')]:
+                    raise AssertionError("table option check altered existing rows")
             if expected.get("constraints"):
                 indexes = connection.execute('PRAGMA main.index_list("st_created")').fetchall()
                 if len(indexes) != 1 or indexes[0][2] != 1 or indexes[0][3] != 'u':

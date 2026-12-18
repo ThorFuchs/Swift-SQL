@@ -334,5 +334,25 @@
       "f3b-alter-add-stored",
       "f3b-alter-add-check"
     ]
+  },
+  "tableOptions": {
+    "feature": "schemaTableOptions",
+    "rule": "F3B-D12",
+    "forms": [
+      "WITHOUT ROWID",
+      "STRICT",
+      "WITHOUT ROWID, STRICT"
+    ],
+    "signature": "SchemaTable(_:columns:temporary:ifNotExists:withoutRowid:strict:)",
+    "bindings": "forbidden",
+    "resultType": "RenderedSchema",
+    "nativeCases": [
+      "f3b-options-without-rowid",
+      "f3b-options-strict",
+      "f3b-options-combined",
+      "f3b-options-no-primary-key",
+      "f3b-options-invalid-type",
+      "f3b-options-missing-type"
+    ]
   }
 }

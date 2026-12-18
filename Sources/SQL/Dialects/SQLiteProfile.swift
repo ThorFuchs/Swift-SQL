@@ -128,6 +128,8 @@ public enum SQLiteFeature: String, Sendable {
     case schemaAlter
     /// Structured ALTER TABLE ADD COLUMN.
     case schemaAlterAddColumn
+    /// Structured WITHOUT ROWID and STRICT table options in the F3B profile.
+    case schemaTableOptions
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -232,6 +234,7 @@ public struct SQLiteProfile: Sendable {
         case .schemaCreateIndex: f3bEnabled
         case .schemaAlter: f3bEnabled
         case .schemaAlterAddColumn: f3bEnabled
+        case .schemaTableOptions: f3bEnabled
         }
     }
 }

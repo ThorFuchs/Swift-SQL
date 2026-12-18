@@ -1982,17 +1982,23 @@
       "form": "WITHOUT ROWID, STRICT",
       "originalStage": "F3/G",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits WITHOUT ROWID and STRICT individually or together; SQLite validates primary-key, type and runtime constraints.",
+      "admittedSubforms": [
+        "WITHOUT ROWID, STRICT and their combination in structured CREATE TABLE"
+      ],
       "remainingSubforms": [
-        "WITHOUT ROWID and STRICT table options"
+        "Additional declared types, table constraints and broader table-option contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D12",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaTableOptionsPreserveOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3b-options-without-rowid,f3b-options-strict,f3b-options-combined,f3b-options-no-primary-key,f3b-options-invalid-type,f3b-options-missing-type"
       ]
     },
     {

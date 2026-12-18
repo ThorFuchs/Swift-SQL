@@ -111,6 +111,11 @@ struct SQLiteEmitter {
             try schemaColumn(column)
         }
         try write(")")
+        if statement.withoutRowid || statement.strict {
+            guard profile.admits(.schemaTableOptions) else { throw .unsupportedFeature(.schemaTableOptions) }
+            if statement.withoutRowid { try visit(); try write(" WITHOUT ROWID") }
+            if statement.strict { try visit(); try write(statement.withoutRowid ? ", STRICT" : " STRICT") }
+        }
         return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
