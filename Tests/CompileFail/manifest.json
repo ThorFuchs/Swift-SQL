@@ -1,0 +1,11 @@
+{
+  "OrderingInProjection.swift": "ProjectionContent",
+  "UnknownField.swift": "has no dynamic member",
+  "ExpressionInOrdering.swift": "OrderingContent",
+  "WildcardInGrouping.swift": "ExpressionContent",
+  "RowValueInProjection.swift": "ProjectionContent",
+  "ScalarAggregateFilter.swift": "AggregateCall",
+  "MutationAsQuery.swift": "RenderedMutation",
+  "SchemaAsQuery.swift": "RenderedSchema",
+  "SchemaDefaultBinding.swift": "has no member 'bind'"
+}

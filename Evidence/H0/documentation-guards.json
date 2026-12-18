@@ -1,0 +1,53 @@
+{
+  "status": "PARTIAL",
+  "scope": "H0 documentation gate hardening; does not complete H0 or release qualification",
+  "baselineCommit": "9614bb3",
+  "swift": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "target": "x86_64-unknown-linux-gnu",
+  "documentationStatus": "PASS",
+  "publicSymbolCount": 322,
+  "doccRenderedPages": 347,
+  "examples": [
+    "BuilderSemantics-1",
+    "DialectsAndExecution-1",
+    "ExpressionReference-1",
+    "ExpressionReference-2",
+    "GettingStarted-1",
+    "LanguageModel-1",
+    "LimitsAndDiagnostics-1",
+    "NamesAndBindings-1",
+    "NamesAndBindings-2",
+    "QueryConstruction-1",
+    "QueryConstruction-2",
+    "F1-example-select"
+  ],
+  "sourceSHA256": {
+    "Sources/SQL/DSL/Expressions.swift": "272abebfc35f66a8fa97400be7c25ac7fe3081003d7ee8bc33ed9d694b9b0b4a",
+    "Sources/SQL/DSL/SQLBuilder.swift": "867ddc872f00ad8271be773070431fb9b068e44d9d16da79b40816d9c2e8709c",
+    "Sources/SQL/DSL/Schema.swift": "27f3965584df3df9e7a6632aa3b187bfa6d212cd03029579c61c8075282a80fc",
+    "Sources/SQL/Dialects/SQLiteProfile.swift": "f9c8f6379350404ca1e8be3d9d6f766f821329243a72e7ca027849f02ff3128d",
+    "Sources/SQL/Emission/SQLiteEmitter.swift": "1e36bfc3fa70b341e0da514aefcb209b51fe02dce85b3a2f13e855c23e06fe06",
+    "Sources/SQL/SQL.docc/BuilderSemantics.md": "2a7fd2d597bdb229a6fa29b9c7686b98ba982532f53960aa7d261cfb9c18f0cc",
+    "Sources/SQL/SQL.docc/Conformance.md": "67a34abf1a71392062102cb0acb0340d503449344e38b02b7527adae2d38da90",
+    "Sources/SQL/SQL.docc/DialectsAndExecution.md": "db17fbe3e05d0859dcaeff61a1373485d81b071d982e12ceea938f1ea39383bb",
+    "Sources/SQL/SQL.docc/ExpressionReference.md": "bd09df595427c2e78f134d363caceaa08ef117adb5e688c959c7f2e8a1c154c1",
+    "Sources/SQL/SQL.docc/GettingStarted.md": "44b797d003667b2d52c58fd70dda31e789b60afc6bbe690f95643aee7e56fd33",
+    "Sources/SQL/SQL.docc/LanguageModel.md": "42f7f205ff6f31616e77277afa388ccad09a1cdd1c9b1ceef3809ec54f9928e2",
+    "Sources/SQL/SQL.docc/LimitsAndDiagnostics.md": "3c41fd0c7cacb3cbb9aa59db54fae60d4181f1feff1ba51a33e792af4cf10624",
+    "Sources/SQL/SQL.docc/NamesAndBindings.md": "3aae317d4357ae4e3ad8d6515a561c57b79a6503399741abb76038367105aa2e",
+    "Sources/SQL/SQL.docc/QueryConstruction.md": "5f4fa3731f59bc3bf14c7f74e617355ca3451df8465baaac5ab6791c2ef06848",
+    "Sources/SQL/SQL.docc/SQL.md": "655e7903f6e2b17a8e9bdfff9cc628582bce96daf70f95bbf653f484e84075ee",
+    "Sources/SQL/Syntax/Diagnostics.swift": "9daf78e52fcab1d4b876e27b2ddf89df4a5c419560f19d0c0889f0eaf78fab35",
+    "Sources/SQL/Syntax/Expression.swift": "28e046869dfefea823c0e8b2f2f2b791de01d4e15d8173dcaf59561fb0c8ef67",
+    "Sources/SQL/Syntax/Select.swift": "7fcd088564e95bfdea2cf51c22d0cb016d12c3113ac85557b6130b06b93802b6",
+    "Sources/SQL/Syntax/Values.swift": "e1755ea1675795bbdab0557aab1f1505c6711fe27eb9cfe0a655fef6a7775b2d",
+    "Specification/Swift-SQL-F1.html": "b6fbbf1bc3598b22e56cb2016e398e9ab3f6033a3b6931c8b110904c3d75faf7",
+    "Specification/example-assertions.json": "b2a71fc87304271981d7b601b41d3a42f71eafa231798a05e090981b6990ec8e",
+    "Tools/build_documentation.py": "cdf857d80dded2d8d2e9faddb54585d74ae614779fb9e55b48b03a4617ef8c57"
+  },
+  "negativeChecks": {
+    "pythonOptimized": "PASS: fail closed when assertions are disabled",
+    "unregisteredSwiftSpecExample": "PASS: missing example ID rejected even when import follows a comment"
+  },
+  "sourceChangedDuringRun": "PASS: rejected concurrent input modification"
+}

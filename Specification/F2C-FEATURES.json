@@ -1,0 +1,255 @@
+{
+  "format": "swift-sql-f2c-feature-v1",
+  "profile": "SQLiteProfile.f2c",
+  "sqliteProfileVersion": "3.54.1",
+  "scope": "FILTER on typed aggregates and bounded inline windows; no complete F2C claim",
+  "aggregateFilter": {
+    "feature": "aggregateFilter",
+    "functions": [
+      {
+        "case": "count",
+        "sql": "count"
+      },
+      {
+        "case": "sum",
+        "sql": "sum"
+      },
+      {
+        "case": "total",
+        "sql": "total"
+      },
+      {
+        "case": "average",
+        "sql": "avg"
+      },
+      {
+        "case": "minimum",
+        "sql": "min"
+      },
+      {
+        "case": "maximum",
+        "sql": "max"
+      }
+    ],
+    "shape": "one argument with optional DISTINCT; count(*) without DISTINCT; structured FILTER WHERE predicate",
+    "rule": "F2C-A01",
+    "nativeCases": [
+      "f2c-aggregate-filter",
+      "f2c-aggregate-filter-signatures"
+    ],
+    "negativeControl": "Tests/CompileFail/ScalarAggregateFilter.swift",
+    "source": "https://www.sqlite.org/lang_aggfunc.html",
+    "sourceSHA256": "e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "inlineWindows": {
+    "feature": "inlineWindows",
+    "functions": [
+      {
+        "case": "rowNumber",
+        "sql": "row_number"
+      },
+      {
+        "case": "rank",
+        "sql": "rank"
+      },
+      {
+        "case": "denseRank",
+        "sql": "dense_rank"
+      },
+      {
+        "case": "percentRank",
+        "sql": "percent_rank"
+      },
+      {
+        "case": "cumulativeDistribution",
+        "sql": "cume_dist"
+      }
+    ],
+    "shape": "zero-argument functions or typed aggregates, optional aggregate FILTER, bounded inline PARTITION BY and ORDER BY; DISTINCT windows rejected",
+    "rule": "F2C-W01",
+    "nativeCases": [
+      "f2c-inline-windows"
+    ],
+    "source": "https://www.sqlite.org/windowfunctions.html",
+    "sourceSHA256": "a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e",
+    "sourceAccessDate": "2026-12-16",
+    "additionalRule": "F2C-W02",
+    "ntile": {
+      "arity": 1,
+      "rule": "F2C-W03",
+      "nativeCases": [
+        "f2c-inline-windows",
+        "f2c-ntile-invalid"
+      ]
+    },
+    "valueCalls": {
+      "rule": "F2C-W04",
+      "forms": [
+        {
+          "case": "lag",
+          "sql": "lag",
+          "arity": 1
+        },
+        {
+          "case": "lagOffset",
+          "sql": "lag",
+          "arity": 2
+        },
+        {
+          "case": "lagDefault",
+          "sql": "lag",
+          "arity": 3
+        },
+        {
+          "case": "lead",
+          "sql": "lead",
+          "arity": 1
+        },
+        {
+          "case": "leadOffset",
+          "sql": "lead",
+          "arity": 2
+        },
+        {
+          "case": "leadDefault",
+          "sql": "lead",
+          "arity": 3
+        },
+        {
+          "case": "firstValue",
+          "sql": "first_value",
+          "arity": 1
+        },
+        {
+          "case": "lastValue",
+          "sql": "last_value",
+          "arity": 1
+        },
+        {
+          "case": "nthValue",
+          "sql": "nth_value",
+          "arity": 2
+        }
+      ],
+      "nativeCases": [
+        "f2c-window-values",
+        "f2c-window-offset-arities",
+        "f2c-nth-invalid"
+      ]
+    },
+    "frames": {
+      "feature": "windowFrames",
+      "rule": "F2C-W05",
+      "units": [
+        "ROWS",
+        "RANGE",
+        "GROUPS"
+      ],
+      "boundaries": [
+        "UNBOUNDED PRECEDING",
+        "expression PRECEDING",
+        "CURRENT ROW",
+        "expression FOLLOWING",
+        "UNBOUNDED FOLLOWING"
+      ],
+      "exclusions": [
+        "NO OTHERS",
+        "CURRENT ROW",
+        "GROUP",
+        "TIES"
+      ],
+      "shape": "single boundary or BETWEEN ordered boundaries; optional EXCLUDE; bounded structured offsets",
+      "nativeCases": [
+        "f2c-window-frames",
+        "f2c-frame-exclusions",
+        "f2c-frame-invalid-offset"
+      ],
+      "source": "https://www.sqlite.org/windowfunctions.html",
+      "sourceSHA256": "a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e",
+      "sourceAccessDate": "2026-12-16"
+    },
+    "namedWindows": {
+      "feature": "namedWindows",
+      "rule": "F2C-W06",
+      "forms": [
+        "WINDOW name AS (specification)",
+        "OVER name",
+        "OVER (base specification)"
+      ],
+      "referenceRoles": [
+        "zero-argument window",
+        "ntile",
+        "positional window",
+        "aggregate",
+        "filtered aggregate"
+      ],
+      "nativeCases": [
+        "f2c-named-windows",
+        "f2c-named-window-missing",
+        "f2c-named-window-override"
+      ],
+      "source": "https://www.sqlite.org/windowfunctions.html",
+      "sourceSHA256": "a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e",
+      "sourceAccessDate": "2026-12-16"
+    }
+  },
+  "stringAggregates": {
+    "feature": "stringAggregates",
+    "rule": "F2C-A02",
+    "functions": [
+      {
+        "case": "groupConcat",
+        "sql": "group_concat",
+        "arities": [
+          1,
+          2
+        ],
+        "distinctArities": [
+          1
+        ]
+      },
+      {
+        "case": "stringAggregate",
+        "sql": "string_agg",
+        "arities": [
+          2
+        ],
+        "distinctArities": []
+      }
+    ],
+    "roles": [
+      "projection",
+      "FILTER",
+      "inline window",
+      "named window"
+    ],
+    "nativeCases": [
+      "f2c-string-aggregates",
+      "f2c-string-aggregate-windows"
+    ],
+    "source": "https://www.sqlite.org/lang_aggfunc.html",
+    "sourceSHA256": "e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "aggregateOrdering": {
+    "feature": "aggregateOrdering",
+    "rule": "F2C-A03",
+    "forms": [
+      "argument-bearing typed aggregate ORDER BY expression list",
+      "optional DISTINCT where admitted",
+      "optional FILTER"
+    ],
+    "rejected": [
+      "count(*) ORDER BY",
+      "aggregate ORDER BY in window calls"
+    ],
+    "nativeCases": [
+      "f2c-aggregate-ordering",
+      "f2c-aggregate-ordering-null"
+    ],
+    "source": "https://www.sqlite.org/lang_aggfunc.html",
+    "sourceSHA256": "e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577",
+    "sourceAccessDate": "2026-12-16"
+  }
+}

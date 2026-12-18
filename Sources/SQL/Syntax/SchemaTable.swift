@@ -1,0 +1,223 @@
+/// A closed subset of declared SQL type names for structured table columns.
+public enum SQLDeclaredType: String, Sendable {
+    /// INTEGER declared type.
+    case integer = "INTEGER"
+    /// REAL declared type.
+    case real = "REAL"
+    /// TEXT declared type.
+    case text = "TEXT"
+    /// BLOB declared type.
+    case blob = "BLOB"
+    /// NUMERIC declared type.
+    case numeric = "NUMERIC"
+}
+
+/// A basic structured column constraint. SQLite determines its native effects.
+public enum SchemaColumnConstraint: String, Sendable {
+    /// A column primary key.
+    case primaryKey = "PRIMARY KEY"
+    /// A non-null constraint.
+    case notNull = "NOT NULL"
+    /// A uniqueness constraint.
+    case unique = "UNIQUE"
+}
+
+/// An explicit literal default; bound parameters are not admitted in this role.
+public enum SchemaDefault: Sendable {
+    /// An explicitly authored SQL literal, subject to literal emission limits.
+    case literal(SQLValue)
+}
+
+/// A structured foreign-key action; enforcement is a connection capability.
+public enum SchemaReferenceAction: String, Sendable {
+    /// SQLite NO ACTION.
+    case noAction = "NO ACTION"
+    /// SQLite RESTRICT.
+    case restrict = "RESTRICT"
+    /// SQLite SET NULL.
+    case setNull = "SET NULL"
+    /// SQLite SET DEFAULT.
+    case setDefault = "SET DEFAULT"
+    /// SQLite CASCADE.
+    case cascade = "CASCADE"
+}
+
+/// A column REFERENCES target with optional explicitly ordered actions.
+public struct SchemaReference: Sendable {
+    /// The unqualified referenced table name.
+    public let table: Identifier
+    /// Optional single referenced column; nil uses SQLite's native target rules.
+    public let column: Identifier?
+    /// Optional ON DELETE action.
+    public let onDelete: SchemaReferenceAction?
+    /// Optional ON UPDATE action.
+    public let onUpdate: SchemaReferenceAction?
+
+    /// Constructs a structured column reference without inspecting a database.
+    public init(_ table: Identifier, column: Identifier? = nil, onDelete: SchemaReferenceAction? = nil, onUpdate: SchemaReferenceAction? = nil) {
+        self.table = table; self.column = column; self.onDelete = onDelete; self.onUpdate = onUpdate
+    }
+}
+
+/// A bounded named or unnamed column CHECK expression.
+public struct SchemaCheck: Sendable {
+    /// Optional structured constraint name.
+    public let name: Identifier?
+    /// The bounded condition; invalid construction retains a null placeholder.
+    public let condition: Expression
+    /// The first construction diagnostic, if any.
+    public let diagnostic: SQLError?
+
+    private init(error: SQLError) {
+        name = nil; condition = .literal(.null); diagnostic = error
+    }
+
+    private init(name: Identifier?, condition: Expression) {
+        self.name = name; self.condition = condition; diagnostic = nil
+    }
+
+    /// Constructs a structured CHECK without inspecting or executing a database.
+    public init(_ condition: Expression, name: Identifier? = nil) {
+        if case .invalid(let error) = condition.syntax { self.init(error: error); return }
+        guard condition.nodeCount < SyntaxLimits.maximumNodes else { self.init(error: .limitExceeded(.nodes)); return }
+        self.init(name: name, condition: condition)
+    }
+}
+
+/// Explicit storage choices for a generated column.
+public enum SchemaGeneratedStorage: String, Sendable {
+    /// A virtual generated column.
+    case virtual = "VIRTUAL"
+    /// A stored generated column.
+    case stored = "STORED"
+}
+
+/// A bounded generated-column expression and explicit storage choice.
+public struct SchemaGenerated: Sendable {
+    /// The bounded expression; invalid construction retains a null placeholder.
+    public let expression: Expression
+    /// The explicit generated-column storage choice.
+    public let storage: SchemaGeneratedStorage
+    /// The first construction diagnostic, if any.
+    public let diagnostic: SQLError?
+
+    private init(error: SQLError) {
+        expression = .literal(.null); storage = .virtual; diagnostic = error
+    }
+
+    private init(expression: Expression, storage: SchemaGeneratedStorage) {
+        self.expression = expression; self.storage = storage; diagnostic = nil
+    }
+
+    /// Constructs a generated expression without inspecting or executing a database.
+    public init(_ expression: Expression, storage: SchemaGeneratedStorage) {
+        if case .invalid(let error) = expression.syntax { self.init(error: error); return }
+        guard expression.nodeCount < SyntaxLimits.maximumNodes else { self.init(error: .limitExceeded(.nodes)); return }
+        self.init(expression: expression, storage: storage)
+    }
+}
+
+/// One bounded structured CREATE TABLE column definition.
+public struct SchemaColumn: Sendable {
+    /// The unqualified column name.
+    public let name: Identifier
+    /// Optional declared type from the admitted subset.
+    public let type: SQLDeclaredType?
+    /// Optional explicitly authored literal default.
+    public let defaultValue: SchemaDefault?
+    /// Optional named collation; native registration is independent.
+    public let collation: Identifier?
+    /// Optional structured foreign-key reference.
+    public let reference: SchemaReference?
+    /// Optional structured CHECK constraint.
+    public let check: SchemaCheck?
+    /// Optional structured generated-column expression.
+    public let generated: SchemaGenerated?
+    /// Basic constraints in their original order.
+    public let constraints: [SchemaColumnConstraint]
+    /// The first construction diagnostic, if any.
+    public let diagnostic: SQLError?
+
+    /// Constructs a bounded column definition without executing SQL.
+    public init(_ name: Identifier, type: SQLDeclaredType? = nil, defaultValue: SchemaDefault? = nil, collation: Identifier? = nil, reference: SchemaReference? = nil, check: SchemaCheck? = nil, generated: SchemaGenerated? = nil, constraints: [SchemaColumnConstraint] = []) {
+        var clauseCount = constraints.count
+        if defaultValue != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
+        if collation != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
+        if reference != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
+        if check != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
+        if generated != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
+        if clauseCount > SyntaxLimits.maximumClauseItems {
+            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.check = nil; self.generated = nil; self.constraints = []; self.diagnostic = .limitExceeded(.clauseItems)
+        } else if let error = check?.diagnostic {
+            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.check = nil; self.generated = nil; self.constraints = []; self.diagnostic = error
+        } else if let error = generated?.diagnostic {
+            self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.check = nil; self.generated = nil; self.constraints = []; self.diagnostic = error
+        } else {
+            self.name = name; self.type = type; self.defaultValue = defaultValue; self.collation = collation; self.reference = reference; self.check = check; self.generated = generated; self.constraints = constraints; self.diagnostic = nil
+        }
+    }
+}
+
+/// An immutable CREATE TABLE statement with structured column definitions.
+public struct SchemaTable: Sendable {
+    /// A one- or two-component table name.
+    public let name: QualifiedName
+    /// Nonempty bounded column definitions in source order.
+    public let columns: [SchemaColumn]
+    /// Whether SQLite should create a temporary table.
+    public let temporary: Bool
+    /// Whether SQLite should apply IF NOT EXISTS.
+    public let ifNotExists: Bool
+    /// The first construction diagnostic, if any.
+    public let diagnostic: SQLError?
+
+    private init(error: SQLError) {
+        name = QualifiedName(""); columns = []; temporary = false; ifNotExists = false; diagnostic = error
+    }
+
+    private init(name: QualifiedName, columns: [SchemaColumn], temporary: Bool, ifNotExists: Bool) {
+        self.name = name; self.columns = columns; self.temporary = temporary; self.ifNotExists = ifNotExists; diagnostic = nil
+    }
+
+    /// Constructs CREATE TABLE with a nonempty bounded list of columns.
+    public init(_ name: QualifiedName, columns: [SchemaColumn], temporary: Bool = false, ifNotExists: Bool = false) {
+        guard !name.parts.isEmpty, name.parts.count <= 2 else { self.init(error: .invalidQualification(.schemaObject, components: name.parts.count)); return }
+        guard !columns.isEmpty else { self.init(error: .emptyClause(.tableColumns)); return }
+        guard columns.count <= SyntaxLimits.maximumClauseItems else { self.init(error: .limitExceeded(.clauseItems)); return }
+        var nodes = 2
+        for column in columns {
+            if let error = column.diagnostic { self.init(error: error); return }
+            guard nodes < SyntaxLimits.maximumNodes else { self.init(error: .limitExceeded(.nodes)); return }
+            nodes += 1
+            var additional = column.constraints.count
+            if column.defaultValue != nil { additional += 1 }
+            if column.collation != nil { additional += 1 }
+            if let reference = column.reference {
+                additional += 1
+                if reference.onDelete != nil { additional += 1 }
+                if reference.onUpdate != nil { additional += 1 }
+            }
+            if let check = column.check {
+                additional += 1
+                guard additional <= SyntaxLimits.maximumNodes - nodes,
+                      check.condition.nodeCount <= SyntaxLimits.maximumNodes - nodes - additional else { self.init(error: .limitExceeded(.nodes)); return }
+                additional += check.condition.nodeCount
+            }
+            if let generated = column.generated {
+                additional += 1
+                guard additional <= SyntaxLimits.maximumNodes - nodes,
+                      generated.expression.nodeCount <= SyntaxLimits.maximumNodes - nodes - additional else { self.init(error: .limitExceeded(.nodes)); return }
+                additional += generated.expression.nodeCount
+            }
+            guard additional <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
+            nodes += additional
+        }
+        self.init(name: name, columns: columns, temporary: temporary, ifNotExists: ifNotExists)
+    }
+
+    /// Emits schema SQL without granting execution authority.
+    public func emit(profile: SQLiteProfile = .baseline, limits: SQLLimits = .default) throws(SQLError) -> RenderedSchema {
+        var emitter = SQLiteEmitter(profile: profile, limits: limits)
+        return try emitter.emit(self)
+    }
+}

@@ -31,6 +31,12 @@ playground.xcworkspace
 
 .build/
 
+# Local qualification intermediates; curated JSON receipts live in Evidence/.
+.swiftpm/
+__pycache__/
+*.pyc
+.qualification/
+
 # CocoaPods
 #
 # We recommend against adding the Pods directory to your .gitignore. However
@@ -60,3 +66,6 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Nested experimental adapter resolves an exact manifest revision.
+Adapters/SQLite/Package.resolved

@@ -1,0 +1,99 @@
+{
+  "format": "swift-sql-f2a-feature-ledger-v1",
+  "scope": "Only explicitly admitted F2A operators, keyword, CASE, CAST, row forms and caller-described scalar calls; no complete F2A claim",
+  "profile": "SQLiteProfile.f2a",
+  "sqliteProfileVersion": "3.54.1",
+  "feature": "binaryBitwise",
+  "operators": [
+    {"case":"bitwiseAnd", "sql":"&"},
+    {"case":"bitwiseOr", "sql":"|"},
+    {"case":"shiftLeft", "sql":"<<"},
+    {"case":"shiftRight", "sql":">>"}
+  ],
+  "distinctComparisonFeature": "distinctComparison",
+  "distinctComparisonOperators": [
+    {"case":"isDistinctFrom", "sql":"IS DISTINCT FROM"},
+    {"case":"isNotDistinctFrom", "sql":"IS NOT DISTINCT FROM"}
+  ],
+  "likeFeature": "likeExpression",
+  "likeForms": ["LIKE", "NOT LIKE", "ESCAPE"],
+  "globFeature": "globExpression",
+  "globForms": ["GLOB", "NOT GLOB"],
+  "keywordFeature": "keywordExpressions",
+  "keywords": [
+    {"case":"trueLiteral", "sql":"TRUE"},
+    {"case":"falseLiteral", "sql":"FALSE"},
+    {"case":"currentDate", "sql":"CURRENT_DATE"},
+    {"case":"currentTime", "sql":"CURRENT_TIME"},
+    {"case":"currentTimestamp", "sql":"CURRENT_TIMESTAMP"}
+  ],
+  "caseFeature": "caseExpression",
+  "caseForms": ["searched", "simple", "else-optional"],
+  "castFeature": "castExpression",
+  "castTypes": [
+    {"case":"integer", "sql":"INTEGER"},
+    {"case":"real", "sql":"REAL"},
+    {"case":"text", "sql":"TEXT"},
+    {"case":"blob", "sql":"BLOB"},
+    {"case":"numeric", "sql":"NUMERIC"}
+  ],
+  "jsonFeature": "jsonOperators",
+  "jsonOperators": [
+    {"case":"jsonText", "sql":"->"},
+    {"case":"jsonValue", "sql":"->>"}
+  ],
+  "regexpFeature": "regexpOperators",
+  "regexpOperators": [
+    {"case":"regexp", "sql":"REGEXP"},
+    {"case":"notRegexp", "sql":"NOT REGEXP"}
+  ],
+  "matchFeature": "matchOperators",
+  "matchOperators": [
+    {"case":"match", "sql":"MATCH"},
+    {"case":"notMatch", "sql":"NOT MATCH"}
+  ],
+  "rowComparisonFeature": "rowComparisons",
+  "rowComparisonOperators": [
+    {"case":"equal", "sql":"="}, {"case":"notEqual", "sql":"<>"},
+    {"case":"lessThan", "sql":"<"}, {"case":"lessThanOrEqual", "sql":"<="},
+    {"case":"greaterThan", "sql":">"}, {"case":"greaterThanOrEqual", "sql":">="},
+    {"case":"is", "sql":"IS"}, {"case":"isNot", "sql":"IS NOT"},
+    {"case":"isDistinctFrom", "sql":"IS DISTINCT FROM"},
+    {"case":"isNotDistinctFrom", "sql":"IS NOT DISTINCT FROM"}
+  ],
+  "rowMembershipFeature": "rowMembership",
+  "rowMembershipForms": ["IN", "NOT IN", "empty-list"],
+  "rowBetweenFeature": "rowBetween",
+  "rowBetweenForms": ["BETWEEN", "NOT BETWEEN"],
+  "registeredScalarFunctions": {
+    "feature": "registeredScalarFunctions",
+    "shape": "scalar positional arguments only; caller-supplied inclusive minimum and optional maximum",
+    "distinct": false,
+    "star": false,
+    "rule": "F2A-E21",
+    "nativeCases": ["f2a-registered-scalar", "f2a-registered-missing"],
+    "negativeControl": "Tests/SQLTests/EmitterTests.swift:f2aRegisteredScalarFunctionIsQuotedAndSignatureChecked",
+    "source": "https://www.sqlite.org/appfunc.html",
+    "sourceSHA256": "bfb3ddeee8e3b4182655f863adb935da7900356c1d750554eb7845cd012c8b9e",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "nativeCases": ["f2a-bitwise", "f2a-distinct-comparisons", "f2a-like", "f2a-like-invalid-escape", "f2a-glob", "f2a-keywords", "f2a-keyword-shadowing", "f2a-case", "f2a-cast", "f2a-json-operators", "f2a-json-malformed", "f2a-regexp", "f2a-match-table", "f2a-match-column", "f2a-not-match-fts", "f2a-match-invalid-context", "f2a-row-comparisons", "f2a-row-membership", "f2a-row-between"],
+  "negativeControl": "Tests/SQLTests/EmitterTests.swift:f2aBitwiseOperatorsRequireExplicitProfileAndPreserveBindings",
+  "distinctNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aDistinctComparisonsRequireProfileAndPreserveOccurrences",
+  "likeNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aLikePreservesPatternEscapeAndBindingOrder",
+  "globNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aGlobPreservesPatternAndBindingOrder",
+  "keywordNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aKeywordsRequireExplicitProfileAndPreserveSpelling",
+  "caseNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aCasePreservesArmsAndBindingOrder",
+  "castNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aCastUsesClosedTypesAndPreservesBindings",
+  "jsonNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aJSONOperatorsRequireProfileAndPreserveBindings",
+  "regexpNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aRegexpRequiresProfileAndPreservesBindings",
+  "matchNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aMatchRequiresProfileAndPreservesBindings",
+  "rowNegativeControl": "Tests/CompileFail/RowValueInProjection.swift",
+  "rowMembershipNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aRowMembershipPreservesOrderAndEmptyLists",
+  "rowBetweenNegativeControl": "Tests/SQLTests/EmitterTests.swift:f2aRowBetweenPreservesBoundsAndOccurrences",
+  "specification": "Specification/Swift-SQL-F2A.html",
+  "source": "https://www.sqlite.org/lang_expr.html",
+  "sourceAccessDate": "2026-12-16",
+  "sourceSHA256": "a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4",
+  "limitations": "Native runtime capability and all other F2A grammar remain separate; no claim about earliest SQLite version."
+}

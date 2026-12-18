@@ -1,0 +1,3 @@
+{
+  "F1-example-select": "precondition(r.sql == \"SELECT \\\"items\\\".\\\"name\\\" FROM \\\"items\\\" WHERE (\\\"items\\\".\\\"name\\\" = ?1)\")\nprecondition(r.bindings == [.text(\"research\")])"
+}

@@ -1,0 +1,3074 @@
+{
+  "format": "swift-sql-handoff-family-ledger-v1",
+  "baselineCommit": "7dc117815bebca2935e3be987ae00b82da47e415",
+  "source": {
+    "repository": "ThorFuchs/Swift-SQLite",
+    "commit": "c25516d9309b808c970104890510c871a9a89904",
+    "path": "Experiments/SQLSyntax/GRAMMAR-MAPPING.md",
+    "familyCount": 132,
+    "retrievedUTF8SHA256": "49e864e5c42f4dc2999769d18b8f34711a64e829be22123f7d62ea6f27053d39"
+  },
+  "statusSemantics": {
+    "UNREVIEWED": "No family-wide admission claimed. Reconcile concrete subforms against pinned grammar, tests and actual profiles.",
+    "PARTIAL": "Some subforms admitted; list exact admitted/rejected forms and evidence.",
+    "PASS": "Explicitly scoped subforms admitted for recorded profile with current evidence; not general SQL conformance.",
+    "HOLD": "Blocked with evidence and next action.",
+    "OWNER": "Execution/operational concern remains consumer-owned; no syntax coverage claim.",
+    "EXCLUDED": "Outside forward syntax scope with rationale.",
+    "DEFERRED": "Later separate decision; no first-release requirement."
+  },
+  "families": [
+    {
+      "id": "E01",
+      "form": "Identifier, qualified name",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "One to three column-name components, one to two table-name components, quoted by component"
+      ],
+      "remainingSubforms": [
+        "Other name positions and schema/name resolution remain scoped separately"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-V01",
+        "Tools/sqlite_oracle.py:unicode-identifiers,qualified-quoted-names",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
+    },
+    {
+      "id": "E02",
+      "form": "Alias, AS",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "Explicit AS alias for result expressions and named FROM tables"
+      ],
+      "remainingSubforms": [
+        "Other relation/statement aliases and native alias scope remain open"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-A03",
+        "Tools/sqlite_oracle.py:qualified-quoted-names,duplicate-output-alias",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
+    },
+    {
+      "id": "E03",
+      "form": "*, table.*",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "Unqualified * and one-component qualified table.* in SELECT projection"
+      ],
+      "remainingSubforms": [
+        "Schema-qualified wildcards and expanded query contexts remain open"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Tools/sqlite_oracle.py:qualified-wildcard",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
+    },
+    {
+      "id": "E04",
+      "form": "NULL, INTEGER, REAL, TEXT, BLOB",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "Explicit NULL, signed Int64, finite binary64, UTF-8 TEXT and BLOB values; separate binding occurrences"
+      ],
+      "remainingSubforms": [
+        "Further native literal edge cases, overflow, storage classes and adapter contexts require qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-V02",
+        "Tools/sqlite_oracle.py:mixed-bindings,empty-blob,nul-bindings",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
+    },
+    {
+      "id": "E05",
+      "form": "TRUE, FALSE, CURRENT_DATE/TIME/TIMESTAMP",
+      "originalStage": "F2",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "Explicit F2A admits these keyword spellings; F1 and version-only profiles reject them. SQLite name resolution and time evaluation remain native.",
+      "admittedSubforms": [
+        "TRUE and FALSE spellings, preserving native column-name shadowing",
+        "CURRENT_DATE, CURRENT_TIME and CURRENT_TIMESTAMP spellings, evaluated by SQLite"
+      ],
+      "remainingSubforms": [
+        "Further shadowing contexts, date/time storage semantics and earlier SQLite version behavior require independent qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E05",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-keywords,f2a-keyword-shadowing",
+        "Tests/SQLTests/EmitterTests.swift:f2aKeywordsRequireExplicitProfileAndPreserveSpelling",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+      ]
+    },
+    {
+      "id": "E06",
+      "form": "?, ?NNN, :name, @name, $name",
+      "originalStage": "F1/F2",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "F1 emits dense numbered ?N per occurrence, not named/sparse/reused slot identity. Reconcile R0 wording; do not silently change existing behavior.",
+      "admittedSubforms": [
+        "Dense numbered ?N per binding occurrence; values traverse in SQL order"
+      ],
+      "remainingSubforms": [
+        "Anonymous, named, sparse and reused parameter-slot identity need separate design and adapter contracts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-M02",
+        "Tests/SQLTests/EmitterTests.swift:clausesEmitInSQLOrderWithOccurrenceBindings",
+        "Tools/sqlite_oracle.py:parameter-order",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
+    },
+    {
+      "id": "E07",
+      "form": "=, ==, <>, !=, <, <=, >, >=",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "Canonical =, <>, <, <=, >, >= expression operators"
+      ],
+      "remainingSubforms": [
+        "Alternate source spellings == and != are not represented; qualify type affinity, collation and boundary cases beyond the integer witness"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:comparison-null-logic",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
+    },
+    {
+      "id": "E08",
+      "form": "IS, IS NOT, IS DISTINCT FROM, IS NOT DISTINCT FROM",
+      "originalStage": "F1/F2",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "F1 admits IS/IS NOT; explicit F2A admits the distinct-comparison spellings without rewriting. Full family edge coverage remains partial.",
+      "admittedSubforms": [
+        "IS and IS NOT expression operators under F1",
+        "IS DISTINCT FROM and IS NOT DISTINCT FROM under explicit SQLiteProfile.f2a for SQLite 3.54.1",
+        "F2A row IS DISTINCT FROM and IS NOT DISTINCT FROM comparisons"
+      ],
+      "remainingSubforms": [
+        "Broader native affinity, collation, storage-class and earlier SQLite version behavior require further qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:comparison-null-logic",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E02",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-distinct-comparisons",
+        "Tests/SQLTests/EmitterTests.swift:f2aDistinctComparisonsRequireProfileAndPreserveOccurrences",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E20",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-row-between",
+        "Tests/SQLTests/EmitterTests.swift:f2aRowBetweenPreservesBoundsAndOccurrences",
+        "Tests/SQLTests/ConstructionTests.swift:rowBetweenValidatesWidthsAndTotalRetention",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+      ]
+    },
+    {
+      "id": "E09",
+      "form": "IS NULL, IS NOT NULL, ISNULL, NOTNULL",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "IS NULL and IS NOT NULL expression nodes"
+      ],
+      "remainingSubforms": [
+        "ISNULL and NOTNULL spellings are not represented; additional expression and profile cases remain"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:comparison-null-logic,null-membership",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
+    },
+    {
+      "id": "E10",
+      "form": "AND, OR, NOT",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "AND, OR and unary NOT expression nodes"
+      ],
+      "remainingSubforms": [
+        "Broader three-valued truth tables and contextual behavior remain to be independently exercised"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:comparison-null-logic",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
+    },
+    {
+      "id": "E11",
+      "form": "+,-,*,/,%, unary +/-",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "Binary +, -, *, /, %, unary + and -"
+      ],
+      "remainingSubforms": [
+        "Overflow, real values, division by zero, affinity and storage-class edges remain to be independently exercised"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:arithmetic-concatenation,affinity",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
+    },
+    {
+      "id": "E12",
+      "form": "&, \\|, <<, >>, ~",
+      "originalStage": "F2",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "F1 admits unary ~; explicit F2A admits binary bitwise forms. Full operator-family edge coverage is still partial.",
+      "admittedSubforms": [
+        "Unary ~ in F1",
+        "Binary &, |, << and >> under explicit SQLiteProfile.f2a for SQLite 3.54.1"
+      ],
+      "remainingSubforms": [
+        "Broader integer coercion, signed shift extremes and earlier SQLite versions need independent qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Tools/sqlite_oracle.py:bitwise-not",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E01",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-bitwise",
+        "Tests/SQLTests/EmitterTests.swift:f2aBitwiseOperatorsRequireExplicitProfileAndPreserveBindings",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+      ]
+    },
+    {
+      "id": "E13",
+      "form": "\\|\\|",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "Binary || expression node"
+      ],
+      "remainingSubforms": [
+        "NULL, BLOB, affinity, UTF-8 byte and size-limit cases need additional native evidence"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:arithmetic-concatenation",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
+    },
+    {
+      "id": "E14",
+      "form": "COLLATE",
+      "originalStage": "F2",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "Present in F1 despite R0 F2 label; reconcile exact forms.",
+      "admittedSubforms": [
+        "Expression COLLATE with one quoted identifier"
+      ],
+      "remainingSubforms": [
+        "Full native collation availability is connection-owned; additional grammar/profile coverage remains to be reviewed"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Tools/sqlite_oracle.py:collation-order",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
+    },
+    {
+      "id": "E15",
+      "form": "BETWEEN, NOT BETWEEN",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "BETWEEN and NOT BETWEEN expression nodes",
+        "F2A row BETWEEN and NOT BETWEEN with structured equal-width bounds"
+      ],
+      "remainingSubforms": [
+        "Affinity, collation, bound order and additional NULL cases require independent coverage"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:between",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E20",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-row-between",
+        "Tests/SQLTests/EmitterTests.swift:f2aRowBetweenPreservesBoundsAndOccurrences",
+        "Tests/SQLTests/ConstructionTests.swift:rowBetweenValidatesWidthsAndTotalRetention",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+      ]
+    },
+    {
+      "id": "E16",
+      "form": "IN, NOT IN (list)",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "IN and NOT IN explicit expression lists including empty lists",
+        "F2A row IN and NOT IN explicit lists, including empty lists"
+      ],
+      "remainingSubforms": [
+        "Native value coercion, collation, larger lists and role constraints need further coverage; subqueries are separately tracked in E17"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Tools/sqlite_oracle.py:null-membership",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E19",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-row-membership",
+        "Tests/SQLTests/EmitterTests.swift:f2aRowMembershipPreservesOrderAndEmptyLists",
+        "Tests/SQLTests/ConstructionTests.swift:rowMembershipValidatesWidthsAndTotalRetention",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+      ]
+    },
+    {
+      "id": "E17",
+      "form": "IN/NOT IN (SELECT), table, table function",
+      "originalStage": "F2",
+      "workPackage": "F2B",
+      "status": "PARTIAL",
+      "note": "F2B admits scalar-expression membership against structured Select; native width, NULL and execution remain SQLite concerns.",
+      "admittedSubforms": [
+        "Scalar expression IN and NOT IN structured Select with shared graph budgets and ordered bindings",
+        "Row-value IN and NOT IN structured Select with native width validation",
+        "Scalar and row IN/NOT IN with structured compound or VALUES queries"
+      ],
+      "remainingSubforms": [
+        "Named table and table-valued function membership forms remain unqualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Select.swift",
+        "Sources/SQL/Syntax/Expression.swift",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q04",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bInSubquerySharesBudgetsAndFirstDiagnostics",
+        "Tools/sqlite_oracle.py:f2b-in-subquery,f2b-in-wrong-width",
+        "Specification/Swift-SQL-F2B.html#F2B-Q05",
+        "Tests/SQLTests/EmitterTests.swift:f2bRowInSubqueryPreservesRoleOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f2b-row-in-subquery,f2b-row-in-wrong-width,f2b-row-in-wildcard",
+        "Specification/Swift-SQL-F2B.html#F2B-Q15",
+        "Tests/SQLTests/EmitterTests.swift:f2bCommonQueryComposesCompoundAndValuesAcrossRoles",
+        "Tools/sqlite_oracle.py:f2b-query-compound-in,f2b-query-compound-scalar,f2b-query-compound-from,f2b-query-compound-join"
+      ]
+    },
+    {
+      "id": "E18",
+      "form": "LIKE, NOT LIKE, ESCAPE",
+      "originalStage": "F1/F2",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "Explicit F2A admits LIKE and NOT LIKE with optional ESCAPE; F1 and version-only profiles reject them. Native matching behavior and overrides are consumer/runtime concerns.",
+      "admittedSubforms": [
+        "LIKE and NOT LIKE with structured subject and pattern expressions",
+        "Optional structured ESCAPE expression, preserving occurrence order"
+      ],
+      "remainingSubforms": [
+        "Further Unicode, additional invalid ESCAPE cases, native overrides, affinity and earlier SQLite version behavior require independent qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E03",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-like",
+        "Tests/SQLTests/EmitterTests.swift:f2aLikePreservesPatternEscapeAndBindingOrder",
+        "Tests/SQLTests/ConstructionTests.swift:likeConstructionBoundsAndRejectsInvalidChildren",
+        "Tools/sqlite_oracle.py:f2a-like-invalid-escape (expected native error)",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+      ]
+    },
+    {
+      "id": "E19",
+      "form": "GLOB, NOT GLOB",
+      "originalStage": "F2",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "Explicit F2A admits GLOB and NOT GLOB; F1 and version-only profiles reject them. Native matching and overrides are runtime/consumer concerns.",
+      "admittedSubforms": [
+        "GLOB and NOT GLOB with structured subject and pattern expressions, preserving occurrence order"
+      ],
+      "remainingSubforms": [
+        "Further bracket-pattern, Unicode, native override, affinity and earlier SQLite version behavior require independent qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E04",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-glob",
+        "Tests/SQLTests/EmitterTests.swift:f2aGlobPreservesPatternAndBindingOrder",
+        "Tests/SQLTests/ConstructionTests.swift:globConstructionBoundsAndRejectsInvalidChildren",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+      ]
+    },
+    {
+      "id": "E20",
+      "form": "MATCH, REGEXP and negated forms",
+      "originalStage": "F2/G",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "F2A admits REGEXP and MATCH syntax; provider availability and native context remain separate. FTS5 rejects NOT MATCH in the tested context.",
+      "admittedSubforms": [
+        "Structured REGEXP and NOT REGEXP expressions under the explicit F2A profile",
+        "Structured MATCH and NOT MATCH expressions under explicit F2A profile"
+      ],
+      "remainingSubforms": [
+        "Provider-specific REGEXP and MATCH syntax, errors, FTS query semantics and runtime availability require further qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E16",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-regexp (fixture-only Python re provider; default absence checked)",
+        "Tests/SQLTests/EmitterTests.swift:f2aRegexpRequiresProfileAndPreservesBindings",
+        "Specification/Swift-SQL-F2A.html#F2A-E17",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-match-table,f2a-match-column,f2a-not-match-fts,f2a-match-invalid-context",
+        "Tests/SQLTests/EmitterTests.swift:f2aMatchRequiresProfileAndPreservesBindings",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aMatchUsesNativeFTS5AndPreservesNativeErrors",
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
+      ]
+    },
+    {
+      "id": "E21",
+      "form": "->, ->>",
+      "originalStage": "F2",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "Explicit F2A admits -> and ->> syntax only; JSON availability and semantics are verified per native runtime. F1 and version-only profiles reject them.",
+      "admittedSubforms": [
+        "Structured -> JSON-text and ->> SQL-value expressions with separate ordered bindings"
+      ],
+      "remainingSubforms": [
+        "JSONB, malformed path, native configuration, earlier-version and extended JSON semantics require independent qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E08",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-json-operators,f2a-json-malformed",
+        "Tests/SQLTests/EmitterTests.swift:f2aJSONOperatorsRequireProfileAndPreserveBindings",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+      ]
+    },
+    {
+      "id": "E22",
+      "form": "CASE WHEN … THEN … ELSE … END (searched/simple)",
+      "originalStage": "F2",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "Explicit F2A admits searched and simple CASE; F1 and version-only profiles reject them. Branch evaluation and matching remain native SQLite behavior.",
+      "admittedSubforms": [
+        "Searched CASE with nonempty ordered WHEN/THEN arms and optional ELSE",
+        "Simple CASE with structured base expression, nonempty ordered WHEN/THEN arms and optional ELSE"
+      ],
+      "remainingSubforms": [
+        "Additional affinity, collation, nested CASE, overflow, evaluation order and earlier SQLite version behavior require independent qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E06",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-case",
+        "Tests/SQLTests/EmitterTests.swift:f2aCasePreservesArmsAndBindingOrder",
+        "Tests/SQLTests/ConstructionTests.swift:caseConstructionBoundsArmsAndRejectsInvalidChildren",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+      ]
+    },
+    {
+      "id": "E23",
+      "form": "CAST(expr AS type)",
+      "originalStage": "F1",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "Explicit F2A admits CAST with five closed type names; F1 and version-only profiles reject it. SQLite performs conversion.",
+      "admittedSubforms": [
+        "CAST expression AS INTEGER, REAL, TEXT, BLOB or NUMERIC, preserving separate bindings"
+      ],
+      "remainingSubforms": [
+        "Other declared type names and type parameters are not admitted",
+        "Further SQLite affinity, boundary, Unicode, BLOB and earlier-version behavior require independent qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2A.html#F2A-E07",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-cast",
+        "Tests/SQLTests/EmitterTests.swift:f2aCastUsesClosedTypesAndPreservesBindings",
+        "Tests/SQLTests/ConstructionTests.swift:castConstructionRejectsInvalidAndOverdeepChildren",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+      ]
+    },
+    {
+      "id": "E24",
+      "form": "EXISTS, NOT EXISTS",
+      "originalStage": "F2",
+      "workPackage": "F2B",
+      "status": "PARTIAL",
+      "note": "EXISTS syntax admits structured Select subqueries in F2B; native name resolution and execution remain separate.",
+      "admittedSubforms": [
+        "EXISTS and NOT EXISTS with bounded Select including correlated column references"
+      ],
+      "remainingSubforms": [
+        "Other query forms and additional correlation, collation and native version cases remain unqualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Select.swift",
+        "Sources/SQL/Syntax/Expression.swift",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q03",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bSubqueriesShareBindingsAndLimits,f2bSubqueriesBoundConstructionAndKeepFirstDiagnostic",
+        "Tools/sqlite_oracle.py:f2b-scalar-subquery,f2b-scalar-wrong-width,f2b-correlated-exists,f2b-correlated-scalar"
+      ]
+    },
+    {
+      "id": "E25",
+      "form": "Scalar / correlated subquery",
+      "originalStage": "F2",
+      "workPackage": "F2B",
+      "status": "PARTIAL",
+      "note": "Structured scalar Select subqueries are admitted in F2B; native SQLite validates scalar width and scope.",
+      "admittedSubforms": [
+        "Scalar Select subquery; correlated references in admitted Select syntax; shared parameter traversal and graph budgets"
+      ],
+      "remainingSubforms": [
+        "Other query forms, wider correlation cases and all remaining F2B relation/compound/CTE forms remain unqualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Select.swift",
+        "Sources/SQL/Syntax/Expression.swift",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q03",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bSubqueriesShareBindingsAndLimits,f2bSubqueriesBoundConstructionAndKeepFirstDiagnostic",
+        "Tools/sqlite_oracle.py:f2b-scalar-subquery,f2b-scalar-wrong-width,f2b-correlated-exists,f2b-correlated-scalar"
+      ]
+    },
+    {
+      "id": "E26",
+      "form": "Row values (expr, expr, …)",
+      "originalStage": "F2",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "Explicit F2A admits structured, equally sized row comparisons; rows are not scalar projections. Other row contexts remain open.",
+      "admittedSubforms": [
+        "Comparisons of two equally sized rows with at least two elements using =, <>, <, <=, >, >=, IS or IS NOT",
+        "Row IN and NOT IN explicit lists, including empty lists, with equal-width validation",
+        "Row BETWEEN and NOT BETWEEN with equal-width bounds",
+        "Row IS DISTINCT FROM and IS NOT DISTINCT FROM comparisons",
+        "Row-value IN and NOT IN structured Select in F2B"
+      ],
+      "remainingSubforms": [
+        "Additional collation, affinity, NULL, version and operator cases need native qualification",
+        "Other row subquery contexts and assignment remain unqualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Sources/SQL/Syntax/Expression.swift:Expression.Syntax",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)",
+        "https://www.sqlite.org/rowvalue.html (accessed 2026-12-16; SHA256 00e53cc285fb378a767e5077e1e8a3a24bc40b5bb7ea70b450d25b5f4f15d4c1)",
+        "Specification/Swift-SQL-F2A.html#F2A-E18",
+        "Specification/Swift-SQL-F2A.html#F2A-S01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-row-comparisons",
+        "Tests/SQLTests/EmitterTests.swift:f2aRowComparisonRequiresProfileAndPreservesOccurrenceOrder",
+        "Tests/SQLTests/ConstructionTests.swift:rowConstructionAndComparisonBoundRetention",
+        "Tests/CompileFail/RowValueInProjection.swift",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E19",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-row-membership",
+        "Tests/SQLTests/EmitterTests.swift:f2aRowMembershipPreservesOrderAndEmptyLists",
+        "Tests/SQLTests/ConstructionTests.swift:rowMembershipValidatesWidthsAndTotalRetention",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E20",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-row-between",
+        "Tests/SQLTests/EmitterTests.swift:f2aRowBetweenPreservesBoundsAndOccurrences",
+        "Tests/SQLTests/ConstructionTests.swift:rowBetweenValidatesWidthsAndTotalRetention",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2B.html#F2B-Q05",
+        "Tests/SQLTests/EmitterTests.swift:f2bRowInSubqueryPreservesRoleOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f2b-row-in-subquery,f2b-row-in-wrong-width,f2b-row-in-wildcard"
+      ]
+    },
+    {
+      "id": "E27",
+      "form": "Function call, variadic / star / DISTINCT arguments",
+      "originalStage": "F1/F2",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "F1 has a closed limited function set and checked DISTINCT/count(*); design richer signatures.",
+      "admittedSubforms": [
+        "Closed F1 built-in calls with checked arity, one-argument DISTINCT where admitted and count(*)",
+        "F2A ifnull, substr and octet_length with explicit checked arities and profile admission",
+        "F2A instr, replace, trim variants, unicode, unhex and quote with explicit checked arities and profile admission",
+        "F2A char, format, concat and concat_ws with checked variadic minimum arities and profile admission",
+        "F2A round, sign and iif/if with explicit checked arities and profile admission",
+        "F2A SQLite utility calls with checked arity and profile admission",
+        "F2A SQLite date/time calls with checked arity and profile admission",
+        "F2A likelihood, likely and unlikely with checked arity, constant probability role and profile admission",
+        "Caller-described scalar function identifier, inclusive minimum and optional maximum positional arity under F2A; registration and semantics remain consumer-owned"
+      ],
+      "remainingSubforms": [
+        "Arbitrary and registered functions, other star/DISTINCT/ORDER/FILTER forms and complete signature metadata are not admitted",
+        "Aggregate/window/table-valued user functions and authoritative runtime registration remain unqualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Sources/SQL/Syntax/Expression.swift:SQLFunction",
+        "Tools/sqlite_oracle.py:scalar-functions,aggregate-functions",
+        "Tests/SQLTests/EmitterTests.swift:functionsHaveCheckedArityAndDistinctForms",
+        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)",
+        "Specification/F1-FUNCTIONS.json",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f1FunctionSignaturesMatchRegisteredArityAndDistinctBehavior",
+        "Specification/Swift-SQL-F2A.html#F2A-E09",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-scalar-functions",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E10",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-text-functions",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E11",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-variadic-text",
+        "Specification/Swift-SQL-F2A.html#F2A-E12",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-numeric-conditional",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E13",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-sqlite-utilities",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E14",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-date-time",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E15",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-likelihood",
+        "Tests/SQLTests/EmitterTests.swift:likelihoodRequiresNativeCompatibleProbabilityLiteral",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E21",
+        "Specification/F2A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2aRegisteredScalarFunctionIsQuotedAndSignatureChecked",
+        "Tools/sqlite_oracle.py:f2a-registered-scalar,f2a-registered-missing",
+        "https://www.sqlite.org/appfunc.html (accessed 2026-12-16; SHA256 bfb3ddeee8e3b4182655f863adb935da7900356c1d750554eb7845cd012c8b9e)"
+      ]
+    },
+    {
+      "id": "E28",
+      "form": "FILTER (WHERE …), aggregate ORDER BY",
+      "originalStage": "F2",
+      "workPackage": "F2C",
+      "status": "PARTIAL",
+      "note": "F2C admits FILTER on the explicitly typed aggregate-call subset; SQLite validates context and runtime semantics.",
+      "admittedSubforms": [
+        "FILTER WHERE on one-argument count, sum, total, avg, min and max with optional DISTINCT, and count(*)",
+        "FILTER WHERE on typed non-DISTINCT aggregates over inline windows",
+        "FILTER WHERE on typed group_concat and string_agg signatures",
+        "ORDER BY expression lists within typed argument-bearing aggregates, including admitted DISTINCT and FILTER forms",
+        "FILTER and aggregate argument ORDER BY on admitted typed JSON/JSONB aggregates"
+      ],
+      "remainingSubforms": [
+        "Additional aggregate/provider signatures and native context probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)",
+        "Specification/Swift-SQL-F2C.html#F2C-A01",
+        "Specification/F2C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2cAggregateFilterIsRoleSafeAndPreservesBudgets",
+        "Tests/CompileFail/ScalarAggregateFilter.swift",
+        "Tools/sqlite_oracle.py:f2c-aggregate-filter,f2c-aggregate-filter-signatures",
+        "https://www.sqlite.org/lang_aggfunc.html (accessed 2026-12-16; SHA256 e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577)",
+        "Specification/Swift-SQL-F2C.html#F2C-W01",
+        "Specification/Swift-SQL-F2C.html#F2C-A02",
+        "Specification/Swift-SQL-F2C.html#F2C-A03",
+        "Tests/SQLTests/EmitterTests.swift:aggregateArgumentOrderingKeepsRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f2c-aggregate-ordering,f2c-aggregate-ordering-null",
+        "Specification/Swift-SQL-F2D.html#F2D-J03"
+      ]
+    },
+    {
+      "id": "E29",
+      "form": "OVER; named / inline window",
+      "originalStage": "F2",
+      "workPackage": "F2C",
+      "status": "PARTIAL",
+      "note": "F2C admits bounded inline windows for the exact functions in F2C-W01; SQLite determines placement, peers and default frame semantics.",
+      "admittedSubforms": [
+        "OVER inline window with optional PARTITION BY and ORDER BY",
+        "OVER inline window with structured explicit frame",
+        "Direct OVER name and parenthesized base-window inheritance for admitted calls"
+      ],
+      "remainingSubforms": [
+        "Further named-window resolution and native contextual legality probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)",
+        "Specification/Swift-SQL-F2C.html#F2C-W01",
+        "Specification/F2C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:inlineWindowsEnforceProfilesRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f2c-inline-windows",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:inlineWindowExecutesThroughAdapter",
+        "Specification/Swift-SQL-F2C.html#F2C-W05",
+        "Specification/Swift-SQL-F2C.html#F2C-W06"
+      ]
+    },
+    {
+      "id": "E30",
+      "form": "RAISE() in trigger",
+      "originalStage": "F3",
+      "workPackage": "LATER",
+      "status": "DEFERRED",
+      "note": "Trigger-only scope; depends on deferred trigger body grammar.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "E31",
+      "form": "Parenthesized expression",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "Explicit grouped expression node retains parentheses"
+      ],
+      "remainingSubforms": [
+        "Additional precedence interactions across later grammar forms require evidence"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E01",
+        "Tools/sqlite_oracle.py:grouping",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_expr.html (accessed 2026-12-16; SHA256 a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4)"
+      ]
+    },
+    {
+      "id": "Q01",
+      "form": "SELECT expression list; ALL / DISTINCT",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "F1 SELECT list and DISTINCT present; reconcile explicit ALL canonical spelling.",
+      "admittedSubforms": [
+        "SELECT nonempty projection with optional DISTINCT"
+      ],
+      "remainingSubforms": [
+        "Explicit ALL spelling and compound-query contexts are not implemented"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Tools/sqlite_oracle.py:duplicate-output-alias",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
+    },
+    {
+      "id": "Q02",
+      "form": "SELECT without FROM",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "SELECT expression projection without FROM"
+      ],
+      "remainingSubforms": [
+        "Additional query-level forms and native behavior need coverage"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Tools/sqlite_oracle.py:null-membership",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
+    },
+    {
+      "id": "Q03",
+      "form": "FROM table, schema.table, alias",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "One- or two-component named FROM table and optional AS alias"
+      ],
+      "remainingSubforms": [
+        "Subquery, VALUES and table-function relations are tracked in Q04; native schema cases remain"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Tools/sqlite_oracle.py:qualified-quoted-names",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
+    },
+    {
+      "id": "Q04",
+      "form": "FROM subquery / VALUES / table-valued function",
+      "originalStage": "F2",
+      "workPackage": "F2B",
+      "status": "PARTIAL",
+      "note": "Structured aliased FROM Select is admitted in F2B with shared graph limits; native SQLite resolves names and context.",
+      "admittedSubforms": [
+        "FROM (structured SELECT) AS quoted alias; subsequent admitted named-table JOINs",
+        "JOIN structured SELECT AS quoted alias with admitted join kinds and constraints",
+        "FROM structured VALUES AS quoted alias with shared budgets",
+        "JOIN structured VALUES AS quoted alias with admitted join kinds and constraints",
+        "Compound query in explicitly aliased FROM and JOIN source roles"
+      ],
+      "remainingSubforms": [
+        "FROM table-valued function with checked signature",
+        "Other aliases, correlations and relation variants remain unqualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Select.swift",
+        "Sources/SQL/Syntax/Expression.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q06",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bDerivedSourceSharesBudgetsAndClauseOrder",
+        "Tools/sqlite_oracle.py:f2b-derived-source",
+        "Specification/Swift-SQL-F2B.html#F2B-Q07",
+        "Tests/SQLTests/EmitterTests.swift:f2bDerivedJoinsPreserveMixedOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f2b-derived-join",
+        "Specification/Swift-SQL-F2B.html#F2B-Q11",
+        "Tests/SQLTests/EmitterTests.swift:f2bValuesFromSourceSharesBudgetsAndBindings",
+        "Tools/sqlite_oracle.py:f2b-values-from",
+        "Specification/Swift-SQL-F2B.html#F2B-Q12",
+        "Tests/SQLTests/EmitterTests.swift:f2bValuesJoinSharesOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f2b-values-join",
+        "Specification/Swift-SQL-F2B.html#F2B-Q15",
+        "Tests/SQLTests/EmitterTests.swift:f2bCommonQueryComposesCompoundAndValuesAcrossRoles",
+        "Tools/sqlite_oracle.py:f2b-query-compound-in,f2b-query-compound-scalar,f2b-query-compound-from,f2b-query-compound-join"
+      ]
+    },
+    {
+      "id": "Q05",
+      "form": "Comma-separated FROM",
+      "originalStage": "F2",
+      "workPackage": "F2B",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "Multiple comma-separated FROM relations and their precedence relative to joins"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Select.swift",
+        "Sources/SQL/Syntax/Expression.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
+    },
+    {
+      "id": "Q06",
+      "form": "INNER JOIN / JOIN",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "INNER JOIN named table with ON or nonempty USING"
+      ],
+      "remainingSubforms": [
+        "Bare JOIN spelling and additional relation variants remain unrepresented or unqualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G02",
+        "Tools/sqlite_oracle.py:join-group-having-limit,inner-using",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
+    },
+    {
+      "id": "Q07",
+      "form": "LEFT [OUTER] JOIN",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "LEFT JOIN named table with ON or nonempty USING",
+        "LEFT OUTER JOIN on named sources with explicit ON or nonempty USING in F2B"
+      ],
+      "remainingSubforms": [
+        "Other relation forms and join contexts remain unrepresented or unqualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G02",
+        "Tools/sqlite_oracle.py:left-using",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q02",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bExtendedJoinsEnforceKindsAndConstraints",
+        "Tools/sqlite_oracle.py:f2b-left-outer,f2b-right-join,f2b-full-using,f2b-natural-inner,f2b-natural-left,f2b-natural-right,f2b-natural-full"
+      ]
+    },
+    {
+      "id": "Q08",
+      "form": "RIGHT/FULL OUTER JOIN",
+      "originalStage": "F2/G",
+      "workPackage": "F2B",
+      "status": "PARTIAL",
+      "note": "The explicitly selected F2B SQLite 3.54.1 profile admits the named-source subset; native version and execution remain independent.",
+      "admittedSubforms": [
+        "RIGHT JOIN, RIGHT OUTER JOIN, FULL JOIN and FULL OUTER JOIN with explicit ON or nonempty USING on named sources"
+      ],
+      "remainingSubforms": [
+        "Other source kinds, optional constraints, join spellings and older engine profiles remain unqualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Select.swift",
+        "Sources/SQL/Syntax/Expression.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q02",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bExtendedJoinsEnforceKindsAndConstraints",
+        "Tools/sqlite_oracle.py:f2b-left-outer,f2b-right-join,f2b-full-using,f2b-natural-inner,f2b-natural-left,f2b-natural-right,f2b-natural-full"
+      ]
+    },
+    {
+      "id": "Q09",
+      "form": "CROSS JOIN",
+      "originalStage": "F2",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "CROSS JOIN without constraint present in F1; reconcile exact subset.",
+      "admittedSubforms": [
+        "CROSS JOIN table without ON or USING"
+      ],
+      "remainingSubforms": [
+        "Other relation forms and join contexts remain to be qualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G02",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Tools/sqlite_oracle.py:cross-join"
+      ]
+    },
+    {
+      "id": "Q10",
+      "form": "USING (cols), NATURAL JOIN",
+      "originalStage": "F2",
+      "workPackage": "F2B",
+      "status": "PARTIAL",
+      "note": "F1 admits nonempty USING for INNER/LEFT; NATURAL and other forms need explicit review.",
+      "admittedSubforms": [
+        "Nonempty USING identifier list for INNER and LEFT JOIN",
+        "NATURAL, NATURAL LEFT, NATURAL RIGHT and NATURAL FULL JOIN without ON or USING on named sources in F2B"
+      ],
+      "remainingSubforms": [
+        "Other NATURAL spellings and broader source and join variants remain unqualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G02",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Tools/sqlite_oracle.py:inner-using,left-using",
+        "Specification/Swift-SQL-F2B.html#F2B-Q02",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bExtendedJoinsEnforceKindsAndConstraints",
+        "Tools/sqlite_oracle.py:f2b-left-outer,f2b-right-join,f2b-full-using,f2b-natural-inner,f2b-natural-left,f2b-natural-right,f2b-natural-full"
+      ]
+    },
+    {
+      "id": "Q11",
+      "form": "INDEXED BY / NOT INDEXED",
+      "originalStage": "F2",
+      "workPackage": "F2B",
+      "status": "PARTIAL",
+      "note": "Explicit named table index requirements are admitted under F2B; actual index existence, usability, plan selection and runtime execution remain SQLite concerns.",
+      "admittedSubforms": [
+        "INDEXED BY one quoted index identifier on a named FROM or JOIN source, after optional alias",
+        "NOT INDEXED on a named FROM or JOIN source; SQLite may still use rowid"
+      ],
+      "remainingSubforms": [
+        "Other future source and statement forms and additional engine/build/version qualifications remain unverified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Select.swift",
+        "Sources/SQL/Syntax/Expression.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q01",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bTableIndexPreservesQuotingAliasAndProfile",
+        "Tools/sqlite_oracle.py:f2b-indexed-by,f2b-not-indexed,f2b-missing-index",
+        "https://www.sqlite.org/lang_indexedby.html (accessed 2026-12-16; SHA256 72a0eea0bb10b81aa518ce31b509965484ef38a01be007edd680d19e68298a13)"
+      ]
+    },
+    {
+      "id": "Q12",
+      "form": "WHERE",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "One explicit WHERE expression; duplicate clause diagnoses"
+      ],
+      "remainingSubforms": [
+        "Subquery and DML contexts require later qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-A04",
+        "Tools/sqlite_oracle.py:join-group-having-limit",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
+    },
+    {
+      "id": "Q13",
+      "form": "GROUP BY",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "One explicit nonempty GROUP BY expression list"
+      ],
+      "remainingSubforms": [
+        "Broader grouping and compound/subquery cases require independent evidence"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G02",
+        "Tools/sqlite_oracle.py:join-group-having-limit",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
+    },
+    {
+      "id": "Q14",
+      "form": "HAVING",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "One explicit HAVING expression"
+      ],
+      "remainingSubforms": [
+        "Aggregate legality, grouping context and broader NULL behavior remain native checks"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-A04",
+        "Tools/sqlite_oracle.py:join-group-having-limit",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
+    },
+    {
+      "id": "Q15",
+      "form": "ORDER BY expression, ordinal, alias",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "",
+      "admittedSubforms": [
+        "ORDER BY expression, positive ordinal, or explicit alias reference"
+      ],
+      "remainingSubforms": [
+        "Wildcard width and broader compound query ordering are subject to native/later checks"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G03",
+        "Tools/sqlite_oracle.py:ordinal-order,parameter-order,join-group-having-limit",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
+    },
+    {
+      "id": "Q16",
+      "form": "ASC/DESC, NULLS FIRST/LAST",
+      "originalStage": "F1/F2",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "F1 supports direction and gated NULLS placement; review per-version semantics.",
+      "admittedSubforms": [
+        "ASC/DESC and explicit NULLS FIRST/LAST with profile version gate at 3.30.0"
+      ],
+      "remainingSubforms": [
+        "More combinations and engine/profile negative cases need native qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-P01",
+        "Tools/sqlite_oracle.py:nulls-last",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
+    },
+    {
+      "id": "Q17",
+      "form": "LIMIT / OFFSET / comma limit",
+      "originalStage": "F1",
+      "workPackage": "H0",
+      "status": "PARTIAL",
+      "note": "F1 LIMIT/OFFSET supported; comma syntax requires explicit disposition.",
+      "admittedSubforms": [
+        "LIMIT expression with optional OFFSET expression"
+      ],
+      "remainingSubforms": [
+        "Comma-limit spelling and compound-query contexts remain absent"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Tools/sqlite_oracle.py:zero-limit,join-group-having-limit",
+        "Tests/SQLTests/EmitterTests.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+      ]
+    },
+    {
+      "id": "Q18",
+      "form": "VALUES (…), (…)",
+      "originalStage": "F2",
+      "workPackage": "F2B",
+      "status": "PARTIAL",
+      "note": "F2B admits bounded top-level VALUES with nonempty equal-width rows; SQLite determines native evaluation and configured limits.",
+      "admittedSubforms": [
+        "Top-level single and multi-row VALUES of structured expressions with equal-width validation",
+        "FROM structured VALUES AS quoted alias",
+        "JOIN structured VALUES AS quoted alias",
+        "VALUES as first or subsequent term of top-level compound with rightmost-VALUES ORDER/LIMIT restriction"
+      ],
+      "remainingSubforms": [
+        "Additional native limits, affinity and nested-query cases"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Select.swift",
+        "Sources/SQL/Syntax/Expression.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q10",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bValuesRowsPreserveOrderWidthAndBudgets",
+        "Tools/sqlite_oracle.py:f2b-values,f2b-values-null",
+        "Specification/Swift-SQL-F2B.html#F2B-Q11",
+        "Tests/SQLTests/EmitterTests.swift:f2bValuesFromSourceSharesBudgetsAndBindings",
+        "Tools/sqlite_oracle.py:f2b-values-from",
+        "Specification/Swift-SQL-F2B.html#F2B-Q12",
+        "Tests/SQLTests/EmitterTests.swift:f2bValuesJoinSharesOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f2b-values-join",
+        "Specification/Swift-SQL-F2B.html#F2B-Q13",
+        "Tests/SQLTests/EmitterTests.swift:f2bValuesCompoundTermsPreserveOrderAndPlacementRules",
+        "Tools/sqlite_oracle.py:f2b-compound-values-first,f2b-compound-values-last"
+      ]
+    },
+    {
+      "id": "Q19",
+      "form": "UNION / UNION ALL / INTERSECT / EXCEPT",
+      "originalStage": "F2",
+      "workPackage": "F2B",
+      "status": "PARTIAL",
+      "note": "F2B admits compounds of Select/VALUES terms in standalone and admitted Query roles; native SQLite determines duplicate, NULL and width semantics.",
+      "admittedSubforms": [
+        "Top-level UNION, UNION ALL, INTERSECT and EXCEPT over at least two structured Select terms with shared budgets",
+        "Optional compound-wide ORDER BY, LIMIT and OFFSET after all terms with native expression matching",
+        "VALUES as first or subsequent top-level compound term with rightmost-VALUES ORDER/LIMIT restriction",
+        "Compound query in scalar/EXISTS/IN, FROM, JOIN and CTE-body query roles"
+      ],
+      "remainingSubforms": [
+        "Additional compound ordering, collation, affinity and query-context cases"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Select.swift",
+        "Sources/SQL/Syntax/Expression.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q08",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bCompoundSelectPreservesOrderAndSharedBudgets",
+        "Tools/sqlite_oracle.py:f2b-union,f2b-union-all,f2b-intersect,f2b-except,f2b-compound-order,f2b-compound-null,f2b-compound-wrong-width",
+        "Specification/Swift-SQL-F2B.html#F2B-Q09",
+        "Tests/SQLTests/EmitterTests.swift:f2bCompoundOrderingAndLimitApplyToWholeStatement",
+        "Tools/sqlite_oracle.py:f2b-compound-order-limit,f2b-compound-invalid-order",
+        "Specification/Swift-SQL-F2B.html#F2B-Q13",
+        "Tests/SQLTests/EmitterTests.swift:f2bValuesCompoundTermsPreserveOrderAndPlacementRules",
+        "Tools/sqlite_oracle.py:f2b-compound-values-first,f2b-compound-values-last",
+        "Specification/Swift-SQL-F2B.html#F2B-Q15",
+        "Tests/SQLTests/EmitterTests.swift:f2bCommonQueryComposesCompoundAndValuesAcrossRoles",
+        "Tools/sqlite_oracle.py:f2b-query-compound-in,f2b-query-compound-scalar,f2b-query-compound-from,f2b-query-compound-join"
+      ]
+    },
+    {
+      "id": "Q20",
+      "form": "WITH CTE (column list) AS (…)",
+      "originalStage": "F2",
+      "workPackage": "F2B",
+      "status": "PARTIAL",
+      "note": "Top-level WITH SELECT admits ordered CTEs with Select/compound/VALUES bodies and explicit materialization hints; native SQLite resolves names.",
+      "admittedSubforms": [
+        "Top-level WITH before SELECT, optional nonempty column names, MATERIALIZED and NOT MATERIALIZED hints",
+        "WITH SELECT in admitted structured Query roles and nested CTE bodies with shared graph limits",
+        "WITH prefix with structured compound or VALUES main query; directly consecutive WITH main prefixes diagnose"
+      ],
+      "remainingSubforms": [
+        "WITH before DML and additional name/scope/materialization cases"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Select.swift",
+        "Sources/SQL/Syntax/Expression.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q14",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bRecursiveWithSharesGraphBudgetsAndBindings",
+        "Tools/sqlite_oracle.py:f2b-recursive-cte,f2b-cte-materialization",
+        "https://www.sqlite.org/lang_with.html (accessed 2026-12-16; SHA256 d3d4c329bb80bc53adb30334af712a4b5583e4c548ab401b2887bb43728792f7)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q16",
+        "Tests/SQLTests/EmitterTests.swift:f2bNestedWithQuerySharesMixedGraphLimits",
+        "Tools/sqlite_oracle.py:f2b-nested-with-scalar,f2b-nested-with-from",
+        "Specification/Swift-SQL-F2B.html#F2B-Q17",
+        "Tests/SQLTests/EmitterTests.swift:f2bWithAcceptsCompoundAndValuesMainQueries",
+        "Tools/sqlite_oracle.py:f2b-with-compound-main,f2b-with-values-main"
+      ]
+    },
+    {
+      "id": "Q21",
+      "form": "WITH RECURSIVE",
+      "originalStage": "F2",
+      "workPackage": "F2B",
+      "status": "PARTIAL",
+      "note": "Explicit top-level WITH RECURSIVE SELECT is admitted; bounded native recursion is tested, while SQLite validates recursion semantics.",
+      "admittedSubforms": [
+        "WITH RECURSIVE SELECT with a structured recursive compound CTE and explicit columns",
+        "WITH RECURSIVE SELECT as nested Query or CTE body",
+        "WITH prefix with structured compound or VALUES main query; directly consecutive WITH main prefixes diagnose"
+      ],
+      "remainingSubforms": [
+        "Other recursive shapes, native limits, CTE scope cases and DML contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Select.swift",
+        "Sources/SQL/Syntax/Expression.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q14",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bRecursiveWithSharesGraphBudgetsAndBindings",
+        "Tools/sqlite_oracle.py:f2b-recursive-cte,f2b-cte-materialization",
+        "https://www.sqlite.org/lang_with.html (accessed 2026-12-16; SHA256 d3d4c329bb80bc53adb30334af712a4b5583e4c548ab401b2887bb43728792f7)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q16",
+        "Tests/SQLTests/EmitterTests.swift:f2bNestedWithQuerySharesMixedGraphLimits",
+        "Tools/sqlite_oracle.py:f2b-nested-with-scalar,f2b-nested-with-from",
+        "Specification/Swift-SQL-F2B.html#F2B-Q17",
+        "Tests/SQLTests/EmitterTests.swift:f2bWithAcceptsCompoundAndValuesMainQueries",
+        "Tools/sqlite_oracle.py:f2b-with-compound-main,f2b-with-values-main"
+      ]
+    },
+    {
+      "id": "Q22",
+      "form": "AS MATERIALIZED / NOT MATERIALIZED",
+      "originalStage": "F2/G",
+      "workPackage": "F2B",
+      "status": "PARTIAL",
+      "note": "The fixed SQLite 3.54.1 F2B and F2C profiles admit explicit CTE MATERIALIZED and NOT MATERIALIZED hints. SQLite determines planner behavior; this is syntax admission, not a materialization guarantee.",
+      "admittedSubforms": [
+        "AS MATERIALIZED and AS NOT MATERIALIZED on structured CTEs in the fixed 3.54.1 F2B/F2C profiles"
+      ],
+      "remainingSubforms": [
+        "WITH before DML and admission for other SQLite versions remain unqualified"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Select.swift",
+        "Sources/SQL/Syntax/Expression.swift",
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q14",
+        "Specification/F2B-FEATURES.json",
+        "Sources/SQL/Syntax/WithSelect.swift",
+        "Sources/SQL/Emission/SQLiteEmitter.swift",
+        "Tools/sqlite_oracle.py:f2b-cte-materialization",
+        "Evidence/F2C/window-frames.json",
+        "Tools/OracleFixtures/main.swift:f2b-cte-materialization"
+      ]
+    },
+    {
+      "id": "Q23",
+      "form": "WINDOW name AS (…)",
+      "originalStage": "F2",
+      "workPackage": "F2C",
+      "status": "PARTIAL",
+      "note": "F2C admits bounded named window definitions and base-window inheritance; SQLite resolves names and validates native inheritance rules.",
+      "admittedSubforms": [
+        "WINDOW name AS (specification) lists, direct OVER name references and parenthesized base-window inheritance"
+      ],
+      "remainingSubforms": [
+        "Further name-collision and native inheritance-context probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)",
+        "Specification/Swift-SQL-F2C.html#F2C-W06",
+        "Specification/F2C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:namedWindowsPreserveBindingsAndStatementBudgets",
+        "Tools/sqlite_oracle.py:f2c-named-windows,f2c-named-window-missing,f2c-named-window-override"
+      ]
+    },
+    {
+      "id": "Q24",
+      "form": "PARTITION BY, window ORDER BY",
+      "originalStage": "F2",
+      "workPackage": "F2C",
+      "status": "PARTIAL",
+      "note": "F2C admits bounded inline windows for the exact functions in F2C-W01; SQLite determines placement, peers and default frame semantics.",
+      "admittedSubforms": [
+        "Bounded PARTITION BY expressions and window ORDER BY expressions with optional direction and NULL placement"
+      ],
+      "remainingSubforms": [
+        "Further name-shadowing, collation, affinity and contextual native probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)",
+        "Specification/Swift-SQL-F2C.html#F2C-W01",
+        "Specification/F2C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:inlineWindowsEnforceProfilesRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f2c-inline-windows",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:inlineWindowExecutesThroughAdapter",
+        "Specification/Swift-SQL-F2C.html#F2C-W05",
+        "Specification/Swift-SQL-F2C.html#F2C-W06"
+      ]
+    },
+    {
+      "id": "Q25",
+      "form": "ROWS/RANGE/GROUPS; frame bounds, BETWEEN, EXCLUDE",
+      "originalStage": "F2",
+      "workPackage": "F2C",
+      "status": "PARTIAL",
+      "note": "F2C admits bounded structured inline ROWS, RANGE and GROUPS frames; SQLite validates offset values and ordering context.",
+      "admittedSubforms": [
+        "ROWS, RANGE and GROUPS single and BETWEEN frames with structured bounds and optional EXCLUDE NO OTHERS, CURRENT ROW, GROUP or TIES"
+      ],
+      "remainingSubforms": [
+        "Further inherited frame-context and boundary-value native probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)",
+        "Specification/Swift-SQL-F2C.html#F2C-W05",
+        "Specification/F2C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:windowFramesPreserveBoundariesExclusionsAndBudgets",
+        "Tools/sqlite_oracle.py:f2c-window-frames,f2c-frame-exclusions,f2c-frame-invalid-offset",
+        "Specification/Swift-SQL-F2C.html#F2C-W06"
+      ]
+    },
+    {
+      "id": "W01",
+      "form": "INSERT INTO table (column list) VALUES",
+      "originalStage": "F3",
+      "workPackage": "F3A",
+      "status": "PARTIAL",
+      "note": "F3A admits structured multirow INSERT VALUES; SQLite determines target and duplicate-column semantics.",
+      "admittedSubforms": [
+        "INSERT INTO target with optional nonempty matching column list and nonempty equal-width VALUES rows"
+      ],
+      "remainingSubforms": [
+        "Additional native schema, affinity and name-resolution probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_insert.html (accessed 2026-12-16; SHA256 2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91)",
+        "Specification/Swift-SQL-F3A.html#F3A-I01",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:insertValuesAndReturningRemainDistinctAndBounded",
+        "Tests/CompileFail/MutationAsQuery.swift",
+        "Tools/sqlite_oracle.py:f3a-insert-values,f3a-insert-returning,f3a-insert-default,f3a-insert-ignore,f3a-insert-replace,f3a-insert-abort,f3a-insert-fail,f3a-insert-rollback"
+      ]
+    },
+    {
+      "id": "W02",
+      "form": "INSERT … SELECT; DEFAULT VALUES",
+      "originalStage": "F3",
+      "workPackage": "F3A",
+      "status": "PARTIAL",
+      "note": "F3A admits DEFAULT VALUES and structured query sources after INSERT INTO; SQLite validates query width and native context.",
+      "admittedSubforms": [
+        "INSERT DEFAULT VALUES, optionally with conflict action and RETURNING",
+        "INSERT from SELECT, compound, VALUES and WITH query sources, optionally with conflict action and RETURNING"
+      ],
+      "remainingSubforms": [
+        "Further query-width, wildcard, recursive and native context probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_insert.html (accessed 2026-12-16; SHA256 2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91)",
+        "Specification/Swift-SQL-F3A.html#F3A-I01",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:insertValuesAndReturningRemainDistinctAndBounded",
+        "Tests/CompileFail/MutationAsQuery.swift",
+        "Tools/sqlite_oracle.py:f3a-insert-values,f3a-insert-returning,f3a-insert-default,f3a-insert-ignore,f3a-insert-replace,f3a-insert-abort,f3a-insert-fail,f3a-insert-rollback",
+        "Specification/Swift-SQL-F3A.html#F3A-I02",
+        "Tests/SQLTests/EmitterTests.swift:insertQuerySharesBindingsAndStatementBudgets",
+        "Tools/sqlite_oracle.py:f3a-insert-select,f3a-insert-compound,f3a-insert-select-width,f3a-insert-values-query,f3a-insert-with-query"
+      ]
+    },
+    {
+      "id": "W03",
+      "form": "INSERT OR ABORT/FAIL/IGNORE/REPLACE/ROLLBACK; REPLACE",
+      "originalStage": "F3",
+      "workPackage": "F3A",
+      "status": "PARTIAL",
+      "note": "F3A admits five INSERT OR conflict actions; SQLite determines constraint and transaction effects.",
+      "admittedSubforms": [
+        "INSERT OR ROLLBACK/ABORT/FAIL/IGNORE/REPLACE"
+      ],
+      "remainingSubforms": [
+        "REPLACE shorthand and further native conflict contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_insert.html (accessed 2026-12-16; SHA256 2e4cffb9d5175479e8740dcd620a527190065c123436ea97cb6ec275b4073e91)",
+        "Specification/Swift-SQL-F3A.html#F3A-I01",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:insertValuesAndReturningRemainDistinctAndBounded",
+        "Tests/CompileFail/MutationAsQuery.swift",
+        "Tools/sqlite_oracle.py:f3a-insert-values,f3a-insert-returning,f3a-insert-default,f3a-insert-ignore,f3a-insert-replace,f3a-insert-abort,f3a-insert-fail,f3a-insert-rollback"
+      ]
+    },
+    {
+      "id": "W04",
+      "form": "ON CONFLICT indexed target + optional WHERE",
+      "originalStage": "F3",
+      "workPackage": "F3A",
+      "status": "PARTIAL",
+      "note": "F3A admits one DO NOTHING or DO UPDATE clause with an optional column-only conflict target; SQLite resolves uniqueness and native errors.",
+      "admittedSubforms": [
+        "ON CONFLICT with an optional nonempty column-only target and DO NOTHING",
+        "ON CONFLICT DO UPDATE with scalar assignments, excluded columns and optional update WHERE",
+        "Ordered row-value and query-valued tuple DO UPDATE assignments"
+      ],
+      "remainingSubforms": [
+        "Indexed expressions, collations, ordering and target WHERE",
+        "Multiple UPSERT clauses and further native contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_upsert.html (accessed 2026-12-16; SHA256 32b85ae78ce6d6aa8cf759ecc32a8b3a80f0d3600be89c2fef1952fed38a9307)",
+        "Specification/Swift-SQL-F3A.html#F3A-I03",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:insertUpsertDoNothingPreservesOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-upsert-nothing,f3a-upsert-query,f3a-upsert-query-ambiguous,f3a-upsert-target,f3a-upsert-target-missing,f3a-upsert-not-null",
+        "Specification/Swift-SQL-F3A.html#F3A-I04",
+        "Tests/SQLTests/EmitterTests.swift:insertUpsertDoUpdatePreservesOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-upsert-update,f3a-upsert-update-filtered,f3a-upsert-update-abort",
+        "Specification/Swift-SQL-F3A.html#F3A-I05",
+        "Tests/SQLTests/EmitterTests.swift:insertUpsertTupleContributionsPreserveOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-upsert-update-tuple,f3a-upsert-update-query-tuple"
+      ]
+    },
+    {
+      "id": "W05",
+      "form": "DO NOTHING; DO UPDATE SET … WHERE …; excluded",
+      "originalStage": "F3",
+      "workPackage": "F3A",
+      "status": "PARTIAL",
+      "note": "F3A admits one DO NOTHING or DO UPDATE clause with an optional column-only conflict target; SQLite resolves uniqueness and native errors.",
+      "admittedSubforms": [
+        "ON CONFLICT with an optional nonempty column-only target and DO NOTHING",
+        "ON CONFLICT DO UPDATE with scalar assignments, excluded columns and optional update WHERE",
+        "Ordered row-value and query-valued tuple DO UPDATE assignments"
+      ],
+      "remainingSubforms": [
+        "Indexed expressions, collations, ordering and target WHERE",
+        "Multiple UPSERT clauses and further native contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_upsert.html (accessed 2026-12-16; SHA256 32b85ae78ce6d6aa8cf759ecc32a8b3a80f0d3600be89c2fef1952fed38a9307)",
+        "Specification/Swift-SQL-F3A.html#F3A-I03",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:insertUpsertDoNothingPreservesOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-upsert-nothing,f3a-upsert-query,f3a-upsert-query-ambiguous,f3a-upsert-target,f3a-upsert-target-missing,f3a-upsert-not-null",
+        "Specification/Swift-SQL-F3A.html#F3A-I04",
+        "Tests/SQLTests/EmitterTests.swift:insertUpsertDoUpdatePreservesOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-upsert-update,f3a-upsert-update-filtered,f3a-upsert-update-abort",
+        "Specification/Swift-SQL-F3A.html#F3A-I05",
+        "Tests/SQLTests/EmitterTests.swift:insertUpsertTupleContributionsPreserveOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-upsert-update-tuple,f3a-upsert-update-query-tuple"
+      ]
+    },
+    {
+      "id": "W06",
+      "form": "UPDATE table [AS alias] SET",
+      "originalStage": "F3",
+      "workPackage": "F3A",
+      "status": "PARTIAL",
+      "note": "F3A admits structured UPDATE with optional alias, conflict, WHERE and RETURNING; SQLite determines native effects.",
+      "admittedSubforms": [
+        "UPDATE table with optional alias and OR conflict action, nonempty single-column assignments, optional WHERE and RETURNING"
+      ],
+      "remainingSubforms": [
+        "UPDATE FROM joins and derived sources, build-gated ORDER/LIMIT and WITH prefix"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_update.html (accessed 2026-12-16; SHA256 122c730f34aa8824aca507b6060a0061cd7bf549a03d8ccd90188a6de790c178)",
+        "Specification/Swift-SQL-F3A.html#F3A-U01",
+        "Tests/SQLTests/EmitterTests.swift:updateAndDeletePreserveRolesBindingsAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-update-returning,f3a-update-duplicate,f3a-update-ignore,f3a-update-abort,f3a-update-fail,f3a-update-rollback,f3a-update-replace",
+        "Specification/Swift-SQL-F3A.html#F3A-U02",
+        "Specification/Swift-SQL-F3A.html#F3A-U03",
+        "Specification/Swift-SQL-F3A.html#F3A-U04"
+      ]
+    },
+    {
+      "id": "W07",
+      "form": "UPDATE FROM + WHERE",
+      "originalStage": "F3",
+      "workPackage": "F3A",
+      "status": "PARTIAL",
+      "note": "F3A admits one named UPDATE FROM source; SQLite determines matching and multiple-match behavior.",
+      "admittedSubforms": [
+        "UPDATE FROM one named table with optional alias and index requirement, optional WHERE and RETURNING"
+      ],
+      "remainingSubforms": [
+        "UPDATE FROM joins, derived sources, multiple-source and native multiple-match cases"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_update.html (accessed 2026-12-16; SHA256 122c730f34aa8824aca507b6060a0061cd7bf549a03d8ccd90188a6de790c178)",
+        "Specification/Swift-SQL-F3A.html#F3A-U02",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:updateFromSharesStatementBudgetsAndBindingOrder",
+        "Tools/sqlite_oracle.py:f3a-update-from,f3a-update-from-index"
+      ]
+    },
+    {
+      "id": "W08",
+      "form": "Multi-column SET (a,b) = (…)",
+      "originalStage": "F3",
+      "workPackage": "F3A",
+      "status": "PARTIAL",
+      "note": "F3A admits ordered row-value and structured query-valued tuple assignments; SQLite determines result width and native update behavior.",
+      "admittedSubforms": [
+        "Matching multi-column row-value assignment, mixed in order with single-column assignments",
+        "Structured query-valued assignment with one or more target columns"
+      ],
+      "remainingSubforms": [
+        "Further native UPDATE context cases"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_update.html (accessed 2026-12-16; SHA256 122c730f34aa8824aca507b6060a0061cd7bf549a03d8ccd90188a6de790c178)",
+        "Specification/Swift-SQL-F3A.html#F3A-U03",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:tupleAssignmentsPreserveMixedOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-update-tuple",
+        "Specification/Swift-SQL-F3A.html#F3A-U04",
+        "Tests/SQLTests/EmitterTests.swift:queryTupleAssignmentsPreserveOrderAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-update-query-tuple,f3a-update-query-correlated,f3a-update-query-width,f3a-update-query-single"
+      ]
+    },
+    {
+      "id": "W09",
+      "form": "DELETE FROM … WHERE",
+      "originalStage": "F3",
+      "workPackage": "F3A",
+      "status": "PARTIAL",
+      "note": "F3A admits structured DELETE with optional alias, WHERE and RETURNING; omitted WHERE retains SQLite all-rows semantics.",
+      "admittedSubforms": [
+        "DELETE FROM table with optional alias, WHERE and RETURNING"
+      ],
+      "remainingSubforms": [
+        "Build-gated ORDER/LIMIT, WITH prefix and further native context probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_delete.html (accessed 2026-12-16; SHA256 1f074432964e4c51cf6c281e9812e4b7d92034e6ef322c4c9d4f18939af7a846)",
+        "Specification/Swift-SQL-F3A.html#F3A-D01",
+        "Tests/SQLTests/EmitterTests.swift:updateAndDeletePreserveRolesBindingsAndBudgets",
+        "Tools/sqlite_oracle.py:f3a-delete-returning,f3a-delete-all"
+      ]
+    },
+    {
+      "id": "W10",
+      "form": "UPDATE/DELETE ORDER BY LIMIT/OFFSET",
+      "originalStage": "F3/G",
+      "workPackage": "F3A",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "UPDATE/DELETE ORDER BY with LIMIT/OFFSET only under verified build-option admission"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_update.html (accessed 2026-12-16; SHA256 122c730f34aa8824aca507b6060a0061cd7bf549a03d8ccd90188a6de790c178)"
+      ]
+    },
+    {
+      "id": "W11",
+      "form": "RETURNING expression list, *",
+      "originalStage": "F3",
+      "workPackage": "F3A",
+      "status": "PARTIAL",
+      "note": "F3A admits RETURNING for the structured INSERT subset; consumer owns execution and results.",
+      "admittedSubforms": [
+        "INSERT RETURNING expression list with optional aliases and unqualified wildcard",
+        "UPDATE and DELETE RETURNING expressions and unqualified wildcard"
+      ],
+      "remainingSubforms": [
+        "Further RETURNING contexts and consumer write/result policies"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_returning.html (accessed 2026-12-16; SHA256 478b68d32fcf1e5cfd3d70148c9654742164f5041779a7eceb27656584849570)",
+        "Specification/Swift-SQL-F3A.html#F3A-I01",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:insertValuesAndReturningRemainDistinctAndBounded",
+        "Tests/CompileFail/MutationAsQuery.swift",
+        "Tools/sqlite_oracle.py:f3a-insert-values,f3a-insert-returning,f3a-insert-default,f3a-insert-ignore,f3a-insert-replace,f3a-insert-abort,f3a-insert-fail,f3a-insert-rollback",
+        "Specification/Swift-SQL-F3A.html#F3A-U01",
+        "Specification/Swift-SQL-F3A.html#F3A-D01"
+      ]
+    },
+    {
+      "id": "W12",
+      "form": "WITH before INSERT/UPDATE/DELETE",
+      "originalStage": "F3",
+      "workPackage": "F3A",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "WITH and WITH RECURSIVE before INSERT, UPDATE and DELETE"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_with.html (accessed 2026-12-16; SHA256 d3d4c329bb80bc53adb30334af712a4b5583e4c548ab401b2887bb43728792f7)"
+      ]
+    },
+    {
+      "id": "D01",
+      "form": "CREATE [TEMP] TABLE [IF NOT EXISTS]",
+      "originalStage": "F3",
+      "workPackage": "F3B",
+      "status": "PARTIAL",
+      "note": "F3B admits CREATE TABLE with optional TEMP, IF NOT EXISTS and bounded basic column definitions; execution remains consumer-owned.",
+      "admittedSubforms": [
+        "CREATE TABLE with nonempty ordered basic columns and optional TEMP/IF NOT EXISTS"
+      ],
+      "remainingSubforms": [
+        "Table constraints, table options and broader native schema contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D04",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaTablePreservesColumnRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f3b-table-constraints,f3b-table-types,f3b-table-temp,f3b-table-if-not-exists,f3b-table-duplicate"
+      ]
+    },
+    {
+      "id": "D02",
+      "form": "CREATE TABLE AS SELECT",
+      "originalStage": "F3",
+      "workPackage": "F3B",
+      "status": "PARTIAL",
+      "note": "F3B admits CREATE TABLE AS structured query with optional TEMP and IF NOT EXISTS; native-allowed query bindings remain separate and execution is consumer-owned.",
+      "admittedSubforms": [
+        "CREATE TABLE AS structured query with optional TEMP and IF NOT EXISTS, including query bindings"
+      ],
+      "remainingSubforms": [
+        "Further query forms, native derived-affinity and schema-context probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D03",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaTableAsPreservesBindingsAndBudgets",
+        "Tools/sqlite_oracle.py:f3b-ctas-bound,f3b-ctas-temp,f3b-ctas-values,f3b-ctas-if-not-exists,f3b-ctas-duplicate"
+      ]
+    },
+    {
+      "id": "D03",
+      "form": "Column definition, type name (size/precision)",
+      "originalStage": "F3",
+      "workPackage": "F3B",
+      "status": "PARTIAL",
+      "note": "F3B admits five closed declared type names or no type on a structured column.",
+      "admittedSubforms": [
+        "INTEGER, REAL, TEXT, BLOB, NUMERIC or no declared type"
+      ],
+      "remainingSubforms": [
+        "Other and multiword type names, size/precision and further affinity contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D04",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaTablePreservesColumnRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f3b-table-constraints,f3b-table-types,f3b-table-temp,f3b-table-if-not-exists,f3b-table-duplicate"
+      ]
+    },
+    {
+      "id": "D04",
+      "form": "Column PK [ASC/DESC] [AUTOINCREMENT], NOT NULL, UNIQUE",
+      "originalStage": "F3",
+      "workPackage": "F3B",
+      "status": "PARTIAL",
+      "note": "F3B admits ordered PRIMARY KEY, NOT NULL and UNIQUE column constraints; SQLite determines their effects.",
+      "admittedSubforms": [
+        "Basic column PRIMARY KEY, NOT NULL and UNIQUE constraints"
+      ],
+      "remainingSubforms": [
+        "PK ordering and AUTOINCREMENT, conflict clauses, named constraints and further native contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D04",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaTablePreservesColumnRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f3b-table-constraints,f3b-table-types,f3b-table-temp,f3b-table-if-not-exists,f3b-table-duplicate"
+      ]
+    },
+    {
+      "id": "D05",
+      "form": "DEFAULT literal/expression; COLLATE",
+      "originalStage": "F3",
+      "workPackage": "F3B",
+      "status": "PARTIAL",
+      "note": "F3B admits explicit literal column defaults and named collations; SQLite determines collation availability and effects.",
+      "admittedSubforms": [
+        "Literal NULL, integer, finite real, text and blob DEFAULT and named COLLATE"
+      ],
+      "remainingSubforms": [
+        "Current-time and expression defaults, further native default contexts and named constraint clauses"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D05",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaColumnDefaultsAndCollationAreBoundedLiterals",
+        "Tests/CompileFail/SchemaDefaultBinding.swift",
+        "Tools/sqlite_oracle.py:f3b-column-defaults,f3b-column-collation-missing"
+      ]
+    },
+    {
+      "id": "D06",
+      "form": "CHECK; named constraint",
+      "originalStage": "F3",
+      "workPackage": "F3B",
+      "status": "PARTIAL",
+      "note": "F3B admits one structured named or unnamed column CHECK; binds are rejected recursively and SQLite determines expression legality and truth semantics.",
+      "admittedSubforms": [
+        "Named or unnamed column CHECK with structured condition"
+      ],
+      "remainingSubforms": [
+        "Table-level CHECK, other named constraint forms and further expression/native contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D07",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaColumnCheckRejectsBindingsAndPreservesBudgets",
+        "Tools/sqlite_oracle.py:f3b-check-named,f3b-check-unnamed,f3b-check-subquery"
+      ]
+    },
+    {
+      "id": "D07",
+      "form": "Foreign key REFERENCES + columns/actions",
+      "originalStage": "F3",
+      "workPackage": "F3B",
+      "status": "PARTIAL",
+      "note": "F3B admits a structured column REFERENCES with optional single target column and explicit ON DELETE/UPDATE actions; SQLite enforcement is connection-controlled.",
+      "admittedSubforms": [
+        "Column REFERENCES with optional single target column and five ON DELETE/UPDATE actions"
+      ],
+      "remainingSubforms": [
+        "Composite table-level foreign keys, MATCH, deferrability and further native contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D06",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaColumnReferencesPreserveActionsAndBudgets",
+        "Tools/sqlite_oracle.py:f3b-reference-no-action,f3b-reference-restrict,f3b-reference-set-null,f3b-reference-set-default,f3b-reference-cascade,f3b-reference-implicit,f3b-reference-update-no-action,f3b-reference-update-restrict,f3b-reference-update-set-null,f3b-reference-update-set-default"
+      ]
+    },
+    {
+      "id": "D08",
+      "form": "Generated ALWAYS AS (…) VIRTUAL/STORED",
+      "originalStage": "F3",
+      "workPackage": "F3B",
+      "status": "PARTIAL",
+      "note": "F3B admits explicit GENERATED ALWAYS AS with VIRTUAL or STORED structured expressions; binds are rejected recursively and SQLite validates native legality.",
+      "admittedSubforms": [
+        "Structured generated expression with explicit VIRTUAL or STORED"
+      ],
+      "remainingSubforms": [
+        "Implicit generated-column spellings and further expression, index and native contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D08",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaGeneratedColumnsRejectBindingsAndPreserveBudgets",
+        "Tools/sqlite_oracle.py:f3b-generated-virtual,f3b-generated-stored,f3b-generated-subquery,f3b-generated-nondeterministic,f3b-generated-default,f3b-generated-only"
+      ]
+    },
+    {
+      "id": "D09",
+      "form": "Table PK, UNIQUE, CHECK, FK constraints",
+      "originalStage": "F3",
+      "workPackage": "F3B",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "Table PRIMARY KEY, UNIQUE, CHECK and FOREIGN KEY constraints"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+      ]
+    },
+    {
+      "id": "D10",
+      "form": "WITHOUT ROWID, STRICT",
+      "originalStage": "F3/G",
+      "workPackage": "F3B",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "WITHOUT ROWID and STRICT table options"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+      ]
+    },
+    {
+      "id": "D11",
+      "form": "CREATE [UNIQUE] INDEX … ON … (expr) WHERE",
+      "originalStage": "F3",
+      "workPackage": "F3B",
+      "status": "PARTIAL",
+      "note": "F3B admits structured CREATE INDEX with optional UNIQUE, IF NOT EXISTS, expression terms, collations, directions and partial WHERE; native runtime determines eligibility and plans.",
+      "admittedSubforms": [
+        "CREATE INDEX with ordered structured terms, optional UNIQUE, IF NOT EXISTS, collations, directions and partial predicate"
+      ],
+      "remainingSubforms": [
+        "Further multi-term, collation-provider, schema and query-plan contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createindex.html (accessed 2026-12-16; SHA256 13c810d494653e2400e49ba563e5894b5bb623e4b797a10e84251ef598e39519)",
+        "Specification/Swift-SQL-F3B.html#F3B-D09",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaIndexRejectsBindingsAndPreservesBudgets",
+        "Tools/sqlite_oracle.py:f3b-index-json-partial,f3b-index-unique-collation,f3b-index-if-not-exists,f3b-index-duplicate,f3b-index-subquery,f3b-index-nondeterministic,f3b-index-where-subquery,f3b-index-where-nondeterministic"
+      ]
+    },
+    {
+      "id": "D12",
+      "form": "CREATE [TEMP] VIEW [IF NOT EXISTS] … AS SELECT",
+      "originalStage": "F3",
+      "workPackage": "F3B",
+      "status": "PARTIAL",
+      "note": "F3B admits structured CREATE VIEW with optional TEMP, IF NOT EXISTS and column names; binds are rejected recursively and execution remains consumer-owned.",
+      "admittedSubforms": [
+        "CREATE VIEW with optional TEMP, IF NOT EXISTS and column names using a structured query"
+      ],
+      "remainingSubforms": [
+        "Further query forms, native name-resolution, width and schema-context probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createview.html (accessed 2026-12-16; SHA256 8f260ab57ad0f5f51bb53b66657e1bd624873bd816c29b646a020ecb3eea0ccd)",
+        "Specification/Swift-SQL-F3B.html#F3B-D02",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaViewRejectsBindingsAndPreservesBudgets",
+        "Tools/sqlite_oracle.py:f3b-create-view,f3b-create-temp-view,f3b-create-values-view,f3b-create-view-if-not-exists,f3b-create-view-duplicate"
+      ]
+    },
+    {
+      "id": "D13",
+      "form": "CREATE [TEMP] TRIGGER BEFORE/AFTER/INSTEAD OF …",
+      "originalStage": "F3-later",
+      "workPackage": "LATER",
+      "status": "DEFERRED",
+      "note": "Trigger body grammar is a separate later wave requiring multi-statement-body and bounded execution review.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "D14",
+      "form": "UPDATE OF cols, FOR EACH ROW, WHEN, OLD/NEW",
+      "originalStage": "F3-later",
+      "workPackage": "LATER",
+      "status": "DEFERRED",
+      "note": "Trigger-specific OLD/NEW and WHEN grammar depend on deferred D13.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "D15",
+      "form": "CREATE VIRTUAL TABLE … USING module(args)",
+      "originalStage": "G",
+      "workPackage": "F3C",
+      "status": "HOLD",
+      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3C. Engine availability, execution, and authority are separate.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "CREATE VIRTUAL TABLE with validated module-specific arguments"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_createvtab.html (accessed 2026-12-16; SHA256 b97fac06ee7a2344edac5b9652b98bf54dc9621923fce9a24ca5a67f5fb04df6)"
+      ]
+    },
+    {
+      "id": "D16",
+      "form": "ALTER TABLE RENAME TO / RENAME COLUMN / ADD COLUMN / DROP COLUMN",
+      "originalStage": "F3/G",
+      "workPackage": "F3B",
+      "status": "PARTIAL",
+      "note": "F3B admits structured ALTER TABLE rename table, rename column and drop column; SQLite determines dependency rewrites and eligibility.",
+      "admittedSubforms": [
+        "ALTER TABLE RENAME TO, RENAME COLUMN and DROP COLUMN"
+      ],
+      "remainingSubforms": [
+        "ADD COLUMN and further dependency, foreign-key and schema contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_altertable.html (accessed 2026-12-16; SHA256 deb6861b7727d2d2a0bb149788579a8b7eb442bcc58d075bc92422ee2d77f370)",
+        "Specification/Swift-SQL-F3B.html#F3B-D10",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaAlterPreservesRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f3b-alter-rename-table,f3b-alter-rename-column,f3b-alter-drop-column,f3b-alter-drop-primary,f3b-alter-missing-column,f3b-alter-duplicate-name"
+      ]
+    },
+    {
+      "id": "D17",
+      "form": "DROP TABLE / INDEX / VIEW / TRIGGER [IF EXISTS]",
+      "originalStage": "F3",
+      "workPackage": "F3B",
+      "status": "PARTIAL",
+      "note": "F3B admits structured DROP TABLE, INDEX, VIEW and TRIGGER, with optional IF EXISTS; execution and dependency effects remain consumer-owned.",
+      "admittedSubforms": [
+        "DROP TABLE, INDEX, VIEW and TRIGGER with optional IF EXISTS and structured name"
+      ],
+      "remainingSubforms": [
+        "Further dependency, foreign-key and schema-context probes",
+        "Trigger definition grammar remains deferred"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/lang_droptable.html (accessed 2026-12-16; SHA256 aa22a485393e5ddbd263c18b831b5e09e48fc2c27e34f0cbd46ab4410d635769)",
+        "https://www.sqlite.org/lang_dropindex.html (accessed 2026-12-16; SHA256 0f1ec147e695827f654709063cf09f0be67e49bdc8a63824445889320814d4cf)",
+        "https://www.sqlite.org/lang_dropview.html (accessed 2026-12-16; SHA256 7ed51f1fd967acd4bdea094e3a1eef3cbfc909a24ff0315eb9ff05be082160b1)",
+        "https://www.sqlite.org/lang_droptrigger.html (accessed 2026-12-16; SHA256 10927109fba8f6e7f2a7fa4f0823755553b1258561b2fac0ad9ae1be6b77025c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D01",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaDropPreservesRolesAndBudgets",
+        "Tests/CompileFail/SchemaAsQuery.swift",
+        "Tools/sqlite_oracle.py:f3b-drop-table,f3b-drop-index,f3b-drop-view,f3b-drop-trigger,f3b-drop-if-exists,f3b-drop-index-if-exists,f3b-drop-view-if-exists,f3b-drop-trigger-if-exists,f3b-drop-missing"
+      ]
+    },
+    {
+      "id": "A01",
+      "form": "BEGIN [DEFERRED/IMMEDIATE/EXCLUSIVE], COMMIT/END, ROLLBACK",
+      "originalStage": "Owned",
+      "workPackage": "OWNER",
+      "status": "OWNER",
+      "note": "Transaction begin/commit/rollback remain controlled by the consumer transaction API.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "A02",
+      "form": "SAVEPOINT / RELEASE / ROLLBACK TO",
+      "originalStage": "Owned",
+      "workPackage": "OWNER",
+      "status": "OWNER",
+      "note": "Savepoint and recovery policy remain consumer-owned.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "A03",
+      "form": "ATTACH / DETACH",
+      "originalStage": "Excluded",
+      "workPackage": "EXCLUDED",
+      "status": "EXCLUDED",
+      "note": "ATTACH/DETACH manages connection/file authority, outside this forward language scope.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "A04",
+      "form": "PRAGMA schema.name [= value] / (arg)",
+      "originalStage": "Owned/G",
+      "workPackage": "OWNER",
+      "status": "OWNER",
+      "note": "Connection settings and runtime capability probes are consumer-owned; do not generate arbitrary PRAGMA access.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "A05",
+      "form": "ANALYZE / REINDEX",
+      "originalStage": "Owned",
+      "workPackage": "OWNER",
+      "status": "OWNER",
+      "note": "Database maintenance/planning policy stays with the consumer.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "A06",
+      "form": "VACUUM [schema] [INTO filename]",
+      "originalStage": "Owned",
+      "workPackage": "OWNER",
+      "status": "OWNER",
+      "note": "Database maintenance/file I/O stays with the consumer.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "A07",
+      "form": "EXPLAIN / EXPLAIN QUERY PLAN",
+      "originalStage": "F2/G",
+      "workPackage": "F2B",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "EXPLAIN and EXPLAIN QUERY PLAN structured wrappers; execution policy remains consumer-owned"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Select.swift",
+        "Sources/SQL/Syntax/Expression.swift",
+        "https://www.sqlite.org/lang_explain.html (accessed 2026-12-16; SHA256 7402f182317d9d39d9ecef373ab236dfa12665ac078317d5fd82011bcdb0adf7)"
+      ]
+    },
+    {
+      "id": "A08",
+      "form": "Comments, semicolon, statement lists",
+      "originalStage": "Excluded",
+      "workPackage": "EXCLUDED",
+      "status": "EXCLUDED",
+      "note": "One statement only; comments, arbitrary statement lists and semicolon/raw fragment transport remain outside DSL coverage.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "A09",
+      "form": "Loadable extensions / sqlite3 APIs",
+      "originalStage": "Excluded",
+      "workPackage": "EXCLUDED",
+      "status": "EXCLUDED",
+      "note": "Native extension loading and sqlite3 FFI are outside pure syntax core.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "FN01",
+      "form": "Scalar text/bytes: length, octet_length, substr, instr, replace, trim variants, upper/lower, unicode, char, hex/unhex, quote, format, concat/concat_ws",
+      "originalStage": "F1/F2/G",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "F1 partial: length, lower, upper, hex.",
+      "admittedSubforms": [
+        "length, lower, upper and hex with one argument",
+        "F2A substr with two or three arguments and octet_length with one argument",
+        "F2A instr, replace, trim/ltrim/rtrim, unicode, unhex and quote with registered checked arities",
+        "F2A char and format with zero or more arguments, concat with one or more, and concat_ws with at least two"
+      ],
+      "remainingSubforms": [
+        "Additional Unicode, text/BLOB, collation, invalid input, native limits and earlier-version cases require qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Sources/SQL/Syntax/Expression.swift:SQLFunction",
+        "Tools/sqlite_oracle.py:scalar-functions,unicode-text,empty-blob",
+        "Tests/SQLTests/EmitterTests.swift:functionsHaveCheckedArityAndDistinctForms",
+        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)",
+        "Specification/F1-FUNCTIONS.json",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f1FunctionSignaturesMatchRegisteredArityAndDistinctBehavior",
+        "Specification/Swift-SQL-F2A.html#F2A-E09",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-scalar-functions",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E10",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-text-functions",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E11",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-variadic-text"
+      ]
+    },
+    {
+      "id": "FN02",
+      "form": "Numeric/NULL/control: abs, round, min/max scalar, coalesce, ifnull, nullif, iif/if, sign, typeof, likelihood/likely/unlikely",
+      "originalStage": "F1/F2/G",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "F1 partial: abs, min/max, coalesce, nullif, typeof.",
+      "admittedSubforms": [
+        "abs, coalesce, nullif, typeof and one-or-more argument min/max",
+        "F2A ifnull with two arguments",
+        "F2A round with one or two arguments, sign with one, and iif/if with at least two",
+        "F2A likely and unlikely with one argument; likelihood with one expression and a finite nonnegative REAL literal from 0.0 to 1.0"
+      ],
+      "remainingSubforms": [
+        "Further numeric, NULL, planner, evaluation and earlier-version cases require qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Sources/SQL/Syntax/Expression.swift:SQLFunction",
+        "Tools/sqlite_oracle.py:scalar-functions",
+        "Tests/SQLTests/EmitterTests.swift:functionsHaveCheckedArityAndDistinctForms",
+        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)",
+        "Specification/F1-FUNCTIONS.json",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f1FunctionSignaturesMatchRegisteredArityAndDistinctBehavior",
+        "Specification/Swift-SQL-F2A.html#F2A-E09",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-scalar-functions",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E12",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-numeric-conditional",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2A.html#F2A-E15",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-likelihood",
+        "Tests/SQLTests/EmitterTests.swift:likelihoodRequiresNativeCompatibleProbabilityLiteral",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+      ]
+    },
+    {
+      "id": "FN03",
+      "form": "Storage/utilities: random, randomblob, zeroblob, changes, total_changes, last_insert_rowid, sqlite_version/source_id/compileoption_*",
+      "originalStage": "F2/G",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "Explicit F2A admits listed utility spellings with checked arity. Runtime availability, nondeterminism, build options and connection state remain separate.",
+      "admittedSubforms": [
+        "random, randomblob, zeroblob, changes, total_changes, last_insert_rowid, sqlite_version, sqlite_source_id, sqlite_compileoption_get and sqlite_compileoption_used"
+      ],
+      "remainingSubforms": [
+        "Connection-state transitions, omitted compile-option diagnostics, runtime build variants, limits and earlier SQLite versions require further qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/lang_corefunc.html (accessed 2026-12-16; SHA256 e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509)",
+        "Specification/Swift-SQL-F2A.html#F2A-E13",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-sqlite-utilities",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+      ]
+    },
+    {
+      "id": "FN04",
+      "form": "Date/time: date,time,datetime,julianday,unixepoch,strftime,timediff",
+      "originalStage": "F2/G",
+      "workPackage": "F2A",
+      "status": "PARTIAL",
+      "note": "Explicit F2A admits listed date/time functions with checked arity. Native SQLite defines time values, modifiers and clock behavior.",
+      "admittedSubforms": [
+        "date, time, datetime, julianday, unixepoch and strftime with zero or more arguments; timediff with exactly two"
+      ],
+      "remainingSubforms": [
+        "Modifier combinations, invalid inputs, time zones, precision, native argument limits and earlier SQLite versions require further qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/lang_datefunc.html (accessed 2026-12-16; SHA256 d2a367f77d19a6381880bfd14f23d74c45d95c330d18a2aa8584a43d00c9eebc)",
+        "Specification/Swift-SQL-F2A.html#F2A-E14",
+        "Specification/F2A-FUNCTIONS.json",
+        "Tools/sqlite_oracle.py:f2a-date-time",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f2aFunctionSignaturesMatchRegisteredArityAndProfile",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter"
+      ]
+    },
+    {
+      "id": "FN05",
+      "form": "Aggregates: count,sum,total,avg,min,max,group_concat,string_agg",
+      "originalStage": "F1/F2/G",
+      "workPackage": "F2C",
+      "status": "PARTIAL",
+      "note": "F1 partial: count, sum, total, avg, min/max; additional signatures and modifiers remain open.",
+      "admittedSubforms": [
+        "count(*), count(expr), sum, total, avg, min and max; one-argument DISTINCT admitted for listed aggregate functions",
+        "group_concat(value) with optional DISTINCT; group_concat(value, separator); string_agg(value, separator), including FILTER and non-DISTINCT window contexts",
+        "FILTER on the previously admitted typed aggregate subset",
+        "ORDER BY in typed argument-bearing aggregates; count(*) and window calls rejected"
+      ],
+      "remainingSubforms": [
+        "Further empty-input, separator, DISTINCT and native context probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Sources/SQL/Syntax/Expression.swift:SQLFunction",
+        "Tools/sqlite_oracle.py:aggregate-functions",
+        "Tests/SQLTests/EmitterTests.swift:functionsHaveCheckedArityAndDistinctForms",
+        "https://www.sqlite.org/lang_aggfunc.html (accessed 2026-12-16; SHA256 e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577)",
+        "Specification/F1-FUNCTIONS.json",
+        "Tests/SQLTests/FunctionSignatureTests.swift:f1FunctionSignaturesMatchRegisteredArityAndDistinctBehavior",
+        "Specification/Swift-SQL-F2C.html#F2C-A02",
+        "Specification/F2C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:stringAggregatesHaveTypedSignaturesAndSharedBudgets",
+        "Tools/sqlite_oracle.py:f2c-string-aggregates,f2c-string-aggregate-windows",
+        "Specification/Swift-SQL-F2C.html#F2C-A03"
+      ]
+    },
+    {
+      "id": "FN06",
+      "form": "Windows: row_number,rank,dense_rank,percent_rank,cume_dist,ntile,lag,lead,first_value,last_value,nth_value; aggregate OVER",
+      "originalStage": "F2/G",
+      "workPackage": "F2C",
+      "status": "PARTIAL",
+      "note": "F2C admits bounded inline windows for the exact functions in F2C-W01 through F2C-W04; SQLite determines placement, peers and default frame semantics.",
+      "admittedSubforms": [
+        "row_number(), rank(), dense_rank(), percent_rank(), cume_dist() and typed count/sum/total/avg/min/max and count(*) OVER inline window, with optional aggregate FILTER and without DISTINCT",
+        "ntile(expression) OVER bounded inline window; SQLite validates positive bucket count",
+        "lag and lead with one, two or three expressions; first_value and last_value with one; nth_value with two, over inline windows",
+        "The admitted inline window functions accept structured explicit frames; SQLite determines which functions use the frame",
+        "Typed non-DISTINCT group_concat and string_agg over admitted windows",
+        "Non-DISTINCT JSON/JSONB aggregates over admitted windows"
+      ],
+      "remainingSubforms": [
+        "Further aggregate and positional window native context probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/windowfunctions.html (accessed 2026-12-16; SHA256 a5e1cc43cc9f9edad435209a83412d30a3f49fb00f92160405d6bfc6c8cfb01e)",
+        "Specification/Swift-SQL-F2C.html#F2C-W01",
+        "Specification/F2C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:inlineWindowsEnforceProfilesRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f2c-inline-windows",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:inlineWindowExecutesThroughAdapter",
+        "Specification/Swift-SQL-F2C.html#F2C-W02",
+        "Specification/Swift-SQL-F2C.html#F2C-W03",
+        "Specification/Swift-SQL-F2C.html#F2C-W04",
+        "Tests/SQLTests/EmitterTests.swift:windowValueCallsHaveFixedShapesAndSharedBudgets",
+        "Tools/sqlite_oracle.py:f2c-window-values,f2c-window-offset-arities,f2c-nth-invalid",
+        "Specification/Swift-SQL-F2C.html#F2C-W05",
+        "Specification/Swift-SQL-F2C.html#F2C-W06",
+        "Specification/Swift-SQL-F2C.html#F2C-A02",
+        "Specification/Swift-SQL-F2D.html#F2D-J03"
+      ]
+    },
+    {
+      "id": "FN07",
+      "form": "Math and percentile/median",
+      "originalStage": "G",
+      "workPackage": "G-EXT",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "Optional math functions",
+        "Percentile/median aggregates gated by actual engine and build capabilities"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/lang_mathfunc.html (accessed 2026-12-16; SHA256 0abb3bb0063244255ea833450cdaf3123c905995c37a506e91c4334e74359a4f)",
+        "https://www.sqlite.org/percentile.html (accessed 2026-12-16; SHA256 7c60c851656982f2480f5f24a112057362585b44d188dd64512a7ff585b8ae82)"
+      ]
+    },
+    {
+      "id": "FN08",
+      "form": "Custom scalar/aggregate/window function",
+      "originalStage": "G",
+      "workPackage": "G-EXT",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "Registered scalar, aggregate and window functions with checked metadata and explicit name ownership"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/vtab.html (accessed 2026-12-16; SHA256 e77ba7205504c72268e08bdea35e29e56f3242bd6bc96c6afc6d783cffa903c1)"
+      ]
+    },
+    {
+      "id": "FN09",
+      "form": "Table-valued functions incl. pragma_*",
+      "originalStage": "F2/G",
+      "workPackage": "F2B",
+      "status": "PARTIAL",
+      "note": "JSON table-valued sources are admitted in F2D; other table-valued providers require their own checked metadata and capability evidence.",
+      "admittedSubforms": [
+        "Structured JSON/JSONB each/tree table-valued functions in aliased FROM and JOIN roles",
+        "One-query-argument FTS5 table-valued source and JOIN"
+      ],
+      "remainingSubforms": [
+        "pragma_* and other table-valued functions with checked metadata and capability gates"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/vtab.html (accessed 2026-12-16; SHA256 e77ba7205504c72268e08bdea35e29e56f3242bd6bc96c6afc6d783cffa903c1)",
+        "Specification/Swift-SQL-F2D.html#F2D-J04",
+        "Specification/Swift-SQL-F2D.html#F2D-F02"
+      ]
+    },
+    {
+      "id": "J01",
+      "form": "json(), jsonb(), json_valid(), json_error_position()",
+      "originalStage": "F2/G",
+      "workPackage": "F2D",
+      "status": "PARTIAL",
+      "note": "F2D admits explicit conversion and validation signatures; native capability and input semantics remain SQLite responsibilities.",
+      "admittedSubforms": [
+        "json(value), jsonb(value), json_valid(value[, flags]) and json_error_position(value)"
+      ],
+      "remainingSubforms": [
+        "Further validation-flag, malformed BLOB and native version/capability probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F2D.html#F2D-J01",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:jsonFunctionAdmissionSignaturesAndBudgets",
+        "Tools/sqlite_oracle.py:f2d-json-conversion-validation,f2d-json-extraction,f2d-json-constructors,f2d-json-invalid,f2d-json-invalid-path"
+      ]
+    },
+    {
+      "id": "J02",
+      "form": "json_extract, jsonb_extract, ->, ->>",
+      "originalStage": "F2/G",
+      "workPackage": "F2D",
+      "status": "PARTIAL",
+      "note": "Explicit F2A admits -> and ->> syntax only; JSON availability and semantics are verified per native runtime. F1 and version-only profiles reject them.",
+      "admittedSubforms": [
+        "Structured -> JSON-text and ->> SQL-value expressions with separate ordered bindings",
+        "json_extract and jsonb_extract with one or more structured arguments in F2D"
+      ],
+      "remainingSubforms": [
+        "Further dynamic path, storage-class and JSON subtype propagation probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F2A.html#F2A-E08",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-json-operators,f2a-json-malformed",
+        "Tests/SQLTests/EmitterTests.swift:f2aJSONOperatorsRequireProfileAndPreserveBindings",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aExpressionsExecuteThroughThePinnedAdapter",
+        "Specification/Swift-SQL-F2D.html#F2D-J01",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:jsonFunctionAdmissionSignaturesAndBudgets",
+        "Tools/sqlite_oracle.py:f2d-json-conversion-validation,f2d-json-extraction,f2d-json-constructors,f2d-json-invalid,f2d-json-invalid-path"
+      ]
+    },
+    {
+      "id": "J03",
+      "form": "json_array, json_object, jsonb_array, jsonb_object",
+      "originalStage": "F2/G",
+      "workPackage": "F2D",
+      "status": "PARTIAL",
+      "note": "F2D admits structured JSON/JSONB array and object constructor argument lists without implicit conversion.",
+      "admittedSubforms": [
+        "json_array/jsonb_array with zero or more values; json_object/jsonb_object with an even number of label/value arguments"
+      ],
+      "remainingSubforms": [
+        "Further JSON subtype, invalid label and native capability probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F2D.html#F2D-J01",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:jsonFunctionAdmissionSignaturesAndBudgets",
+        "Tools/sqlite_oracle.py:f2d-json-conversion-validation,f2d-json-extraction,f2d-json-constructors,f2d-json-invalid,f2d-json-invalid-path"
+      ]
+    },
+    {
+      "id": "J04",
+      "form": "json_insert/set/replace and jsonb variants",
+      "originalStage": "F2/G",
+      "workPackage": "F2D",
+      "status": "PARTIAL",
+      "note": "F2D admits JSON/JSONB insert, set and replace as value expressions; the SQL core does not execute database changes.",
+      "admittedSubforms": [
+        "json_insert/set/replace and jsonb_insert/set/replace with JSON input and zero or more structured path/value pairs"
+      ],
+      "remainingSubforms": [
+        "Further path, overlapping edits, JSON subtype and invalid-input native probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F2D.html#F2D-J02",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:jsonMutationAndInspectionSignaturesPreserveOperands",
+        "Tools/sqlite_oracle.py:f2d-json-insert-set-replace,f2d-json-remove-patch,f2d-json-inspection,f2d-json-value-provenance"
+      ]
+    },
+    {
+      "id": "J05",
+      "form": "json_remove / jsonb_remove, json_patch / jsonb_patch",
+      "originalStage": "F2/G",
+      "workPackage": "F2D",
+      "status": "PARTIAL",
+      "note": "F2D admits JSON/JSONB remove and patch as structured value expressions.",
+      "admittedSubforms": [
+        "json_remove/jsonb_remove with JSON input and zero or more paths; json_patch/jsonb_patch with two arguments"
+      ],
+      "remainingSubforms": [
+        "Further merge-patch, multiple-path and invalid-input native probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F2D.html#F2D-J02",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:jsonMutationAndInspectionSignaturesPreserveOperands",
+        "Tools/sqlite_oracle.py:f2d-json-insert-set-replace,f2d-json-remove-patch,f2d-json-inspection,f2d-json-value-provenance"
+      ]
+    },
+    {
+      "id": "J06",
+      "form": "json_type, json_array_length, json_quote, json_pretty",
+      "originalStage": "F2/G",
+      "workPackage": "F2D",
+      "status": "PARTIAL",
+      "note": "F2D admits selected JSON inspection and formatting scalar signatures.",
+      "admittedSubforms": [
+        "json_type and json_array_length with one or two arguments; json_quote with one; json_pretty with one or two"
+      ],
+      "remainingSubforms": [
+        "Further storage-class, malformed-input and JSON subtype probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F2D.html#F2D-J02",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:jsonMutationAndInspectionSignaturesPreserveOperands",
+        "Tools/sqlite_oracle.py:f2d-json-insert-set-replace,f2d-json-remove-patch,f2d-json-inspection,f2d-json-value-provenance"
+      ]
+    },
+    {
+      "id": "J07",
+      "form": "json_group_array/object and jsonb_* aggregate variants",
+      "originalStage": "F2/G",
+      "workPackage": "F2D",
+      "status": "PARTIAL",
+      "note": "F2D admits typed JSON and JSONB array/object aggregates; SQLite determines input provenance, empty results and BLOB representation.",
+      "admittedSubforms": [
+        "json_group_array/jsonb_group_array with one argument and optional DISTINCT; json_group_object/jsonb_group_object with two arguments",
+        "FILTER, aggregate ORDER BY and non-DISTINCT inline/named window contexts"
+      ],
+      "remainingSubforms": [
+        "Further duplicate-label, native subtype, collation and version/capability probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F2D.html#F2D-J03",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:jsonAggregatesKeepTypedRolesBindingsAndBudgets",
+        "Tools/sqlite_oracle.py:f2d-json-aggregates,f2d-json-aggregates-empty,f2d-json-aggregates-window,f2d-json-aggregates-provenance,f2d-json-aggregates-distinct-filter"
+      ]
+    },
+    {
+      "id": "J08",
+      "form": "json_each/tree and jsonb_each/tree",
+      "originalStage": "F2/G",
+      "workPackage": "F2D",
+      "status": "PARTIAL",
+      "note": "F2D admits aliased JSON/JSONB each/tree functions as FROM and JOIN sources; native capability and output semantics remain SQLite responsibilities.",
+      "admittedSubforms": [
+        "json_each/json_tree/jsonb_each/jsonb_tree with one JSON input and optional path in aliased FROM and JOIN roles"
+      ],
+      "remainingSubforms": [
+        "Further path, error, correlation and version/capability probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F2D.html#F2D-J04",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:jsonTableSourcesAndJoinsPreserveRolesAndBudgets",
+        "Tools/sqlite_oracle.py:f2d-json-each,f2d-jsonb-each,f2d-json-tree,f2d-jsonb-tree,f2d-json-each-join,f2d-json-table-invalid"
+      ]
+    },
+    {
+      "id": "J09",
+      "form": "JSON path grammar including dynamic path and literal path",
+      "originalStage": "F2",
+      "workPackage": "F2D",
+      "status": "PARTIAL",
+      "note": "JSON paths are structured SQL expressions interpreted by SQLite; the core does not parse or normalize path strings.",
+      "admittedSubforms": [
+        "Bound or literal JSON path expressions passed to admitted JSON extraction signatures",
+        "Structured paths in admitted JSON mutation-as-expression and inspection calls, including a bound escaped-key path",
+        "Structured optional path expressions in admitted each/tree table-valued sources"
+      ],
+      "remainingSubforms": [
+        "Additional JSON path syntax and native error contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F2D.html#F2D-J01",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:jsonFunctionAdmissionSignaturesAndBudgets",
+        "Tools/sqlite_oracle.py:f2d-json-conversion-validation,f2d-json-extraction,f2d-json-constructors,f2d-json-invalid,f2d-json-invalid-path",
+        "Specification/Swift-SQL-F2D.html#F2D-J02",
+        "Specification/Swift-SQL-F2D.html#F2D-J04"
+      ]
+    },
+    {
+      "id": "J10",
+      "form": "Generated columns/partial or expression index over JSON",
+      "originalStage": "F3/G",
+      "workPackage": "F3B",
+      "status": "PARTIAL",
+      "note": "F3B admits structured JSON extract in generated columns and partial expression indexes; native JSON provider and planner behavior remain independent.",
+      "admittedSubforms": [
+        "VIRTUAL and STORED generated columns using structured json_extract",
+        "Partial expression index using structured json_extract, with one verified native query plan"
+      ],
+      "remainingSubforms": [
+        "Other JSON signatures, index patterns and native plan contexts"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-G01",
+        "Sources/SQL/Syntax/Expression.swift",
+        "Sources/SQL/Syntax/Select.swift",
+        "https://www.sqlite.org/json1.html (accessed 2026-12-16; SHA256 9dd2de74d2e13d9ee57ebfca36b48b4a790c76bcc7e41c5a0d71e8deb395bd1d)",
+        "Specification/Swift-SQL-F3B.html#F3B-D08",
+        "Specification/F3B-FEATURES.json",
+        "Tools/sqlite_oracle.py:f3b-json-generated-virtual,f3b-json-generated-stored",
+        "Specification/Swift-SQL-F3B.html#F3B-D09",
+        "Tests/SQLTests/EmitterTests.swift:schemaIndexRejectsBindingsAndPreservesBudgets",
+        "Tools/sqlite_oracle.py:f3b-index-json-partial"
+      ]
+    },
+    {
+      "id": "T01",
+      "form": "CREATE VIRTUAL TABLE … USING fts5(columns,options)",
+      "originalStage": "G",
+      "workPackage": "F3C",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F3C; runtime capability and execution/operational ownership are separate.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "FTS5 virtual-table DDL, validated columns and options"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
+      ]
+    },
+    {
+      "id": "T02",
+      "form": "table MATCH query / column MATCH query",
+      "originalStage": "F2/G",
+      "workPackage": "F2D",
+      "status": "PARTIAL",
+      "note": "Table and column MATCH tested using disposable FTS5; NOT MATCH raises a native contextual error in the tested FTS5 context. Syntax admission does not imply FTS5 availability.",
+      "admittedSubforms": [
+        "FTS5 table MATCH query and column MATCH query under explicit F2A profile"
+      ],
+      "remainingSubforms": [
+        "FTS query-language coverage, more columns/contexts, build configurations and provider-specific behavior remain open"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)",
+        "Specification/Swift-SQL-F2A.html#F2A-E17",
+        "Specification/Swift-SQL-F2A.html#F2A-P01",
+        "Specification/F2A-FEATURES.json",
+        "Tools/sqlite_oracle.py:f2a-match-table,f2a-match-column,f2a-not-match-fts,f2a-match-invalid-context",
+        "Tests/SQLTests/EmitterTests.swift:f2aMatchRequiresProfileAndPreservesBindings",
+        "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift:f2aMatchUsesNativeFTS5AndPreservesNativeErrors",
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
+      ]
+    },
+    {
+      "id": "T03",
+      "form": "FTS5 table-valued query / equality form",
+      "originalStage": "G",
+      "workPackage": "F2D",
+      "status": "PARTIAL",
+      "note": "F2D admits aliased one-query-argument FTS5 table sources and JOINs; native FTS5 interprets the query and provider availability remains separate.",
+      "admittedSubforms": [
+        "FTS5 table(query) in aliased FROM/JOIN and native equality operator using an existing FTS table expression"
+      ],
+      "remainingSubforms": [
+        "Optional rank-configuration argument and further native contexts and provider/version probes"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)",
+        "Specification/Swift-SQL-F2D.html#F2D-F02",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:fts5TableQueriesPreserveNamesBindingsAndBudgets",
+        "Tools/sqlite_oracle.py:f2d-fts5-table-query,f2d-fts5-table-join,f2d-fts5-equality,f2d-fts5-rank,f2d-fts5-query-invalid"
+      ]
+    },
+    {
+      "id": "T04",
+      "form": "bm25(table, weights…), rank, highlight, snippet, fts5_get_locale",
+      "originalStage": "G",
+      "workPackage": "F2D",
+      "status": "PARTIAL",
+      "note": "F2D admits checked FTS5 auxiliary call syntax; native provider, table context and query-language behavior remain separate.",
+      "admittedSubforms": [
+        "bm25(table, weights...), highlight(table, column, prefix, suffix), snippet(table, column, prefix, suffix, ellipsis, tokenCount), fts5_get_locale(table, column)",
+        "Native rank column read from an FTS5 table-valued query"
+      ],
+      "remainingSubforms": [
+        "Rank configuration and further multi-column, locale, missing-provider and native-context cases"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)",
+        "Specification/Swift-SQL-F2D.html#F2D-F01",
+        "Specification/F2D-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:fts5AuxiliaryFunctionsPreserveTableRoleAndBudgets",
+        "Tools/sqlite_oracle.py:f2d-fts5-auxiliary,f2d-fts5-auxiliary-missing",
+        "Specification/Swift-SQL-F2D.html#F2D-F02"
+      ]
+    },
+    {
+      "id": "T05",
+      "form": "Full-text search strings: phrase, prefix, NEAR, column filter, AND/OR/NOT",
+      "originalStage": "G-later",
+      "workPackage": "LATER",
+      "status": "DEFERRED",
+      "note": "Separate FTS query-language grammar; bound FTS search strings remain data, never SQL source.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "T06",
+      "form": "Special FTS5 INSERT commands (rebuild, optimize, merge, delete, integrity-check, config)",
+      "originalStage": "Owned/G",
+      "workPackage": "OWNER",
+      "status": "OWNER",
+      "note": "Special FTS5 maintenance commands have operational side effects and are consumer-owned pending explicit policy.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "V01",
+      "form": "SQLite-Vector vector_init(table,column,options)",
+      "originalStage": "G",
+      "workPackage": "G-EXT",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "SQLite-Vector vector_init operational ownership and exact versioned signature"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+      ]
+    },
+    {
+      "id": "V02",
+      "form": "vector_quantize / vector_quantize_preload",
+      "originalStage": "G",
+      "workPackage": "G-EXT",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "SQLite-Vector vector_quantize and vector_quantize_preload operational ownership and versioned signatures"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+      ]
+    },
+    {
+      "id": "V03",
+      "form": "vector_full_scan(table,column,query,k)",
+      "originalStage": "G",
+      "workPackage": "G-EXT",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "SQLite-Vector vector_full_scan structured table-valued form and exact provider semantics"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+      ]
+    },
+    {
+      "id": "V04",
+      "form": "vector_quantize_scan(table,column,query,k)",
+      "originalStage": "G",
+      "workPackage": "G-EXT",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "SQLite-Vector vector_quantize_scan structured table-valued form and exact provider semantics"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+      ]
+    },
+    {
+      "id": "V05",
+      "form": "sqlite-vec CREATE VIRTUAL TABLE USING vec0(… float/int8/bit[dim] …)",
+      "originalStage": "G",
+      "workPackage": "G-EXT",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "sqlite-vec vec0 virtual-table grammar, dimensions and vector storage types"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/asg017/sqlite-vec/main/README.md (accessed 2026-12-16; SHA256 9116ef6e0b78eb0caf5c6bb6419ccf4f8c6523967eef2045928c33dc66053d64)"
+      ]
+    },
+    {
+      "id": "V06",
+      "form": "vec0 embedding MATCH … AND k = … ORDER BY distance",
+      "originalStage": "G",
+      "workPackage": "G-EXT",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "sqlite-vec vec0 MATCH, k constraint and distance ordering"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/asg017/sqlite-vec/main/README.md (accessed 2026-12-16; SHA256 9116ef6e0b78eb0caf5c6bb6419ccf4f8c6523967eef2045928c33dc66053d64)"
+      ]
+    },
+    {
+      "id": "V07",
+      "form": "vec_quantize_int8, vec_quantize_binary, vec_distance_cosine",
+      "originalStage": "G",
+      "workPackage": "G-EXT",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "sqlite-vec quantization and distance function signatures"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/asg017/sqlite-vec/main/README.md (accessed 2026-12-16; SHA256 9116ef6e0b78eb0caf5c6bb6419ccf4f8c6523967eef2045928c33dc66053d64)"
+      ]
+    },
+    {
+      "id": "V08",
+      "form": "Hybrid rank fusion: CTE, FTS bm25, vector TVF, row_number, UNION ALL, SUM",
+      "originalStage": "G",
+      "workPackage": "G-EXT",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "Hybrid rank fusion only after independent CTE, FTS, window and selected vector-provider qualification"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+      ]
+    },
+    {
+      "id": "V09",
+      "form": "Future ANN, alternative engines and Tantivy",
+      "originalStage": "Deferred",
+      "workPackage": "LATER",
+      "status": "DEFERRED",
+      "note": "ANN, alternative vector implementations and Tantivy are separate engine/provider initiatives.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "X01",
+      "form": "RTree / RTree_i32 and geometry functions",
+      "originalStage": "G",
+      "workPackage": "G-EXT",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "RTree and RTree_i32 virtual tables",
+        "Geometry functions and actual engine compile/runtime capabilities"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/rtree.html (accessed 2026-12-16; SHA256 de560a2eda272b455958d5e08cc2aebc0cd7d60b0a5edb3582f022812294cd55)"
+      ]
+    },
+    {
+      "id": "X02",
+      "form": "Other virtual tables / dbstat / series / optional functions",
+      "originalStage": "G",
+      "workPackage": "G-EXT",
+      "status": "HOLD",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate.",
+      "admittedSubforms": [],
+      "remainingSubforms": [
+        "Other virtual tables, dbstat, generate_series and optional functions under individually verified signatures"
+      ],
+      "profileEvidence": [
+        "Specification/Swift-SQL-F1.html#F1-E02",
+        "Specification/F1-FUNCTIONS.json",
+        "https://www.sqlite.org/vtab.html (accessed 2026-12-16; SHA256 e77ba7205504c72268e08bdea35e29e56f3242bd6bc96c6afc6d783cffa903c1)"
+      ]
+    },
+    {
+      "id": "X03",
+      "form": "Incremental BLOB I/O, image/backup/sync, SQLite Session",
+      "originalStage": "Excluded",
+      "workPackage": "EXCLUDED",
+      "status": "EXCLUDED",
+      "note": "Incremental blob access, backup/sync and Session extensions are storage/connection services outside SQL authoring.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    },
+    {
+      "id": "X04",
+      "form": "Turso, DataFusion, Tantivy",
+      "originalStage": "Deferred",
+      "workPackage": "LATER",
+      "status": "DEFERRED",
+      "note": "DataFusion adapter feasibility in F5 covers an independently admitted common subset only; alternative kernels remain separate.",
+      "admittedSubforms": [],
+      "remainingSubforms": [],
+      "profileEvidence": []
+    }
+  ]
+}

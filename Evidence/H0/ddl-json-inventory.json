@@ -1,0 +1,37 @@
+{
+  "status": "PARTIAL",
+  "scope": "DDL and JSON families compared with F1 closed syntax; no DDL execution, JSON feature or native availability admitted",
+  "baselineCommit": "928e8f0",
+  "reviewedFamilies": [
+    "D01",
+    "D02",
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07",
+    "D08",
+    "D09",
+    "D10",
+    "D11",
+    "D12",
+    "D15",
+    "D16",
+    "D17",
+    "J01",
+    "J02",
+    "J03",
+    "J04",
+    "J05",
+    "J06",
+    "J07",
+    "J08",
+    "J09",
+    "J10"
+  ],
+  "ledgerSHA256": "23366656cb9d2b3c3d83108a912df55305205bcfe5713c028c671947807b64c8",
+  "limitations": [
+    "Listed families remain HOLD pending implementation and qualification",
+    "H0 and remaining implementation waves remain incomplete"
+  ]
+}

@@ -3,6 +3,10 @@
 Date: 2026-12-16. Proposed architecture, not frozen API or release admission.
 The first consumer profile is SQLite. The core is independent of every engine.
 
+The first executable candidate is described in [F1 implementation](F1-IMPLEMENTATION.md)
+and [its qualification receipts](../Evidence/F1/README.md). This baseline remains
+the architectural contract; its grammar inventory is not a completeness claim.
+
 ## Scope and direction
 
 Swift DSL -> normalized SQL AST -> validated dialect emitter -> SQL + typed binds

@@ -1,0 +1,27 @@
+{
+  "format": "swift-sql-f1-function-signatures-v1",
+  "scope": "F1 SQLFunction calls only; native availability and context remain consumer checks; not a full SQLite signature registry",
+  "source": "https://www.sqlite.org/lang_corefunc.html",
+  "sourceSHA256": "e82b925f1e950b734c7ad00f425da5c529ef92a19fd0677fd2d539a857156509",
+  "aggregateSource": "https://www.sqlite.org/lang_aggfunc.html",
+  "aggregateSourceSHA256": "e7697bd9db597d9d7de0b65f9d5c2e631f1d091ed6e809a3ec05cc229bdb0577",
+  "sourceAccessDate": "2026-12-16",
+  "functions": [
+    {"case":"count", "sql":"count", "min":1, "max":1, "distinct":true},
+    {"case":"sum", "sql":"sum", "min":1, "max":1, "distinct":true},
+    {"case":"total", "sql":"total", "min":1, "max":1, "distinct":true},
+    {"case":"average", "sql":"avg", "min":1, "max":1, "distinct":true},
+    {"case":"minimum", "sql":"min", "min":1, "max":null, "distinct":true},
+    {"case":"maximum", "sql":"max", "min":1, "max":null, "distinct":true},
+    {"case":"length", "sql":"length", "min":1, "max":1, "distinct":false},
+    {"case":"lower", "sql":"lower", "min":1, "max":1, "distinct":false},
+    {"case":"upper", "sql":"upper", "min":1, "max":1, "distinct":false},
+    {"case":"absolute", "sql":"abs", "min":1, "max":1, "distinct":false},
+    {"case":"coalesce", "sql":"coalesce", "min":2, "max":null, "distinct":false},
+    {"case":"nullIf", "sql":"nullif", "min":2, "max":2, "distinct":false},
+    {"case":"typeOf", "sql":"typeof", "min":1, "max":1, "distinct":false},
+    {"case":"hex", "sql":"hex", "min":1, "max":1, "distinct":false}
+  ],
+  "specialForms": [{"sql":"count(*)", "factory":"Expression.countAll", "expressionArguments":0}],
+  "limits": "Unbounded arity in this profile remains subject to construction and native engine limits; DISTINCT is admitted only at exactly one argument."
+}

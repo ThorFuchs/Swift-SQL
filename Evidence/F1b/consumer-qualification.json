@@ -1,0 +1,89 @@
+{
+  "consumerLogSHA256": "02bc32548e1fd2838c5bd135d8e91fa38c9a8b47f2e42f943fc0d08474d15700",
+  "format": "swift-sql-f1b-consumer-v1",
+  "host": "Debian 13.7 x86_64",
+  "limitations": [
+    "Apple SDK/deployment and native system SQLite not tested",
+    "no native SQLite execution under WASI",
+    "adapter native debug and release runs use upstream manifest settings, not core strict flags",
+    "runtime allocation, IDE and comprehensive grammar gates remain open",
+    "no release"
+  ],
+  "linuxConsumer": {
+    "configuration": "release",
+    "exitCode": 0,
+    "status": "PASS",
+    "witness": "exact SQL/bindings, role builder, depth and byte budgets"
+  },
+  "sourceSHA256": {
+    "Adapters/SQLite/Package.swift": "da57291bcd2c464bab17e2ea869578bd4a6839690e8ad6c379dbd862ac565d62",
+    "Adapters/SQLite/Sources/SQLSQLiteAdapter/SQLiteQuery.swift": "ff81ef6ba39a027b5c540fb823aab6e4e702c2e300fa0a325d921deb4d458c45",
+    "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift": "19b378b71025cc124f7f9b7a18d898411334174457e50bceeffcd6e49ddf0306",
+    "Package.swift": "65eb1d9beed1ca72ec1d63db38a2054cfaa9a2b0bef2ccc158a607e7df060afe",
+    "Sources/SQL/DSL/Expressions.swift": "272abebfc35f66a8fa97400be7c25ac7fe3081003d7ee8bc33ed9d694b9b0b4a",
+    "Sources/SQL/DSL/SQLBuilder.swift": "867ddc872f00ad8271be773070431fb9b068e44d9d16da79b40816d9c2e8709c",
+    "Sources/SQL/DSL/Schema.swift": "27f3965584df3df9e7a6632aa3b187bfa6d212cd03029579c61c8075282a80fc",
+    "Sources/SQL/Dialects/SQLiteProfile.swift": "f9c8f6379350404ca1e8be3d9d6f766f821329243a72e7ca027849f02ff3128d",
+    "Sources/SQL/Emission/SQLiteEmitter.swift": "1e36bfc3fa70b341e0da514aefcb209b51fe02dce85b3a2f13e855c23e06fe06",
+    "Sources/SQL/Syntax/Diagnostics.swift": "9daf78e52fcab1d4b876e27b2ddf89df4a5c419560f19d0c0889f0eaf78fab35",
+    "Sources/SQL/Syntax/Expression.swift": "28e046869dfefea823c0e8b2f2f2b791de01d4e15d8173dcaf59561fb0c8ef67",
+    "Sources/SQL/Syntax/Select.swift": "7fcd088564e95bfdea2cf51c22d0cb016d12c3113ac85557b6130b06b93802b6",
+    "Sources/SQL/Syntax/Values.swift": "e1755ea1675795bbdab0557aab1f1505c6711fe27eb9cfe0a655fef6a7775b2d",
+    "Tools/ConsumerWitness/Package.swift": "c60200ce582fbed9b0e4dbfc1d19e69342f97c7140f277a804205c089372b4e6",
+    "Tools/ConsumerWitness/Sources/SQLConsumerWitness/main.swift": "5cd513263e185f7f9a42ed9fe3e829bf0cc40770125b8a30f587f1ff81803b58"
+  },
+  "sqliteAdapter": {
+    "commit": "57e5063bb584c343d70843277741f6977acc59c3",
+    "repository": "https://github.com/ThorFuchs/Swift-SQLite.git",
+    "resolution": "task-local file URL mirror; exact Git commit and tree verified against GitHub; manifest URI and revision unchanged; no optional traits",
+    "runs": {
+      "adapter-release-verified": {
+        "engine": "3.54.1",
+        "exitCode": 0,
+        "rawLogSHA256": "13b2cb1c6082559063f76b7171e2bb56a225f28abb7bb6b753c164563ab7b283",
+        "sourceID": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+        "status": "PASS",
+        "tests": 3
+      },
+      "adapter-verified": {
+        "engine": "3.54.1",
+        "exitCode": 0,
+        "rawLogSHA256": "7a171aba7b887565ddf012f91b687d61ee4838e2c4c9fb5f0c51769a3cb7af2a",
+        "sourceID": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+        "status": "PASS",
+        "tests": 3
+      }
+    },
+    "sourceArchive": "https://codeload.github.com/ThorFuchs/Swift-SQLite/tar.gz/57e5063bb584c343d70843277741f6977acc59c3",
+    "sourceArchiveSHA256": "232aee1c9bbeb61ae89f49251766c8eb9a32827d4168e01f124f050fe527172e",
+    "tree": "61d2d693e1b157b7bf0bba7f94a1cddea5afdf8a"
+  },
+  "status": "PASS",
+  "strictFlags": [
+    "-strict-concurrency=complete",
+    "-strict-memory-safety",
+    "-Werror",
+    "StrictMemorySafety"
+  ],
+  "swift": "6.4.2",
+  "wasiConsumer": {
+    "configuration": "release",
+    "exitCode": 0,
+    "runtime": "WasmKit 0.3.1",
+    "sdkID": "swift-6.4.2-RELEASE_wasm",
+    "status": "PASS",
+    "target": "wasm32 WASI",
+    "wasmBytes": 7601913,
+    "wasmSHA256": "0b3c4124d7a85c3ff7c5eb852e0495085a6554004e156165d6edd1bb4a66a419",
+    "witness": "same executable-source assertions as Linux; not a native database execution test"
+  },
+  "wasmSDK": {
+    "archiveBytes": 92765827,
+    "archiveSHA256": "83baca83553f8c443cda7b84800912e6e709c3acd2e7ebf277794ca5836c0da5",
+    "installation": "task-local; no global installation or sudo",
+    "keyFingerprint": "52BB7E3DE28A71BE22EC05FFEF80A866B47A981F",
+    "keySource": "https://www.swift.org/keys/all-keys.asc",
+    "signatureStatus": "GOOD; gpg verify exit 0",
+    "source": "https://download.swift.org/swift-6.4.2-release/wasm-sdk/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE_wasm.artifactbundle.tar.gz"
+  }
+}

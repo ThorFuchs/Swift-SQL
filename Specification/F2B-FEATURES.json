@@ -1,0 +1,84 @@
+{
+  "format": "swift-sql-f2b-feature-v1",
+  "profile": "SQLiteProfile.f2b",
+  "sqliteProfileVersion": "3.54.1",
+  "scope": "Explicit index requirements, selected joins and structured SELECT/compound/VALUES/WITH query composition; no complete F2B or runtime capability claim",
+  "tableIndex": {
+    "feature": "tableIndex",
+    "forms": ["INDEXED BY", "NOT INDEXED"],
+    "rule": "F2B-Q01",
+    "source": "https://www.sqlite.org/lang_indexedby.html",
+    "sourceSHA256": "72a0eea0bb10b81aa518ce31b509965484ef38a01be007edd680d19e68298a13",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "extendedJoins": {
+    "feature": "extendedJoins",
+    "constrained": ["LEFT OUTER JOIN", "RIGHT JOIN", "RIGHT OUTER JOIN", "FULL JOIN", "FULL OUTER JOIN"],
+    "natural": ["NATURAL JOIN", "NATURAL LEFT JOIN", "NATURAL RIGHT JOIN", "NATURAL FULL JOIN"],
+    "rule": "F2B-Q02",
+    "source": "https://www.sqlite.org/lang_select.html",
+    "sourceSHA256": "770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "expressionSubqueries": {
+    "feature": "expressionSubqueries",
+    "forms": ["scalar", "EXISTS", "NOT EXISTS", "IN (SELECT)", "NOT IN (SELECT)", "row IN (SELECT)", "row NOT IN (SELECT)"],
+    "rule": "F2B-Q03",
+    "source": "https://www.sqlite.org/lang_expr.html",
+    "sourceSHA256": "a618cf34414eaf5390a5b7814b8b720a08daff6a64fdcf7b3a02bf7b474a65a4",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "derivedSources": {
+    "feature": "derivedSources",
+    "forms": ["FROM (SELECT) AS alias", "JOIN (SELECT) AS alias"],
+    "rule": "F2B-Q06",
+    "joinRule": "F2B-Q07",
+    "source": "https://www.sqlite.org/lang_select.html",
+    "sourceSHA256": "770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "compoundSelect": {
+    "feature": "compoundSelect",
+    "operators": ["UNION", "UNION ALL", "INTERSECT", "EXCEPT"],
+    "shape": "SELECT and VALUES terms with optional compound ORDER BY/LIMIT subject to rightmost VALUES restriction; top-level or admitted query role",
+    "rule": "F2B-Q08",
+    "orderingRule": "F2B-Q09",
+    "valuesRule": "F2B-Q13",
+    "source": "https://www.sqlite.org/lang_select.html",
+    "sourceSHA256": "770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "valuesQuery": {
+    "feature": "valuesQuery",
+    "shape": "top-level, aliased FROM/JOIN or compound nonempty equally sized expression rows",
+    "rule": "F2B-Q10",
+    "fromRule": "F2B-Q11",
+    "joinRule": "F2B-Q12",
+    "nativeCases": ["f2b-values", "f2b-values-null", "f2b-values-from", "f2b-values-join"],
+    "source": "https://www.sqlite.org/lang_select.html",
+    "sourceSHA256": "770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "withSelect": {
+    "feature": "withSelect",
+    "forms": ["WITH", "WITH RECURSIVE", "MATERIALIZED", "NOT MATERIALIZED"],
+    "bodyShapes": ["SELECT", "compound", "VALUES", "WITH query"],
+    "mainShapes": ["SELECT", "compound", "VALUES"],
+    "mainRule": "F2B-Q17",
+    "rule": "F2B-Q14",
+    "nativeCases": ["f2b-recursive-cte", "f2b-cte-materialization", "f2b-with-compound-main", "f2b-with-values-main"],
+    "source": "https://www.sqlite.org/lang_with.html",
+    "sourceSHA256": "d3d4c329bb80bc53adb30334af712a4b5583e4c548ab401b2887bb43728792f7",
+    "sourceAccessDate": "2026-12-16"
+  },
+  "commonQuery": {
+    "forms": ["SELECT", "compound", "VALUES", "WITH query"],
+    "roles": ["scalar", "EXISTS", "IN", "row IN", "FROM", "JOIN", "CTE body"],
+    "rule": "F2B-Q15",
+    "withRule": "F2B-Q16",
+    "nativeCases": ["f2b-query-compound-in", "f2b-query-compound-scalar", "f2b-query-compound-from", "f2b-query-compound-join", "f2b-nested-with-scalar", "f2b-nested-with-from"],
+    "source": "https://www.sqlite.org/lang_select.html",
+    "sourceSHA256": "770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0",
+    "sourceAccessDate": "2026-12-16"
+  }
+}

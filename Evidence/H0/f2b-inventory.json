@@ -1,0 +1,25 @@
+{
+  "status": "PARTIAL",
+  "scope": "F1 closed AST compared with F2B family inventory; no F2B syntax, runtime or authorization admitted",
+  "baselineCommit": "afb734a",
+  "reviewedFamilies": [
+    "E17",
+    "E24",
+    "E25",
+    "Q04",
+    "Q05",
+    "Q08",
+    "Q11",
+    "Q18",
+    "Q19",
+    "Q20",
+    "Q21",
+    "Q22",
+    "A07"
+  ],
+  "ledgerSHA256": "4cd83af4886885fd7b6618f5db7ca8989e96c15c7467d2cc9b6f036b9e47765d",
+  "limitations": [
+    "All listed forms remain HOLD pending implementation and native qualification",
+    "H0 and remaining implementation waves remain incomplete"
+  ]
+}
