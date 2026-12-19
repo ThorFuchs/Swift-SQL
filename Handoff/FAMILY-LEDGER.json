@@ -2118,17 +2118,25 @@
       "form": "CREATE VIRTUAL TABLE … USING module(args)",
       "originalStage": "G",
       "workPackage": "F3C",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3C. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3C admits the fixed FTS5 module with nonempty named columns, optional UNINDEXED and IF NOT EXISTS; native module availability and execution authority remain separate.",
+      "admittedSubforms": [
+        "CREATE VIRTUAL TABLE using fixed fts5 with ordered named columns, optional UNINDEXED per column and optional IF NOT EXISTS under explicit F3C profile"
+      ],
       "remainingSubforms": [
-        "CREATE VIRTUAL TABLE with validated module-specific arguments"
+        "FTS5 tokenizer, prefix, content and other module options",
+        "Other structured virtual-table modules and their provider-specific signatures"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createvtab.html (accessed 2026-12-16; SHA256 b97fac06ee7a2344edac5b9652b98bf54dc9621923fce9a24ca5a67f5fb04df6)"
+        "https://www.sqlite.org/lang_createvtab.html (accessed 2026-12-16; SHA256 b97fac06ee7a2344edac5b9652b98bf54dc9621923fce9a24ca5a67f5fb04df6)",
+        "Specification/Swift-SQL-F3C.html#F3C-D01",
+        "Specification/F3C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:fts5SchemaColumnsRespectProfilesAndBudgets",
+        "Tests/CompileFail/FTS5ArbitraryModule.swift",
+        "Tools/sqlite_oracle.py:f3c-fts5-columns,f3c-fts5-if-not-exists,f3c-fts5-duplicate,f3c-fts5-reserved,f3c-fts5-quoted"
       ]
     },
     {
@@ -2818,16 +2826,24 @@
       "form": "CREATE VIRTUAL TABLE … USING fts5(columns,options)",
       "originalStage": "G",
       "workPackage": "F3C",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F3C; runtime capability and execution/operational ownership are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3C admits the fixed FTS5 module with nonempty named columns, optional UNINDEXED and IF NOT EXISTS; native module availability and execution authority remain separate.",
+      "admittedSubforms": [
+        "CREATE VIRTUAL TABLE using fixed fts5 with ordered named columns, optional UNINDEXED per column and optional IF NOT EXISTS under explicit F3C profile"
+      ],
       "remainingSubforms": [
-        "FTS5 virtual-table DDL, validated columns and options"
+        "FTS5 tokenizer, prefix, content and other module options",
+        "FTS5 provider availability and operational maintenance remain separate"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)",
+        "Specification/Swift-SQL-F3C.html#F3C-D01",
+        "Specification/F3C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:fts5SchemaColumnsRespectProfilesAndBudgets",
+        "Tests/CompileFail/FTS5ArbitraryModule.swift",
+        "Tools/sqlite_oracle.py:f3c-fts5-columns,f3c-fts5-if-not-exists,f3c-fts5-duplicate,f3c-fts5-reserved,f3c-fts5-quoted"
       ]
     },
     {

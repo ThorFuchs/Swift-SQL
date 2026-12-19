@@ -7,5 +7,6 @@
   "ScalarAggregateFilter.swift": "AggregateCall",
   "MutationAsQuery.swift": "RenderedMutation",
   "SchemaAsQuery.swift": "RenderedSchema",
-  "SchemaDefaultBinding.swift": "has no member 'bind'"
+  "SchemaDefaultBinding.swift": "has no member 'bind'",
+  "FTS5ArbitraryModule.swift": "extra argument 'module' in call"
 }

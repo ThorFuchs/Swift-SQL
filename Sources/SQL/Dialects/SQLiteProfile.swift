@@ -130,6 +130,8 @@ public enum SQLiteFeature: String, Sendable {
     case schemaAlterAddColumn
     /// Structured WITHOUT ROWID and STRICT table options in the F3B profile.
     case schemaTableOptions
+    /// Structured FTS5 virtual-table columns; native FTS5 availability is separate.
+    case schemaFTS5Table
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -143,11 +145,12 @@ public struct SQLiteProfile: Sendable {
     private let f2dEnabled: Bool
     private let f3aEnabled: Bool
     private let f3bEnabled: Bool
+    private let f3cEnabled: Bool
 
     /// Creates a syntax profile without inspecting a runtime.
-    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false; self.f2bEnabled = false; self.f2cEnabled = false; self.f2dEnabled = false; self.f3aEnabled = false; self.f3bEnabled = false }
+    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false; self.f2bEnabled = false; self.f2cEnabled = false; self.f2dEnabled = false; self.f3aEnabled = false; self.f3bEnabled = false; self.f3cEnabled = false }
 
-    private init(version: SQLiteVersion, f2aEnabled: Bool, f2bEnabled: Bool = false, f2cEnabled: Bool = false, f2dEnabled: Bool = false, f3aEnabled: Bool = false, f3bEnabled: Bool = false) {
+    private init(version: SQLiteVersion, f2aEnabled: Bool, f2bEnabled: Bool = false, f2cEnabled: Bool = false, f2dEnabled: Bool = false, f3aEnabled: Bool = false, f3bEnabled: Bool = false, f3cEnabled: Bool = false) {
         self.version = version
         self.f2aEnabled = f2aEnabled
         self.f2bEnabled = f2bEnabled
@@ -155,6 +158,7 @@ public struct SQLiteProfile: Sendable {
         self.f2dEnabled = f2dEnabled
         self.f3aEnabled = f3aEnabled
         self.f3bEnabled = f3bEnabled
+        self.f3cEnabled = f3cEnabled
     }
 
     /// The F1 syntax baseline, SQLite 3.54.1.
@@ -177,6 +181,9 @@ public struct SQLiteProfile: Sendable {
 
     /// Experimental F3B schema subset plus prior profiles; no execution authority.
     public static let f3b = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true, f2bEnabled: true, f2cEnabled: true, f2dEnabled: true, f3aEnabled: true, f3bEnabled: true)
+
+    /// Experimental F3C FTS5 schema subset plus prior profiles; no runtime capability is inferred.
+    public static let f3c = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true, f2bEnabled: true, f2cEnabled: true, f2dEnabled: true, f3aEnabled: true, f3bEnabled: true, f3cEnabled: true)
 
     /// Reports syntax admission for the requested feature; this is not runtime detection.
     public func admits(_ feature: SQLiteFeature) -> Bool {
@@ -235,6 +242,7 @@ public struct SQLiteProfile: Sendable {
         case .schemaAlter: f3bEnabled
         case .schemaAlterAddColumn: f3bEnabled
         case .schemaTableOptions: f3bEnabled
+        case .schemaFTS5Table: f3cEnabled
         }
     }
 }

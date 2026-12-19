@@ -7,7 +7,7 @@ It does not inspect an engine or install extensions. F1 tracks the
 NULLS FIRST/LAST syntax boundary at SQLite 3.30.0.
 
 Experimental profiles extend the admitted syntax cumulatively from `.f2a`
-through `.f2b`, `.f2c`, `.f2d`, `.f3a` and `.f3b`. The default remains
+through `.f2b`, `.f2c`, `.f2d`, `.f3a`, `.f3b` and `.f3c`. The default remains
 `.baseline`; later forms require an explicit profile. A profile constructed
 with `SQLiteProfile(version:)` does not enable these later subsets. Profile
 admission does not establish JSON or FTS5 availability, native statement

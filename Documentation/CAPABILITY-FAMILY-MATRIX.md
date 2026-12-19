@@ -4,9 +4,9 @@ Diese Datei wird aus dem [Familien-Ledger](../Handoff/FAMILY-LEDGER.json) erzeug
 sie ist eine lesbare Bestandsaufnahme und kein zusätzlicher Nachweis nativer Unterstützung.
 Die Originaleinträge enthalten die genauen Profil- und Evidenzverweise.
 
-Ledger-SHA-256: `ee14a0200f0b1ee677ed919bf17940c5e4f4b1f49d5544af51fd13dbc2f96d05`. Familien: **132**.
+Ledger-SHA-256: `59d40f5993649a9aa1e261b3fa83f437a7aad73831f0c2dfab156d9cf788e33f`. Familien: **132**.
 
-Status: **DEFERRED 6**; **EXCLUDED 4**; **HOLD 18**; **OWNER 6**; **PARTIAL 98**.
+Status: **DEFERRED 6**; **EXCLUDED 4**; **HOLD 16**; **OWNER 6**; **PARTIAL 100**.
 
 `PARTIAL` bedeutet belegte Teilformen, nicht eine anteilige Vollständigkeitsquote.
 `HOLD` bezeichnet offene oder blockierte Arbeit; `OWNER` liegt beim Consumer,
@@ -113,7 +113,7 @@ Abgleich ohne Änderung: `python3 -B Tools/build_capability_matrix.py --check`.
 | D12 | CREATE [TEMP] VIEW [IF NOT EXISTS] … AS SELECT | F3B | PARTIAL | CREATE VIEW with optional TEMP, IF NOT EXISTS and column names using a structured query | Further query forms, native name-resolution, width and schema-context probes |
 | D13 | CREATE [TEMP] TRIGGER BEFORE/AFTER/INSTEAD OF … | LATER | DEFERRED | — | Trigger body grammar is a separate later wave requiring multi-statement-body and bounded execution review. |
 | D14 | UPDATE OF cols, FOR EACH ROW, WHEN, OLD/NEW | LATER | DEFERRED | — | Trigger-specific OLD/NEW and WHEN grammar depend on deferred D13. |
-| D15 | CREATE VIRTUAL TABLE … USING module(args) | F3C | HOLD | — | CREATE VIRTUAL TABLE with validated module-specific arguments |
+| D15 | CREATE VIRTUAL TABLE … USING module(args) | F3C | PARTIAL | CREATE VIRTUAL TABLE using fixed fts5 with ordered named columns, optional UNINDEXED per column and optional IF NOT EXISTS under explicit F3C profile | FTS5 tokenizer, prefix, content and other module options<br>Other structured virtual-table modules and their provider-specific signatures |
 | D16 | ALTER TABLE RENAME TO / RENAME COLUMN / ADD COLUMN / DROP COLUMN | F3B | PARTIAL | ALTER TABLE RENAME TO, RENAME COLUMN and DROP COLUMN<br>ALTER TABLE ADD COLUMN with structured column definition | Further dependency, foreign-key, add-column restriction and schema contexts |
 | D17 | DROP TABLE / INDEX / VIEW / TRIGGER [IF EXISTS] | F3B | PARTIAL | DROP TABLE, INDEX, VIEW and TRIGGER with optional IF EXISTS and structured name | Further dependency, foreign-key and schema-context probes<br>Trigger definition grammar remains deferred |
 ## A
@@ -160,7 +160,7 @@ Abgleich ohne Änderung: `python3 -B Tools/build_capability_matrix.py --check`.
 
 | ID | Familie | Paket | Status | Zugelassene Teilformen | Offene Formen / Einordnung |
 | --- | --- | --- | --- | --- | --- |
-| T01 | CREATE VIRTUAL TABLE … USING fts5(columns,options) | F3C | HOLD | — | FTS5 virtual-table DDL, validated columns and options |
+| T01 | CREATE VIRTUAL TABLE … USING fts5(columns,options) | F3C | PARTIAL | CREATE VIRTUAL TABLE using fixed fts5 with ordered named columns, optional UNINDEXED per column and optional IF NOT EXISTS under explicit F3C profile | FTS5 tokenizer, prefix, content and other module options<br>FTS5 provider availability and operational maintenance remain separate |
 | T02 | table MATCH query / column MATCH query | F2D | PARTIAL | FTS5 table MATCH query and column MATCH query under explicit F2A profile | FTS query-language coverage, more columns/contexts, build configurations and provider-specific behavior remain open |
 | T03 | FTS5 table-valued query / equality form | F2D | PARTIAL | FTS5 table(query) in aliased FROM/JOIN and native equality operator using an existing FTS table expression | Optional rank-configuration argument and further native contexts and provider/version probes |
 | T04 | bm25(table, weights…), rank, highlight, snippet, fts5_get_locale | F2D | PARTIAL | bm25(table, weights...), highlight(table, column, prefix, suffix), snippet(table, column, prefix, suffix, ellipsis, tokenCount), fts5_get_locale(table, column)<br>Native rank column read from an FTS5 table-valued query | Rank configuration and further multi-column, locale, missing-provider and native-context cases |

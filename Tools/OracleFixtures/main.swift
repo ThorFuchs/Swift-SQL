@@ -53,6 +53,12 @@ private struct Fixture: Encodable {
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
+    init(_ id: String, _ statement: SchemaFTS5Table, profile: SQLiteProfile = .f3c) throws {
+        self.id = id
+        let output = try statement.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
     init(_ id: String, _ statement: SchemaTable, profile: SQLiteProfile = .f3b) throws {
         self.id = id
         let output = try statement.emit(profile: profile)
@@ -344,6 +350,11 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3b-options-no-primary-key", SchemaTable(QualifiedName("st_options"), columns: [SchemaColumn(Identifier("val"), type: .text)], withoutRowid: true)),
         Fixture("f3b-options-invalid-type", SchemaTable(QualifiedName("st_options"), columns: [SchemaColumn(Identifier("val"), type: .numeric)], strict: true)),
         Fixture("f3b-options-missing-type", SchemaTable(QualifiedName("st_options"), columns: [SchemaColumn(Identifier("val"))], strict: true)),
+        Fixture("f3c-fts5-columns", SchemaFTS5Table(QualifiedName([Identifier("main"), Identifier("fts_created")]), columns: [SchemaFTS5Column(Identifier("title")), SchemaFTS5Column(Identifier("body"), unindexed: true)])),
+        Fixture("f3c-fts5-if-not-exists", SchemaFTS5Table(QualifiedName("fts_existing"), columns: [SchemaFTS5Column(Identifier("ignored"))], ifNotExists: true)),
+        Fixture("f3c-fts5-duplicate", SchemaFTS5Table(QualifiedName("fts_existing"), columns: [SchemaFTS5Column(Identifier("ignored"))])),
+        Fixture("f3c-fts5-reserved", SchemaFTS5Table(QualifiedName("fts_bad"), columns: [SchemaFTS5Column(Identifier("rank"))])),
+        Fixture("f3c-fts5-quoted", SchemaFTS5Table(QualifiedName("fts_odd"), columns: [SchemaFTS5Column(Identifier("a,b")), SchemaFTS5Column(Identifier("q\"x"), unindexed: true)])),
         Fixture("f3b-table-constraints", SchemaTable(QualifiedName("st_created"), columns: [
             SchemaColumn(Identifier("id"), type: .integer, constraints: [.primaryKey]),
             SchemaColumn(Identifier("label"), type: .text, constraints: [.notNull, .unique])

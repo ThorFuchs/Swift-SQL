@@ -168,6 +168,11 @@ def reference_cases():
         "f3b-options-missing-type": ("CREATE TABLE st_options(val) STRICT", [], {"schemaTable": {"name": "st_options", "schema": "main", "created": False, "error": "missing datatype"}}),
         "f3b-table-constraints": ("CREATE TABLE st_created(id INTEGER PRIMARY KEY, label TEXT NOT NULL UNIQUE)", [], {"schemaTable": {"name": "st_created", "schema": "main", "columns": [('id','INTEGER',0,None,1),('label','TEXT',1,None,0)], "created": True, "constraints": True}}),
         "f3b-table-types": ("CREATE TABLE st_types(i INTEGER, r REAL, t TEXT, b BLOB, n NUMERIC, x)", [], {"schemaTable": {"name": "st_types", "schema": "main", "columns": [('i','INTEGER',0,None,0),('r','REAL',0,None,0),('t','TEXT',0,None,0),('b','BLOB',0,None,0),('n','NUMERIC',0,None,0),('x','',0,None,0)], "created": True}}),
+        "f3c-fts5-columns": ("CREATE VIRTUAL TABLE main.fts_created USING fts5(title, body UNINDEXED)", [], {"schemaFTS5": {"kind": "created"}}),
+        "f3c-fts5-if-not-exists": ("CREATE VIRTUAL TABLE IF NOT EXISTS fts_existing USING fts5(ignored)", [], {"schemaFTS5": {"kind": "existing"}}),
+        "f3c-fts5-duplicate": ("CREATE VIRTUAL TABLE fts_existing USING fts5(ignored)", [], {"schemaFTS5": {"kind": "duplicate"}}),
+        "f3c-fts5-reserved": ("CREATE VIRTUAL TABLE fts_bad USING fts5(rank)", [], {"schemaFTS5": {"kind": "reserved"}}),
+        "f3c-fts5-quoted": ('CREATE VIRTUAL TABLE fts_odd USING fts5("a,b", "q""x" UNINDEXED)', [], {"schemaFTS5": {"kind": "quoted"}}),
         "f3b-table-temp": ("CREATE TEMP TABLE st_temp(data BLOB)", [], {"schemaTable": {"name": "st_temp", "schema": "temp", "columns": [('data','BLOB',0,None,0)], "created": True}}),
         "f3b-table-if-not-exists": ("CREATE TABLE IF NOT EXISTS st_existing(ignored TEXT)", [], {"schemaTable": {"name": "st_existing", "schema": "main", "columns": [('n','INT',0,None,0)], "created": False}}),
         "f3b-table-duplicate": ("CREATE TABLE st_existing(ignored TEXT)", [], {"schemaTable": {"name": "st_existing", "schema": "main", "created": False, "error": "already exists", "errorPrefix": "table "}}),
@@ -1162,6 +1167,55 @@ def verify_schema_reference(sql, bindings, expected):
         connection.close()
 
 
+def verify_schema_fts5(sql, bindings, expected):
+    """Check real FTS5 creation, indexing, contextual errors and rollback."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        connection.execute("CREATE VIRTUAL TABLE fts_existing USING fts5(title, body UNINDEXED)")
+        connection.execute("INSERT INTO fts_existing(title,body) VALUES('red apple','hidden secret')")
+        connection.commit()
+        def snapshot():
+            return connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name").fetchall()
+        before = snapshot()
+        connection.execute("BEGIN")
+        kind = expected["kind"]
+        try:
+            connection.execute(sql, bindings)
+        except sqlite3.Error as error:
+            wanted = {"duplicate": "already exists", "reserved": "reserved fts5 column name: rank"}.get(kind)
+            if wanted is None or wanted not in str(error):
+                raise AssertionError(f"unexpected FTS5 native error: {error}") from error
+        else:
+            if kind in ("duplicate", "reserved"):
+                raise AssertionError("expected FTS5 native error was not raised")
+        if kind in ("created", "quoted", "existing"):
+            name = {"created": "fts_created", "quoted": "fts_odd", "existing": "fts_existing"}[kind]
+            expected_columns = ["a,b", 'q"x'] if kind == "quoted" else ["title", "body"]
+            columns = [row[1] for row in connection.execute(f'PRAGMA main.table_info("{name}")')]
+            if columns != expected_columns:
+                raise AssertionError("FTS5 column metadata differs")
+            if kind == "created":
+                connection.execute("INSERT INTO fts_created(title,body) VALUES('red apple','hidden secret')")
+            elif kind == "quoted":
+                connection.execute('INSERT INTO fts_odd("a,b", "q""x") VALUES(?, ?)', ("red apple", "hidden secret"))
+            # Names are fixed fixture constants, never interpolated user input.
+            if connection.execute(f'SELECT count(*) FROM "{name}" WHERE "{name}" MATCH ?', ('red',)).fetchone() != (1,):
+                raise AssertionError("FTS5 indexed column did not match")
+            if connection.execute(f'SELECT count(*) FROM "{name}" WHERE "{name}" MATCH ?', ('secret',)).fetchone() != (0,):
+                raise AssertionError("FTS5 UNINDEXED column unexpectedly matched")
+            if connection.execute(f'SELECT "{expected_columns[1].replace(chr(34), chr(34)*2)}" FROM "{name}"').fetchone() != ('hidden secret',):
+                raise AssertionError("FTS5 UNINDEXED value was not stored")
+        elif snapshot() != before:
+            raise AssertionError("failed FTS5 creation changed schema")
+        connection.rollback()
+        if snapshot() != before or connection.execute("SELECT title,body FROM fts_existing").fetchall() != [('red apple','hidden secret')]:
+            raise AssertionError("FTS5 rollback failed to restore schema and rows")
+    finally:
+        connection.close()
+
+
 def verify_schema_table(sql, bindings, expected):
     """Check column metadata, constraint behavior and rollback in a fresh database."""
     connection = sqlite3.connect(":memory:")
@@ -1670,6 +1724,13 @@ def main():
                     verify_schema_reference(reference_sql, reference_bindings, expected["schemaReference"])
                     verify_schema_reference(sql, bindings, expected["schemaReference"])
                     result.update(status="PASS", outcome="schema-and-rollback", bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
+                if isinstance(expected, dict) and "schemaFTS5" in expected:
+                    verify_schema_fts5(reference_sql, reference_bindings, expected["schemaFTS5"])
+                    verify_schema_fts5(sql, bindings, expected["schemaFTS5"])
+                    outcome = "expected-native-error" if expected["schemaFTS5"]["kind"] in ("duplicate", "reserved") else "fts5-index-and-rollback"
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
                     report["fixtures"].append(result)
                     continue
                 if isinstance(expected, dict) and "schemaTable" in expected:

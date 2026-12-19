@@ -358,4 +358,14 @@ do {
     _ = try statement.emit(limits: SQLLimits(sqlBytes: 1))
     fatalError("Expected byte-budget rejection")
 } catch SQLError.limitExceeded(.sqlBytes) {}
+let fts5Schema = SchemaFTS5Table(QualifiedName("docs_fts"), columns: [
+    SchemaFTS5Column(Identifier("title")), SchemaFTS5Column(Identifier("notes"), unindexed: true)
+], ifNotExists: true)
+let fts5Result = try fts5Schema.emit(profile: .f3c)
+precondition(fts5Result.sql == "CREATE VIRTUAL TABLE IF NOT EXISTS \"docs_fts\" USING fts5 (\"title\", \"notes\" UNINDEXED)")
+precondition(fts5Result.bindings.isEmpty)
+do {
+    _ = try fts5Schema.emit(profile: .f3b)
+    fatalError("Expected F3B FTS5 schema rejection")
+} catch SQLError.unsupportedFeature(.schemaFTS5Table) {}
 print("PASS SQLConsumerWitness: role builder, exact SQL/binds, depth and byte budgets")

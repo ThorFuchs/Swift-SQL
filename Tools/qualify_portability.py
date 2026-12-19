@@ -57,8 +57,9 @@ def tree_hash(root):
 
 def execute(command, log_path, timeout):
     started = time.monotonic()
-    with log_path.open('wb') as log:
-        process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    stderr_path = log_path.with_name(log_path.name + '.stderr')
+    with log_path.open('wb') as stdout, stderr_path.open('wb') as stderr:
+        process = subprocess.Popen(command, cwd=ROOT, stdout=stdout, stderr=stderr, start_new_session=True)
         try:
             process.wait(timeout=timeout)
         except BaseException:
@@ -69,8 +70,12 @@ def execute(command, log_path, timeout):
             process.wait()
             raise
     output = log_path.read_text(errors='replace')
+    diagnostics = stderr_path.read_text(errors='replace')
+    stderr_path.unlink()
+    log_path.write_text(output + diagnostics)
     if process.returncode:
-        raise RuntimeError(f'command failed ({process.returncode}): {output[-4000:]}')
+        raise RuntimeError(f'command failed ({process.returncode}): {(output + diagnostics)[-4000:]}')
+    # Preserve stderr in the log while returning only machine-readable stdout.
     return {'exitCode': process.returncode, 'elapsedSeconds': time.monotonic() - started,
             'logSHA256': digest(log_path)}, output
 

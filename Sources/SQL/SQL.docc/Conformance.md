@@ -24,5 +24,6 @@ Separate experimental drafts specify bounded later subsets:
 [F2C](https://github.com/ThorFuchs/Swift-SQL/blob/work/f1-sql-core/Specification/Swift-SQL-F2C.html),
 [F2D](https://github.com/ThorFuchs/Swift-SQL/blob/work/f1-sql-core/Specification/Swift-SQL-F2D.html),
 [F3A](https://github.com/ThorFuchs/Swift-SQL/blob/work/f1-sql-core/Specification/Swift-SQL-F3A.html) and
-[F3B](https://github.com/ThorFuchs/Swift-SQL/blob/work/f1-sql-core/Specification/Swift-SQL-F3B.html).
+[F3B](https://github.com/ThorFuchs/Swift-SQL/blob/work/f1-sql-core/Specification/Swift-SQL-F3B.html) and
+[F3C](https://github.com/ThorFuchs/Swift-SQL/blob/work/f1-sql-core/Specification/Swift-SQL-F3C.html).
 Their syntax admission and native/provider qualification remain distinct.

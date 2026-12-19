@@ -1569,3 +1569,34 @@ func reusableQueryCanEmitAcrossTasksWithoutSharedState() async throws {
         for try await actual in group { #expect(actual == expected) }
     }
 }
+
+@Test
+func fts5SchemaColumnsRespectProfilesAndBudgets() throws {
+    let statement = SchemaFTS5Table(QualifiedName([Identifier("main"), Identifier("docs")]), columns: [
+        SchemaFTS5Column(Identifier("title")), SchemaFTS5Column(Identifier("body"), unindexed: true)
+    ], ifNotExists: true)
+    let output = try statement.emit(profile: .f3c)
+    #expect(output.sql == "CREATE VIRTUAL TABLE IF NOT EXISTS \"main\".\"docs\" USING fts5 (\"title\", \"body\" UNINDEXED)")
+    #expect(output.bindings.isEmpty)
+    #expect(throws: SQLError.unsupportedFeature(.schemaFTS5Table)) { try statement.emit(profile: .f3b) }
+    #expect(throws: SQLError.unsupportedFeature(.schemaFTS5Table)) { try statement.emit(profile: SQLiteProfile(version: SQLiteVersion(3, 54, 1))) }
+    #expect(SQLiteProfile.f3c.admits(.schemaCreateTable))
+    #expect(try statement.emit(profile: .f3c, limits: SQLLimits(nodes: 4)).sql == output.sql)
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try statement.emit(profile: .f3c, limits: SQLLimits(nodes: 3)) }
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try statement.emit(profile: .f3c, limits: SQLLimits(clauseItems: 1)) }
+    #expect(throws: SQLError.limitExceeded(.sqlBytes)) { try statement.emit(profile: .f3c, limits: SQLLimits(sqlBytes: 10)) }
+    #expect(throws: SQLError.emptyClause(.tableColumns)) { try SchemaFTS5Table(QualifiedName("x"), columns: []).emit(profile: .f3c) }
+    let maximum = SchemaFTS5Table(QualifiedName("x"), columns: Array(repeating: SchemaFTS5Column(Identifier("x")), count: SyntaxLimits.maximumClauseItems))
+    #expect(maximum.columns.count == SyntaxLimits.maximumClauseItems)
+    #expect(try maximum.emit(profile: .f3c).bindings.isEmpty)
+    let many = SchemaFTS5Table(QualifiedName("x"), columns: Array(repeating: SchemaFTS5Column(Identifier("x")), count: SyntaxLimits.maximumClauseItems + 1))
+    #expect(many.columns.isEmpty)
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try many.emit(profile: .f3c) }
+    let invalid = SchemaFTS5Table(QualifiedName([Identifier("a"), Identifier("b"), Identifier("c")]), columns: [SchemaFTS5Column(Identifier("x"))])
+    #expect(invalid.columns.isEmpty)
+    #expect(throws: SQLError.invalidQualification(.schemaObject, components: 3)) { try invalid.emit(profile: .f3c) }
+    let nul = SchemaFTS5Table(QualifiedName("t"), columns: [SchemaFTS5Column(Identifier("bad\0name"))])
+    #expect(throws: SQLError.nulInIdentifier) { try nul.emit(profile: .f3c) }
+    let quoted = SchemaFTS5Table(QualifiedName("s\"t"), columns: [SchemaFTS5Column(Identifier("a,\"b"))])
+    #expect(try quoted.emit(profile: .f3c).sql == "CREATE VIRTUAL TABLE \"s\"\"t\" USING fts5 (\"a,\"\"b\")")
+}

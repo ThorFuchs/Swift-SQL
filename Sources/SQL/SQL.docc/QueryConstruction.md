@@ -679,3 +679,22 @@ let result = try table.emit(profile: .f3b)
 precondition(result.sql == "CREATE TABLE \"items\" (\"id\" INTEGER PRIMARY KEY) WITHOUT ROWID, STRICT")
 precondition(result.bindings.isEmpty)
 ```
+
+## FTS5 virtual tables
+
+The F3C profile admits a bounded FTS5 virtual table with named columns and an
+optional `UNINDEXED` modifier. The result is ``RenderedSchema``; the consumer
+must separately establish native FTS5 availability and authorize execution.
+Tokenizer, content and other module options are outside this subset.
+
+```swift
+import SQL
+
+let schema = SchemaFTS5Table(QualifiedName("documents_fts"), columns: [
+    SchemaFTS5Column(Identifier("title")),
+    SchemaFTS5Column(Identifier("notes"), unindexed: true)
+], ifNotExists: true)
+let result = try schema.emit(profile: .f3c)
+precondition(result.sql == "CREATE VIRTUAL TABLE IF NOT EXISTS \"documents_fts\" USING fts5 (\"title\", \"notes\" UNINDEXED)")
+precondition(result.bindings.isEmpty)
+```

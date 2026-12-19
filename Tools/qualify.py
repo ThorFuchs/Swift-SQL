@@ -33,7 +33,7 @@ def source_hashes():
              ROOT / "Specification/Swift-SQL-F2B.html", ROOT / "Specification/F2C-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2C.html", ROOT / "Specification/F2D-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2D.html", ROOT / "Specification/F3A-FEATURES.json",
-             ROOT / "Specification/Swift-SQL-F3A.html", ROOT / "Specification/F3B-FEATURES.json", ROOT / "Specification/Swift-SQL-F3B.html"]
+             ROOT / "Specification/Swift-SQL-F3A.html", ROOT / "Specification/F3B-FEATURES.json", ROOT / "Specification/Swift-SQL-F3B.html", ROOT / "Specification/F3C-FEATURES.json", ROOT / "Specification/Swift-SQL-F3C.html"]
     for folder in ("Sources", "Tests", "Tools"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
@@ -52,7 +52,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A/F2B/F2C/F2D/F3A/F3B forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A/F2B/F2C/F2D/F3A/F3B/F3C forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -516,6 +516,17 @@ def main():
                 or "withoutRowid: Bool = false, strict: Bool = false" not in table_source):
             raise RuntimeError("F3B table option ledger differs from its declared forms")
         report["f3bFeatures"] = f3b
+        f3c = json.loads((ROOT / "Specification/F3C-FEATURES.json").read_text())
+        fts5_table = f3c["fts5Table"]
+        if (f3c["profile"] != "SQLiteProfile.f3c" or f3c["sqliteProfileVersion"] != "3.54.1"
+                or fts5_table["feature"] != "schemaFTS5Table" or fts5_table["rule"] != "F3C-D01"
+                or fts5_table["module"] != "fts5" or fts5_table["nameComponents"] != "1..2"
+                or fts5_table["columnForms"] != ["identifier", "identifier UNINDEXED"]
+                or fts5_table["ifNotExists"] is not True or fts5_table["bindings"] != "forbidden"
+                or fts5_table["resultType"] != "RenderedSchema"
+                or fts5_table["nativeCases"] != ["f3c-fts5-columns", "f3c-fts5-if-not-exists", "f3c-fts5-duplicate", "f3c-fts5-reserved", "f3c-fts5-quoted"]):
+            raise RuntimeError("F3C FTS5 table ledger differs from its declared forms")
+        report["f3cFeatures"] = f3c
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False

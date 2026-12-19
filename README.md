@@ -109,7 +109,7 @@ and execution gates remain open.
 ## Language documentation
 
 - [DocC catalog](Sources/SQL/SQL.docc/SQL.md): authored API reference and nine topical guides.
-- [Language specifications and feature registers](Specification/README.md): F1 and experimental F2A–F3B subsets.
+- [Language specifications and feature registers](Specification/README.md): F1 and experimental F2A–F3C subsets.
 - [Swift-SQL F1 Language Specification](Specification/Swift-SQL-F1.html): normative,
   standalone project Editor's Draft in W3C-style HTML, with stable rule IDs,
   grammar and linked conformance witnesses. Not a W3C publication.

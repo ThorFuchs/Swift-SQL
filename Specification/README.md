@@ -38,6 +38,7 @@ authority. Each draft and its feature ledger describe a partial subset:
 | F2D | [JSON and FTS5](Swift-SQL-F2D.html) | [Features](F2D-FEATURES.json) |
 | F3A | [Mutations](Swift-SQL-F3A.html) | [Features](F3A-FEATURES.json) |
 | F3B | [Schema](Swift-SQL-F3B.html) | [Features](F3B-FEATURES.json) |
+| F3C | [FTS5 schema](Swift-SQL-F3C.html) | [Features](F3C-FEATURES.json) |
 
 See the [capability audit](../Documentation/CAPABILITY-AUDIT.md) for the
 current cross-profile overview, independent evidence and open gates.

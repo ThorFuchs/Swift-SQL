@@ -5,8 +5,8 @@ Feature-Branch `work/f1-sql-core` auf `abb54e4d756d3cded225e124c9b29978a6af7a18`
 dieses Audit ergänzt eine Abdeckungskorrektur im selben Arbeitsstand. Die API
 ist experimentell. Das Dokument beschreibt vorhandene, ausdrücklich begrenzte
 Teilformen und ihre Belege, keine vollständige SQLite-Konformität oder Freigabe.
-Links zu späteren Builder-Messungen wurden nach dem ursprünglichen Audit
-ergänzt; dessen Hashbeleg gilt für die damalige Dokumentfassung.
+Spätere Builder-Messungen und die begrenzte F3C-Erweiterung wurden nach dem
+ursprünglichen Audit ergänzt; dessen Hashbeleg gilt für die damalige Dokumentfassung.
 
 ## Kurzüberblick
 
@@ -33,7 +33,7 @@ Schema (`D`), Administration (`A`), Funktionen (`FN`), JSON (`J`), Volltext
 für konkrete Einträge und Evidenzverweise bleibt das
 [Familien-Ledger](../Handoff/FAMILY-LEDGER.json). Der Matrixgenerator wird auch
 im CI-Skript auf Übereinstimmung geprüft. Nach der unten dokumentierten
-Abstimmung stehen **98 auf PARTIAL**, **18 auf HOLD**, je **6 auf OWNER bzw.
+F3C-Erweiterung stehen **100 auf PARTIAL**, **16 auf HOLD**, je **6 auf OWNER bzw.
 DEFERRED** und **4 auf EXCLUDED**. Kein Eintrag ist als familienweit `PASS`
 markiert. Diese Zahlen sind keine Prozent- oder Fertigstellungsquote: Eine
 Familie kann mehrere unterschiedlich qualifizierte Formen enthalten.
@@ -43,12 +43,12 @@ Familie kann mehrere unterschiedlich qualifizierte Formen enthalten.
 Die festen Profile erweitern sich kumulativ:
 
 ```text
-baseline → f2a → f2b → f2c → f2d → f3a → f3b
+baseline → f2a → f2b → f2c → f2d → f3a → f3b → f3c
 ```
 
 Alle festen Profile nennen aktuell SQLite 3.54.1 als Syntaxziel. `emit()`
 verwendet standardmäßig `.baseline`; spätere Formen müssen ausdrücklich über
-`emit(profile: .f2a)` bis `.f3b` angefordert werden. Ein allein mit
+`emit(profile: .f2a)` bis `.f3c` angefordert werden. Ein allein mit
 `SQLiteProfile(version:)` erzeugtes Versionsprofil schaltet die späteren
 experimentellen Wellen nicht frei. `admits` prüft Syntaxzulassung, nicht die
 Version einer verbundenen Engine oder das Vorhandensein einer Extension.
@@ -64,6 +64,7 @@ Siehe [Profilimplementierung](../Sources/SQL/Dialects/SQLiteProfile.swift) und
 | `.f2d` | Ausgewählte JSON-/JSONB-Skalar-, Mutations-, Aggregat- und Tabellenfunktionen sowie FTS5-Abfrage-/Hilfsfunktionen. | Eine passende native JSON-/FTS5-Fähigkeit und ein vorhandener Provider sind gesondert nötig. |
 | `.f3a` | Strukturierte INSERT-, UPDATE- und DELETE-Teilmengen, RETURNING und begrenztes UPSERT. | Keine vollständige DML-Grammatik; Ausführung ist separat. |
 | `.f3b` | Strukturierte CREATE-/ALTER-/DROP-Teilmengen für Tabellen, Indizes und Views. | Keine vollständige Schema-Grammatik; native Zulässigkeit und Schema-Ausführung bleiben separat. |
+| `.f3c` | FTS5-Tabellendefinition mit benannten Spalten, optional UNINDEXED und IF NOT EXISTS. | FTS5 muss nativ verfügbar sein; Moduloptionen und Ausführung bleiben separat. |
 
 Die vollständigen Signaturen stehen in [F1-Funktionen](../Specification/F1-FUNCTIONS.json),
 [F2A-Funktionen](../Specification/F2A-FUNCTIONS.json) und den
@@ -109,8 +110,10 @@ Tabellenabfrage mit einem Suchargument und ausgewählte Hilfsfunktionen wie
 
 Die Oracle-Tests haben ausgewählte JSON- und FTS5-Formen auf dem aufgezeichneten
 SQLite-Build tatsächlich ausgeführt. Das registriert keine Extension beim
-Consumer und beweist keine Verfügbarkeit auf anderen Plattformen. Strukturierte
-`CREATE VIRTUAL TABLE ... USING fts5`-Definitionen sind weiterhin `HOLD`.
+Consumer und beweist keine Verfügbarkeit auf anderen Plattformen. Die begrenzte F3C-Form für `CREATE VIRTUAL TABLE ... USING fts5`
+unterstützt benannte Spalten, `UNINDEXED` und `IF NOT EXISTS`; Tokenizer- und
+weitere Moduloptionen bleiben offen. Siehe [F3C](../Specification/Swift-SQL-F3C.html)
+und den [Qualifikationsbeleg](../Evidence/F3C/fts5-table.json).
 JSON-Ausdrücke in generierten Spalten und einem partiellen Ausdrucksindex sind
 nur für die konkret belegten Fälle abgedeckt.
 

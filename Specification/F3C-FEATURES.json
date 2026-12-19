@@ -1,0 +1,17 @@
+{
+  "profile": "SQLiteProfile.f3c",
+  "sqliteProfileVersion": "3.54.1",
+  "scope": "Fixed FTS5 module with nonempty named columns and optional UNINDEXED; no arbitrary modules or module options",
+  "fts5Table": {
+    "feature": "schemaFTS5Table",
+    "rule": "F3C-D01",
+    "module": "fts5",
+    "nameComponents": "1..2",
+    "columnForms": ["identifier", "identifier UNINDEXED"],
+    "ifNotExists": true,
+    "bindings": "forbidden",
+    "resultType": "RenderedSchema",
+    "nativeCases": ["f3c-fts5-columns", "f3c-fts5-if-not-exists", "f3c-fts5-duplicate", "f3c-fts5-reserved", "f3c-fts5-quoted"],
+    "source": "https://www.sqlite.org/fts5.html"
+  }
+}

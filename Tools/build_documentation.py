@@ -70,13 +70,16 @@ def main():
 
     def run(label, command):
         process = subprocess.run([str(x) for x in command], cwd=ROOT, text=True,
-                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
-        (output / (label + ".log")).write_text(process.stdout)
+                                 capture_output=True, timeout=300)
+        combined = process.stdout + process.stderr
+        (output / (label + ".log")).write_text(combined)
         receipt["steps"].append({"label": label, "exitCode": process.returncode})
         if process.returncode:
-            print(process.stdout)
+            print(combined)
             raise RuntimeError(label)
         print(f"PASS {label}", flush=True)
+        # Machine-readable stdout such as --show-bin-path must not include
+        # warnings emitted on stderr, but both streams remain in the log.
         return process.stdout
 
     try:

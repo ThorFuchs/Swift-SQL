@@ -119,6 +119,23 @@ struct SQLiteEmitter {
         return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
+    mutating func emit(_ statement: SchemaFTS5Table) throws(SQLError) -> RenderedSchema {
+        try validateLimits()
+        if let error = statement.diagnostic { throw error }
+        guard profile.admits(.schemaFTS5Table) else { throw .unsupportedFeature(.schemaFTS5Table) }
+        try visit(); try write("CREATE VIRTUAL TABLE ")
+        if statement.ifNotExists { try write("IF NOT EXISTS ") }
+        try visit(); try qualified(statement.name, role: .schemaObject)
+        try listSize(statement.columns.count); try write(" USING fts5 (")
+        for (index, column) in statement.columns.enumerated() {
+            if index != 0 { try write(", ") }
+            try visit(); try identifier(column.name)
+            if column.unindexed { try write(" UNINDEXED") }
+        }
+        try write(")")
+        return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
     private mutating func schemaColumn(_ column: SchemaColumn) throws(SQLError) {
         try visit(); try identifier(column.name)
         if let type = column.type { try write(" "); try write(type.rawValue) }
