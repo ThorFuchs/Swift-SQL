@@ -1,6 +1,6 @@
 # FTS5 missing-module control
 
-`no_fts_control.py` executes the actual `f3c-fts5-columns` emitted fixture on
+`no_fts_control.py` executes the actual `f3c-fts5-columns` and `f3c-options-full-0` emitted fixtures on
 SQLite 3.54.1 deliberately built without `SQLITE_ENABLE_FTS5`. It verifies the
 loaded shared-library path, native version, absent compile option, the expected
 `no such module: fts5` error and unchanged schema. This is a separate capability

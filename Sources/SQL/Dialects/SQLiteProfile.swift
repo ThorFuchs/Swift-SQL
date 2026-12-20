@@ -132,6 +132,8 @@ public enum SQLiteFeature: String, Sendable {
     case schemaTableOptions
     /// Structured FTS5 virtual-table columns; native FTS5 availability is separate.
     case schemaFTS5Table
+    /// The closed FTS5 detail and columnsize schema options.
+    case schemaFTS5Options
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -243,6 +245,7 @@ public struct SQLiteProfile: Sendable {
         case .schemaAlterAddColumn: f3bEnabled
         case .schemaTableOptions: f3bEnabled
         case .schemaFTS5Table: f3cEnabled
+        case .schemaFTS5Options: f3cEnabled
         }
     }
 }

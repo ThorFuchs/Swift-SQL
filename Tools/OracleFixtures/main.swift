@@ -143,6 +143,20 @@ private func table(_ name: String, as alias: String? = nil) -> TableReference {
     TableReference(QualifiedName(name), alias: alias.map(Identifier.init))
 }
 
+private func fts5OptionFixtures() throws -> [Fixture] {
+    let columns = [SchemaFTS5Column(Identifier("title")), SchemaFTS5Column(Identifier("body"))]
+    let details: [(String, SchemaFTS5Detail)] = [("full", .full), ("column", .column), ("none", .rowIDsOnly)]
+    var result: [Fixture] = []
+    for (name, detail) in details {
+        for size in [false, true] {
+            result.append(try Fixture("f3c-options-\(name)-\(size ? 1 : 0)", SchemaFTS5Table(QualifiedName("fts_options"), columns: columns, detail: detail, columnSize: size)))
+        }
+    }
+    result.append(try Fixture("f3c-options-detail-only", SchemaFTS5Table(QualifiedName("fts_options"), columns: columns, detail: .column)))
+    result.append(try Fixture("f3c-options-columnsize-only", SchemaFTS5Table(QualifiedName("fts_options"), columns: columns, columnSize: false)))
+    return result
+}
+
 private func fixtures() throws -> [Fixture] {
     let null = SQL.Expression.literal(.null)
     let a = column("a")
@@ -190,7 +204,7 @@ private func fixtures() throws -> [Fixture] {
     let rankDefinition = NamedWindow(rankWindow, WindowSpec(base: baseWindow, orderBy: [WindowOrdering(column("val")), WindowOrdering(column("id"))]))
     let partitionDefinition = NamedWindow(baseWindow, WindowSpec(partitionBy: [column("grp")]))
     let sortedNumbers = Select([item(column("n"))]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])
-    return try [
+    let base: [Fixture] = try [
         Fixture("f3a-update-query-tuple", Update(QualifiedName("mut_items"), contributions: [
             .queryTuple(QueryTupleAssignment([Identifier("id"), Identifier("label")], query: .select(Select([item(.bind(.integer(2))), item(.bind(.text("new")))]))))
         ]).where(.binary(column("id"), .equal, .bind(.integer(1))))
@@ -1163,6 +1177,7 @@ private func fixtures() throws -> [Fixture] {
             item(.between(null, lower: integer(1), upper: integer(3), negated: true)),
         ])),
     ]
+    return try base + fts5OptionFixtures()
 }
 
 let encoder = JSONEncoder()

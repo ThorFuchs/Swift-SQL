@@ -1,17 +1,64 @@
 {
   "profile": "SQLiteProfile.f3c",
   "sqliteProfileVersion": "3.54.1",
-  "scope": "Fixed FTS5 module with nonempty named columns and optional UNINDEXED; no arbitrary modules or module options",
+  "scope": "Fixed FTS5 module with named columns, optional UNINDEXED, detail and columnsize; no arbitrary modules or other module options",
   "fts5Table": {
     "feature": "schemaFTS5Table",
     "rule": "F3C-D01",
     "module": "fts5",
     "nameComponents": "1..2",
-    "columnForms": ["identifier", "identifier UNINDEXED"],
+    "columnForms": [
+      "identifier",
+      "identifier UNINDEXED"
+    ],
     "ifNotExists": true,
     "bindings": "forbidden",
     "resultType": "RenderedSchema",
-    "nativeCases": ["f3c-fts5-columns", "f3c-fts5-if-not-exists", "f3c-fts5-duplicate", "f3c-fts5-reserved", "f3c-fts5-quoted"],
+    "nativeCases": [
+      "f3c-fts5-columns",
+      "f3c-fts5-if-not-exists",
+      "f3c-fts5-duplicate",
+      "f3c-fts5-reserved",
+      "f3c-fts5-quoted"
+    ],
     "source": "https://www.sqlite.org/fts5.html"
+  },
+  "fts5Options": {
+    "feature": "schemaFTS5Options",
+    "rule": "F3C-D02",
+    "detail": [
+      {
+        "case": "full",
+        "sql": "full"
+      },
+      {
+        "case": "column",
+        "sql": "column"
+      },
+      {
+        "case": "rowIDsOnly",
+        "sql": "none"
+      }
+    ],
+    "columnSize": {
+      "false": "0",
+      "true": "1"
+    },
+    "omission": "omit option and retain SQLite default",
+    "emissionOrder": [
+      "detail",
+      "columnsize"
+    ],
+    "nativeCases": [
+      "f3c-options-full-0",
+      "f3c-options-full-1",
+      "f3c-options-column-0",
+      "f3c-options-column-1",
+      "f3c-options-none-0",
+      "f3c-options-none-1",
+      "f3c-options-detail-only",
+      "f3c-options-columnsize-only"
+    ],
+    "source": "https://www.sqlite.org/fts5.html#the_detail_option"
   }
 }

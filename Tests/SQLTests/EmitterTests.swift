@@ -1600,3 +1600,36 @@ func fts5SchemaColumnsRespectProfilesAndBudgets() throws {
     let quoted = SchemaFTS5Table(QualifiedName("s\"t"), columns: [SchemaFTS5Column(Identifier("a,\"b"))])
     #expect(try quoted.emit(profile: .f3c).sql == "CREATE VIRTUAL TABLE \"s\"\"t\" USING fts5 (\"a,\"\"b\")")
 }
+
+@Test
+func fts5SchemaOptionsAreTypedOrderedAndBounded() throws {
+    let column = SchemaFTS5Column(Identifier("title"))
+    let options: [(SchemaFTS5Detail, String)] = [(.full, "full"), (.column, "column"), (.rowIDsOnly, "none")]
+    for (detail, spelling) in options {
+        for columnSize in [false, true] {
+            let table = SchemaFTS5Table(QualifiedName("docs"), columns: [column], detail: detail, columnSize: columnSize)
+            let result = try table.emit(profile: .f3c)
+            #expect(result.sql == "CREATE VIRTUAL TABLE \"docs\" USING fts5 (\"title\", detail=\(spelling), columnsize=\(columnSize ? 1 : 0))")
+            #expect(result.bindings.isEmpty)
+            #expect(throws: SQLError.unsupportedFeature(.schemaFTS5Table)) { try table.emit(profile: .f3b) }
+            #expect(throws: SQLError.limitExceeded(.nodes)) { try table.emit(profile: .f3c, limits: SQLLimits(nodes: 4)) }
+            #expect(try table.emit(profile: .f3c, limits: SQLLimits(nodes: 5)).sql == result.sql)
+            #expect(throws: SQLError.limitExceeded(.clauseItems)) { try table.emit(profile: .f3c, limits: SQLLimits(clauseItems: 2)) }
+            #expect(throws: SQLError.limitExceeded(.sqlBytes)) { try table.emit(profile: .f3c, limits: SQLLimits(sqlBytes: result.sql.utf8.count - 1)) }
+        }
+    }
+    let onlyDetail = SchemaFTS5Table(QualifiedName("docs"), columns: [column], detail: .column)
+    let onlySize = SchemaFTS5Table(QualifiedName("docs"), columns: [column], columnSize: false)
+    #expect(try onlyDetail.emit(profile: .f3c).sql.hasSuffix("(\"title\", detail=column)"))
+    #expect(try onlySize.emit(profile: .f3c).sql.hasSuffix("(\"title\", columnsize=0)"))
+    #expect(SQLiteProfile.f3c.admits(.schemaFTS5Options))
+    #expect(!SQLiteProfile.f3b.admits(.schemaFTS5Options))
+    let maxColumns = Array(repeating: column, count: SyntaxLimits.maximumClauseItems - 2)
+    let maximum = SchemaFTS5Table(QualifiedName("docs"), columns: maxColumns, detail: .full, columnSize: true)
+    #expect(try maximum.emit(profile: .f3c).bindings.isEmpty)
+    let excessive = SchemaFTS5Table(QualifiedName("docs"), columns: maxColumns + [column], detail: .full, columnSize: true)
+    #expect(excessive.columns.isEmpty && excessive.detail == nil && excessive.columnSize == nil)
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try excessive.emit(profile: .f3c) }
+    let empty = SchemaFTS5Table(QualifiedName("docs"), columns: [], detail: .full, columnSize: false)
+    #expect(throws: SQLError.emptyClause(.tableColumns)) { try empty.emit(profile: .f3c) }
+}

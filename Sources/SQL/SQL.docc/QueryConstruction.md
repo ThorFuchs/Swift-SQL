@@ -685,7 +685,7 @@ precondition(result.bindings.isEmpty)
 The F3C profile admits a bounded FTS5 virtual table with named columns and an
 optional `UNINDEXED` modifier. The result is ``RenderedSchema``; the consumer
 must separately establish native FTS5 availability and authorize execution.
-Tokenizer, content and other module options are outside this subset.
+Tokenizer, content, prefix and other unlisted module options are outside this subset.
 
 ```swift
 import SQL
@@ -696,5 +696,20 @@ let schema = SchemaFTS5Table(QualifiedName("documents_fts"), columns: [
 ], ifNotExists: true)
 let result = try schema.emit(profile: .f3c)
 precondition(result.sql == "CREATE VIRTUAL TABLE IF NOT EXISTS \"documents_fts\" USING fts5 (\"title\", \"notes\" UNINDEXED)")
+precondition(result.bindings.isEmpty)
+```
+
+FTS5 detail and columnsize are explicit closed options. Reducing detail changes
+which native FTS5 queries are supported; it does not change consumer policy.
+Omitting either option preserves SQLite's default.
+
+```swift
+import SQL
+
+let options = SchemaFTS5Table(QualifiedName("docs_fts"), columns: [
+    SchemaFTS5Column(Identifier("body"))
+], detail: .column, columnSize: false)
+let result = try options.emit(profile: .f3c)
+precondition(result.sql == "CREATE VIRTUAL TABLE \"docs_fts\" USING fts5 (\"body\", detail=column, columnsize=0)")
 precondition(result.bindings.isEmpty)
 ```

@@ -526,6 +526,14 @@ def main():
                 or fts5_table["resultType"] != "RenderedSchema"
                 or fts5_table["nativeCases"] != ["f3c-fts5-columns", "f3c-fts5-if-not-exists", "f3c-fts5-duplicate", "f3c-fts5-reserved", "f3c-fts5-quoted"]):
             raise RuntimeError("F3C FTS5 table ledger differs from its declared forms")
+        fts5_options = f3c["fts5Options"]
+        if (fts5_options["feature"] != "schemaFTS5Options" or fts5_options["rule"] != "F3C-D02"
+                or fts5_options["detail"] != [{"case": "full", "sql": "full"}, {"case": "column", "sql": "column"}, {"case": "rowIDsOnly", "sql": "none"}]
+                or fts5_options["columnSize"] != {"false": "0", "true": "1"}
+                or fts5_options["omission"] != "omit option and retain SQLite default"
+                or fts5_options["emissionOrder"] != ["detail", "columnsize"]
+                or fts5_options["nativeCases"] != ["f3c-options-full-0", "f3c-options-full-1", "f3c-options-column-0", "f3c-options-column-1", "f3c-options-none-0", "f3c-options-none-1", "f3c-options-detail-only", "f3c-options-columnsize-only"]):
+            raise RuntimeError("F3C FTS5 option ledger differs from its declared forms")
         report["f3cFeatures"] = f3c
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]

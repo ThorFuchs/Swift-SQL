@@ -5,7 +5,7 @@ Feature-Branch `work/f1-sql-core` auf `abb54e4d756d3cded225e124c9b29978a6af7a18`
 dieses Audit ergänzt eine Abdeckungskorrektur im selben Arbeitsstand. Die API
 ist experimentell. Das Dokument beschreibt vorhandene, ausdrücklich begrenzte
 Teilformen und ihre Belege, keine vollständige SQLite-Konformität oder Freigabe.
-Spätere Builder-Messungen und die begrenzte F3C-Erweiterung wurden nach dem
+Spätere Builder-Messungen und begrenzte F3C-Erweiterungen wurden nach dem
 ursprünglichen Audit ergänzt; dessen Hashbeleg gilt für die damalige Dokumentfassung.
 
 ## Kurzüberblick
@@ -64,7 +64,7 @@ Siehe [Profilimplementierung](../Sources/SQL/Dialects/SQLiteProfile.swift) und
 | `.f2d` | Ausgewählte JSON-/JSONB-Skalar-, Mutations-, Aggregat- und Tabellenfunktionen sowie FTS5-Abfrage-/Hilfsfunktionen. | Eine passende native JSON-/FTS5-Fähigkeit und ein vorhandener Provider sind gesondert nötig. |
 | `.f3a` | Strukturierte INSERT-, UPDATE- und DELETE-Teilmengen, RETURNING und begrenztes UPSERT. | Keine vollständige DML-Grammatik; Ausführung ist separat. |
 | `.f3b` | Strukturierte CREATE-/ALTER-/DROP-Teilmengen für Tabellen, Indizes und Views. | Keine vollständige Schema-Grammatik; native Zulässigkeit und Schema-Ausführung bleiben separat. |
-| `.f3c` | FTS5-Tabellendefinition mit benannten Spalten, optional UNINDEXED und IF NOT EXISTS. | FTS5 muss nativ verfügbar sein; Moduloptionen und Ausführung bleiben separat. |
+| `.f3c` | FTS5-Tabellendefinition mit benannten Spalten, UNINDEXED, IF NOT EXISTS sowie typisierten detail-/columnsize-Optionen. | FTS5 muss nativ verfügbar sein; weitere Moduloptionen und Ausführung bleiben separat. |
 
 Die vollständigen Signaturen stehen in [F1-Funktionen](../Specification/F1-FUNCTIONS.json),
 [F2A-Funktionen](../Specification/F2A-FUNCTIONS.json) und den
@@ -111,9 +111,10 @@ Tabellenabfrage mit einem Suchargument und ausgewählte Hilfsfunktionen wie
 Die Oracle-Tests haben ausgewählte JSON- und FTS5-Formen auf dem aufgezeichneten
 SQLite-Build tatsächlich ausgeführt. Das registriert keine Extension beim
 Consumer und beweist keine Verfügbarkeit auf anderen Plattformen. Die begrenzte F3C-Form für `CREATE VIRTUAL TABLE ... USING fts5`
-unterstützt benannte Spalten, `UNINDEXED` und `IF NOT EXISTS`; Tokenizer- und
+unterstützt benannte Spalten, `UNINDEXED`, `IF NOT EXISTS` sowie `detail` und `columnsize`; Tokenizer- und
 weitere Moduloptionen bleiben offen. Siehe [F3C](../Specification/Swift-SQL-F3C.html)
-und den [Qualifikationsbeleg](../Evidence/F3C/fts5-table.json).
+und die Qualifikationsbelege für [Tabellen](../Evidence/F3C/fts5-table.json)
+und [Optionen](../Evidence/F3C/fts5-detail-columnsize.json).
 JSON-Ausdrücke in generierten Spalten und einem partiellen Ausdrucksindex sind
 nur für die konkret belegten Fälle abgedeckt.
 

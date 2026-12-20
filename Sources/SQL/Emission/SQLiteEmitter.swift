@@ -126,11 +126,20 @@ struct SQLiteEmitter {
         try visit(); try write("CREATE VIRTUAL TABLE ")
         if statement.ifNotExists { try write("IF NOT EXISTS ") }
         try visit(); try qualified(statement.name, role: .schemaObject)
-        try listSize(statement.columns.count); try write(" USING fts5 (")
+        let optionCount = (statement.detail == nil ? 0 : 1) + (statement.columnSize == nil ? 0 : 1)
+        try listSize(statement.columns.count + optionCount); try write(" USING fts5 (")
         for (index, column) in statement.columns.enumerated() {
             if index != 0 { try write(", ") }
             try visit(); try identifier(column.name)
             if column.unindexed { try write(" UNINDEXED") }
+        }
+        if let detail = statement.detail {
+            guard profile.admits(.schemaFTS5Options) else { throw .unsupportedFeature(.schemaFTS5Options) }
+            try visit(); try write(", detail="); try write(detail.rawValue)
+        }
+        if let columnSize = statement.columnSize {
+            guard profile.admits(.schemaFTS5Options) else { throw .unsupportedFeature(.schemaFTS5Options) }
+            try visit(); try write(columnSize ? ", columnsize=1" : ", columnsize=0")
         }
         try write(")")
         return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)

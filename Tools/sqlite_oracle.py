@@ -168,6 +168,14 @@ def reference_cases():
         "f3b-options-missing-type": ("CREATE TABLE st_options(val) STRICT", [], {"schemaTable": {"name": "st_options", "schema": "main", "created": False, "error": "missing datatype"}}),
         "f3b-table-constraints": ("CREATE TABLE st_created(id INTEGER PRIMARY KEY, label TEXT NOT NULL UNIQUE)", [], {"schemaTable": {"name": "st_created", "schema": "main", "columns": [('id','INTEGER',0,None,1),('label','TEXT',1,None,0)], "created": True, "constraints": True}}),
         "f3b-table-types": ("CREATE TABLE st_types(i INTEGER, r REAL, t TEXT, b BLOB, n NUMERIC, x)", [], {"schemaTable": {"name": "st_types", "schema": "main", "columns": [('i','INTEGER',0,None,0),('r','REAL',0,None,0),('t','TEXT',0,None,0),('b','BLOB',0,None,0),('n','NUMERIC',0,None,0),('x','',0,None,0)], "created": True}}),
+        "f3c-options-full-0": ("CREATE VIRTUAL TABLE fts_options USING fts5(title, body, detail=full, columnsize=0)", [], {"schemaFTS5Options": {"detail": "full", "columnSize": False}}),
+        "f3c-options-full-1": ("CREATE VIRTUAL TABLE fts_options USING fts5(title, body, detail=full, columnsize=1)", [], {"schemaFTS5Options": {"detail": "full", "columnSize": True}}),
+        "f3c-options-column-0": ("CREATE VIRTUAL TABLE fts_options USING fts5(title, body, detail=column, columnsize=0)", [], {"schemaFTS5Options": {"detail": "column", "columnSize": False}}),
+        "f3c-options-column-1": ("CREATE VIRTUAL TABLE fts_options USING fts5(title, body, detail=column, columnsize=1)", [], {"schemaFTS5Options": {"detail": "column", "columnSize": True}}),
+        "f3c-options-none-0": ("CREATE VIRTUAL TABLE fts_options USING fts5(title, body, detail=none, columnsize=0)", [], {"schemaFTS5Options": {"detail": "none", "columnSize": False}}),
+        "f3c-options-none-1": ("CREATE VIRTUAL TABLE fts_options USING fts5(title, body, detail=none, columnsize=1)", [], {"schemaFTS5Options": {"detail": "none", "columnSize": True}}),
+        "f3c-options-detail-only": ("CREATE VIRTUAL TABLE fts_options USING fts5(title, body, detail=column)", [], {"schemaFTS5Options": {"detail": "column", "columnSize": True}}),
+        "f3c-options-columnsize-only": ("CREATE VIRTUAL TABLE fts_options USING fts5(title, body, columnsize=0)", [], {"schemaFTS5Options": {"detail": "full", "columnSize": False}}),
         "f3c-fts5-columns": ("CREATE VIRTUAL TABLE main.fts_created USING fts5(title, body UNINDEXED)", [], {"schemaFTS5": {"kind": "created"}}),
         "f3c-fts5-if-not-exists": ("CREATE VIRTUAL TABLE IF NOT EXISTS fts_existing USING fts5(ignored)", [], {"schemaFTS5": {"kind": "existing"}}),
         "f3c-fts5-duplicate": ("CREATE VIRTUAL TABLE fts_existing USING fts5(ignored)", [], {"schemaFTS5": {"kind": "duplicate"}}),
@@ -1167,6 +1175,50 @@ def verify_schema_reference(sql, bindings, expected):
         connection.close()
 
 
+def verify_fts5_options(sql, bindings, expected):
+    """Check actual FTS5 query restrictions, docsize storage and rollback."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        before = connection.execute("SELECT type,name,sql FROM sqlite_schema ORDER BY name").fetchall()
+        connection.execute("BEGIN")
+        connection.execute(sql, bindings)
+        columns = [row[1] for row in connection.execute("PRAGMA table_info(fts_options)")]
+        if columns != ["title", "body"]:
+            raise AssertionError("FTS5 option fixture column metadata differs")
+        docsize = connection.execute("SELECT count(*) FROM sqlite_schema WHERE name='fts_options_docsize'").fetchone()[0]
+        if bool(docsize) != expected["columnSize"]:
+            raise AssertionError("FTS5 columnsize shadow table differs")
+        connection.executemany("INSERT INTO fts_options(title,body) VALUES (?,?)", [("red apple", "blue berry"), ("blue sky", "red apple")])
+        def search(query):
+            return connection.execute("SELECT rowid FROM fts_options WHERE fts_options MATCH ? ORDER BY rowid", (query,)).fetchall()
+        if search("red") != [(1,), (2,)]:
+            raise AssertionError("FTS5 basic query differs")
+        def expect_native_error(query, message):
+            try:
+                search(query)
+            except sqlite3.OperationalError as error:
+                if message not in str(error):
+                    raise AssertionError("unexpected FTS5 option error") from error
+            else:
+                raise AssertionError("expected FTS5 option error did not occur")
+        if expected["detail"] == "full":
+            if search('"red apple"') != [(1,), (2,)]:
+                raise AssertionError("FTS5 phrase query differs")
+        else:
+            expect_native_error('"red apple"', "phrase queries are not supported")
+        if expected["detail"] == "none":
+            expect_native_error('title:red', "column queries are not supported")
+        elif search('title:red') != [(1,)]:
+            raise AssertionError("FTS5 column query differs")
+        connection.rollback()
+        if connection.execute("SELECT type,name,sql FROM sqlite_schema ORDER BY name").fetchall() != before:
+            raise AssertionError("FTS5 option rollback did not restore schema")
+    finally:
+        connection.close()
+
+
 def verify_schema_fts5(sql, bindings, expected):
     """Check real FTS5 creation, indexing, contextual errors and rollback."""
     connection = sqlite3.connect(":memory:")
@@ -1724,6 +1776,12 @@ def main():
                     verify_schema_reference(reference_sql, reference_bindings, expected["schemaReference"])
                     verify_schema_reference(sql, bindings, expected["schemaReference"])
                     result.update(status="PASS", outcome="schema-and-rollback", bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
+                if isinstance(expected, dict) and "schemaFTS5Options" in expected:
+                    verify_fts5_options(reference_sql, reference_bindings, expected["schemaFTS5Options"])
+                    verify_fts5_options(sql, bindings, expected["schemaFTS5Options"])
+                    result.update(status="PASS", outcome="fts5-options-query-and-rollback", bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
                     report["fixtures"].append(result)
                     continue
                 if isinstance(expected, dict) and "schemaFTS5" in expected:

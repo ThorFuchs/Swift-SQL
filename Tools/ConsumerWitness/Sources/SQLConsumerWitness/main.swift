@@ -368,4 +368,8 @@ do {
     _ = try fts5Schema.emit(profile: .f3b)
     fatalError("Expected F3B FTS5 schema rejection")
 } catch SQLError.unsupportedFeature(.schemaFTS5Table) {}
+let fts5Options = SchemaFTS5Table(QualifiedName("search"), columns: [SchemaFTS5Column(Identifier("body"))], detail: .rowIDsOnly, columnSize: false)
+let fts5OptionsOutput = try fts5Options.emit(profile: .f3c)
+precondition(fts5OptionsOutput.sql == "CREATE VIRTUAL TABLE \"search\" USING fts5 (\"body\", detail=none, columnsize=0)")
+precondition(fts5OptionsOutput.bindings.isEmpty)
 print("PASS SQLConsumerWitness: role builder, exact SQL/binds, depth and byte budgets")

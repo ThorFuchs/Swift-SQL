@@ -31,6 +31,9 @@ preparation still checks actual schema, affinity, extensions and permissions.
 ### Statement syntax
 
 - ``Select``
+- ``SchemaFTS5Table``
+- ``SchemaFTS5Column``
+- ``SchemaFTS5Detail``
 - ``Selection``
 - ``TableReference``
 - ``Join``
