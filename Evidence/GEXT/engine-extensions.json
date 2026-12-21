@@ -1,0 +1,472 @@
+{
+  "wave": "G-EXT",
+  "status": "PARTIAL",
+  "scope": "FN07/X01: SQLite math functions, percentile aggregates and rtree/rtree_i32 tables under SQLiteProfile.engineExtensions",
+  "baselineCommit": "5f24c05",
+  "recordedAtUTC": "2026-12-21T04:00:15.644170+00:00",
+  "ruleIDs": [
+    "GEXT-E01",
+    "GEXT-E02",
+    "GEXT-E03"
+  ],
+  "swift": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "target": {
+    "triple": "x86_64-unknown-linux-gnu",
+    "unversionedTriple": "x86_64-unknown-linux-gnu",
+    "moduleTriple": "x86_64-unknown-linux-gnu",
+    "platform": "linux",
+    "arch": "x86_64",
+    "pointerWidthInBits": 64,
+    "pointerWidthInBytes": 8,
+    "compatibilityLibraries": [],
+    "openbsdBTCFIEnabled": false,
+    "librariesRequireRPath": false
+  },
+  "debug": "Test run with 117 tests in 0 suites passed after 0.440 seconds.",
+  "release": "Test run with 117 tests in 0 suites passed after 0.394 seconds.",
+  "negative": [
+    {
+      "file": "OrderingInProjection.swift",
+      "status": "PASS",
+      "diagnosticContains": "ProjectionContent"
+    },
+    {
+      "file": "UnknownField.swift",
+      "status": "PASS",
+      "diagnosticContains": "has no dynamic member"
+    },
+    {
+      "file": "ExpressionInOrdering.swift",
+      "status": "PASS",
+      "diagnosticContains": "OrderingContent"
+    },
+    {
+      "file": "WildcardInGrouping.swift",
+      "status": "PASS",
+      "diagnosticContains": "ExpressionContent"
+    },
+    {
+      "file": "RowValueInProjection.swift",
+      "status": "PASS",
+      "diagnosticContains": "ProjectionContent"
+    },
+    {
+      "file": "ScalarAggregateFilter.swift",
+      "status": "PASS",
+      "diagnosticContains": "AggregateCall"
+    },
+    {
+      "file": "MutationAsQuery.swift",
+      "status": "PASS",
+      "diagnosticContains": "RenderedMutation"
+    },
+    {
+      "file": "SchemaAsQuery.swift",
+      "status": "PASS",
+      "diagnosticContains": "RenderedSchema"
+    },
+    {
+      "file": "SchemaDefaultBinding.swift",
+      "status": "PASS",
+      "diagnosticContains": "has no member 'bind'"
+    }
+  ],
+  "featureLedger": {
+    "profile": "SQLiteProfile.sqliteVector",
+    "sqliteProfileVersion": "3.54.1",
+    "scope": "SQLite-Vector 1.2.0 scan table-valued sources (sqliteVector profile) and the optional SQLite engine features math functions, percentile aggregates and RTree tables (engineExtensions profile); no operational vector functions, other providers or other optional modules",
+    "sqliteVectorScan": {
+      "feature": "sqliteVectorScan",
+      "rule": "GEXT-V01",
+      "provider": {
+        "name": "SQLite-Vector",
+        "version": "1.2.0",
+        "commit": "2c472d49162238eac8d10f99f69ed6318b0f80d4",
+        "license": "Apache-2.0"
+      },
+      "functions": [
+        "vector_full_scan",
+        "vector_quantize_scan"
+      ],
+      "arguments": [
+        "table name text",
+        "column name text",
+        "query expression",
+        "optional count expression"
+      ],
+      "resultColumns": [
+        "id",
+        "distance"
+      ],
+      "positions": [
+        "from",
+        "join"
+      ],
+      "operationalFunctions": "consumer-owned: vector_init, vector_quantize, vector_quantize_preload, vector_quantize_cleanup",
+      "nativeCases": [
+        "gext-vector-full-topk",
+        "gext-vector-full-stream-join",
+        "gext-vector-full-stream",
+        "gext-vector-quantize-topk",
+        "gext-vector-quantize-missing",
+        "gext-vector-unprepared",
+        "gext-vector-dimension"
+      ]
+    },
+    "engineExtensions": {
+      "profile": "SQLiteProfile.engineExtensions",
+      "includedIn": [
+        "SQLiteProfile.sqliteVector"
+      ],
+      "compileOptions": [
+        "SQLITE_ENABLE_MATH_FUNCTIONS",
+        "SQLITE_ENABLE_PERCENTILE",
+        "SQLITE_ENABLE_RTREE"
+      ],
+      "mathFunctions": {
+        "feature": "mathFunctions",
+        "rule": "GEXT-E01",
+        "functions": [
+          "acos",
+          "acosh",
+          "asin",
+          "asinh",
+          "atan",
+          "atan2",
+          "atanh",
+          "ceil",
+          "ceiling",
+          "cos",
+          "cosh",
+          "degrees",
+          "exp",
+          "floor",
+          "ln",
+          "log",
+          "log10",
+          "log2",
+          "mod",
+          "pi",
+          "pow",
+          "power",
+          "radians",
+          "sin",
+          "sinh",
+          "sqrt",
+          "tan",
+          "tanh",
+          "trunc"
+        ],
+        "arity": {
+          "pi": "0",
+          "atan2": "2",
+          "mod": "2",
+          "pow": "2",
+          "power": "2",
+          "log": "1..2",
+          "other": "1"
+        },
+        "nativeCases": [
+          "gext-math-scalars",
+          "gext-math-logarithms",
+          "gext-math-domain"
+        ]
+      },
+      "percentileAggregates": {
+        "feature": "percentileAggregates",
+        "rule": "GEXT-E02",
+        "functions": [
+          "median",
+          "percentile",
+          "percentile_cont",
+          "percentile_disc"
+        ],
+        "arity": {
+          "median": "1",
+          "percentile": "2",
+          "percentile_cont": "2",
+          "percentile_disc": "2"
+        },
+        "distinct": false,
+        "argumentOrdering": false,
+        "filter": true,
+        "windows": true,
+        "nativeCases": [
+          "gext-percentile-group",
+          "gext-percentile-filter-window",
+          "gext-percentile-range",
+          "gext-percentile-varying"
+        ]
+      },
+      "rtreeTables": {
+        "feature": "schemaVirtualTableRTree",
+        "rule": "GEXT-E03",
+        "modules": [
+          "rtree",
+          "rtree_i32"
+        ],
+        "dimensions": "1..5",
+        "maximumColumns": 100,
+        "auxiliaryPrefix": "+",
+        "nameComponents": "1..2",
+        "bindings": "forbidden",
+        "resultType": "RenderedSchema",
+        "notAdmitted": "geometry callbacks (sqlite3_rtree_geometry_callback, sqlite3_rtree_query_callback) and MATCH queries over them",
+        "nativeCases": [
+          "gext-rtree-real",
+          "gext-rtree-int32",
+          "gext-rtree-five-dimensions",
+          "gext-rtree-if-not-exists",
+          "gext-rtree-duplicate"
+        ]
+      }
+    }
+  },
+  "oracle": {
+    "format": "swift-sql-native-oracle-receipt-v1",
+    "sqliteVersion": "3.54.1",
+    "consumerProfileVersion": "3.54.1",
+    "consumerProfileVersionMatched": true,
+    "admission": "host semantic evidence; consumer backend qualification is separate",
+    "dqsDisabled": true,
+    "swiftVersion": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+    "producer": "swift run --quiet SQLOracleFixtures",
+    "fixtureSHA256": "95474435df6736305e679fcd955bc4cf9aeaa50999d0e435de2d6c8fec5198fb",
+    "sqliteSourceID": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+    "dqsNegativeControl": "PASS",
+    "recursiveCTEBudgetControl": "PASS: SQLite progress handler interrupted an unbounded recursive control",
+    "registeredScalarProvider": "Python fixture callback registered only on disposable connection; absence before registration verified",
+    "fts5CompileOption": 1,
+    "fts5Capability": "PASS: disposable FTS5 table created; MATCH cases require native execution",
+    "regexpProvider": "Python re callback registered only in disposable oracle connection; default absence verified",
+    "likelihoodNegativeControls": "PASS: integer token and bound probability rejected natively",
+    "schemaViewBindingNegativeControl": "PASS: native SQLite rejects bind parameters in main and temporary views",
+    "foreignKeySwitchControl": "PASS: explicit OFF permits a missing parent; ON action fixtures enforce references",
+    "schemaCheckBindingNegativeControl": "PASS: native SQLite rejects bind parameters in CHECK constraints",
+    "schemaGeneratedBindingNegativeControl": "PASS: native SQLite rejects bind parameters in generated columns",
+    "schemaIndexBindingNegativeControl": "PASS: native SQLite rejects parameters in index terms and partial predicates",
+    "passed": 279,
+    "expectedNativeErrors": 60,
+    "failed": 0,
+    "sqliteVectorProvider": "PASS: SQLite-Vector 1.2.0 loaded only on disposable oracle connections; extension SHA-256 91ed7bf66b45db9c0f475c14a4851e4e02f2579c966b765860b096730fe38a24",
+    "engineOptions": {
+      "ENABLE_MATH_FUNCTIONS": true,
+      "ENABLE_PERCENTILE": true,
+      "ENABLE_RTREE": true
+    },
+    "status": "PASS"
+  },
+  "oracleLibrary": {
+    "description": "SQLite 3.54.1 built from Swift-SQLite's vendored sqlite3.c (SHA3-256 e2b869d3...ee81, equal to the official source) with the F1 provenance flags plus the three engine options that Swift-SQLite enables",
+    "sourceSHA3_256": "e2b869d3003b33c942b7dd7063604fbc53553e1b66609570df39b9b7b558ee81",
+    "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "compilerArguments": [
+      "gcc",
+      "-O2",
+      "-fPIC",
+      "-shared",
+      "-pthread",
+      "-DSQLITE_THREADSAFE=1",
+      "-DSQLITE_DQS=0",
+      "-DSQLITE_ENABLE_FTS5=1",
+      "-DSQLITE_ENABLE_MATH_FUNCTIONS=1",
+      "-DSQLITE_ENABLE_PERCENTILE=1",
+      "-DSQLITE_ENABLE_RTREE=1",
+      "-Wl,-soname,libsqlite3.so.0",
+      "<Swift-SQLite>/Sources/CSQLiteSwift/sqlite3.c",
+      "-o",
+      "<dir>/lib/libsqlite3.so.0",
+      "-ldl",
+      "-lm"
+    ],
+    "sharedLibrarySHA256": "5a41d03c22f2ee9e29c39f81ea07eb7fb6f27bed9e2058c1c9620c604b14a947",
+    "negativeControl": "The F1-flag library (without the three options) reports the 12 engine-extension fixtures as HOLD and the other 267 as PASS"
+  },
+  "providerBuild": {
+    "script": "Tools/build_sqlite_vector_oracle.py",
+    "provider": "SQLite-Vector 1.2.0",
+    "commit": "2c472d49162238eac8d10f99f69ed6318b0f80d4",
+    "extensionSHA256": "91ed7bf66b45db9c0f475c14a4851e4e02f2579c966b765860b096730fe38a24",
+    "loading": "enable_load_extension on disposable oracle connections only, entry point sqlite3_vector_init",
+    "backend": "SSE2"
+  },
+  "documentation": "PASS symbol-graph, docc, examples-external-consumer (Tools/build_documentation.py)",
+  "consumers": {
+    "linux": "PASS strict release external SQLConsumerWitness including math, percentile and rtree_i32 witnesses",
+    "wasi": "NOT RUN in this session (no Wasm SDK)",
+    "sqliteAdapter": "PASS 16 tests with trait SQLiteAdapter against Swift-SQLite 1.7.0"
+  },
+  "sourceSHA256": {
+    "Adapters/SQLite/Sources/SQLSQLiteAdapter/SQLiteQuery.swift": "b31383f2044c8be70b5b92afcffc836670e7f9b93c1f322dd6764eb48345ec7a",
+    "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift": "3f355d5152f171386beed4069591e2ccb76ccbcf5b536a54eda8ccb23d839dbb",
+    "Package.swift": "5bdcab163267379cef1e6603c4c281086511c7ab9e030b01e8ac18037e4b50ac",
+    "Sources/SQL/DSL/Expressions.swift": "2397b8e68593d3030d35b3bdcd64369d4ad271d460a1071a9985f4a7ea4cc240",
+    "Sources/SQL/DSL/SQLBuilder.swift": "867ddc872f00ad8271be773070431fb9b068e44d9d16da79b40816d9c2e8709c",
+    "Sources/SQL/DSL/Schema.swift": "27f3965584df3df9e7a6632aa3b187bfa6d212cd03029579c61c8075282a80fc",
+    "Sources/SQL/Dialects/SQLiteProfile.swift": "81aae8cc1f951e520c3d7252a73fdc14e48901ac025975cbb105ffcad9d84bb7",
+    "Sources/SQL/Emission/SQLiteEmitter.swift": "dc006f8fb08c718fda1a5542525adf658f6a25ef500510b36d86cc558ccf3279",
+    "Sources/SQL/Syntax/CompoundSelect.swift": "d467ac47a9e95c925afef341248110b65dbaaa6917ab93ba7079f287fbc177ac",
+    "Sources/SQL/Syntax/Diagnostics.swift": "c4fcaeeeeb53ad242602b5be20885d714ca85ca3c7807dcec53b44533f4dbc4e",
+    "Sources/SQL/Syntax/Expression.swift": "5a990ee0e48e35aba359cdad5f0c333c2fdc2d2a9874b332a6fa50eb18df47cf",
+    "Sources/SQL/Syntax/FTS5Function.swift": "b429a4a3f879da2a7de60ebf664b8ddc961d59f5ef08594777a3222744b40fa0",
+    "Sources/SQL/Syntax/Insert.swift": "9e2829bed42ce80ed876f42f9b516b7ef8dee0a55fa72a9d39c46d2976cd12ba",
+    "Sources/SQL/Syntax/JSONFunction.swift": "d99581bdc64350f617d45a68392768df8d76f4cb5f1e55040746caea5f2d52eb",
+    "Sources/SQL/Syntax/MathFunction.swift": "deb37f538929a14d14c9a062e2e6508f723c605e12a583f9124bae70aadb1dbb",
+    "Sources/SQL/Syntax/SQLiteVectorScan.swift": "eb17e156e8044c9bd2d15127c37d7e1911aa20a552d02b7ce1e5f480b919d3fa",
+    "Sources/SQL/Syntax/SchemaAlter.swift": "bb0c397d11b2716f49765d24ba697d0abb1985050974736aacb54579cf4d5dad",
+    "Sources/SQL/Syntax/SchemaDrop.swift": "bec6b34b2cc6b6ebe5b2267f7077dcd131628840d3e40580ba61844114cb8738",
+    "Sources/SQL/Syntax/SchemaIndex.swift": "971b251fd34cff85d658a4f99ce245132152863c2f5231d9e3236054543e3974",
+    "Sources/SQL/Syntax/SchemaTable.swift": "05fa3b01853df3fd7a177f207a8f9bda51fff50ddede0c552a86b23b9a786c92",
+    "Sources/SQL/Syntax/SchemaTableAs.swift": "10e6a375ba9dc11c958bc0694a9aa6811d8718dca97cc28222e8eedb6a0edd93",
+    "Sources/SQL/Syntax/SchemaView.swift": "a3aa5f36c19b09e77d4a806ec415564f683cb3dfbf0bcd9b7734c565e424af21",
+    "Sources/SQL/Syntax/SchemaVirtualTable.swift": "0178771c825655f03a994981994fb3c597366eb42cf1d76cf9143f13c09ec486",
+    "Sources/SQL/Syntax/Select.swift": "9c42beb114350b390ecccba8d1b6f17d0dd14d0c2f4f51be472a4ad69e9c6c2c",
+    "Sources/SQL/Syntax/UpdateDelete.swift": "bd62ac436eb6804d65e36ad603d6b23b4fa5f4471b6651d6b161ad577b6fa571",
+    "Sources/SQL/Syntax/Values.swift": "e1755ea1675795bbdab0557aab1f1505c6711fe27eb9cfe0a655fef6a7775b2d",
+    "Sources/SQL/Syntax/ValuesQuery.swift": "5b62d29639edb7dbeeb810ee9547ede8da3f12edcb02f663715282596cfcc1c5",
+    "Sources/SQL/Syntax/Window.swift": "279677ca8461ade324491c49fefe1917ec97f4466d37e643c993a1e91ebc11d2",
+    "Sources/SQL/Syntax/WithSelect.swift": "17f3bc8cffebe13139697916ce79935ca1f8342786a1488497bc6fa2e6478c6b",
+    "Specification/F1-FUNCTIONS.json": "6498f3d5a7ef1efe24c3bef03310b2abb359c690990f0662746d2a1d161a4577",
+    "Specification/F2A-FEATURES.json": "c5e963fc42cc7fb12d39995f8761ed3b857737278161e14ed7ab9139e1db6e4d",
+    "Specification/F2A-FUNCTIONS.json": "c0c44e36411fbd860f9c53e533f4125c8b987aaf7acb0190b77774a146625032",
+    "Specification/F2B-FEATURES.json": "5c7fa25240f01be6f5651a75cc2a2eb86444c4b92485e0fe97a2c3bac04d3767",
+    "Specification/F2C-FEATURES.json": "2cc4e11302aca041d03d5caed072c7fb52003c644cb202503c00b05a571e9e05",
+    "Specification/F2D-FEATURES.json": "b795fd3ceae505c4ff81739e30c393ce7154edf5ab6ed982d10120e7695c6861",
+    "Specification/F3A-FEATURES.json": "e862c8447523cf90a38b605f942d1dbb4f6a0b39bd1ab73df1ef5927c2f89c45",
+    "Specification/F3B-FEATURES.json": "904fff4c61dee197a2f22797b1e61a3220ac6af0e42f9081c329fbc6374ef542",
+    "Specification/F3C-FEATURES.json": "7a7e6f08c9177f63a1d43aa66050355c7a110c5e85a74cb612c53a912601e67e",
+    "Specification/GEXT-FEATURES.json": "1f0a1c81f9567513304f8adcb4dae6691c15f7111c8175bcc91adb4138bb6937",
+    "Specification/Swift-SQL-F2A.html": "81a75e1fb323378008218d6610ca9c2f95795add8ae466628e5ab46c3aaf6663",
+    "Specification/Swift-SQL-F2B.html": "0816c0605054693faa2f7e6c95ccde1d7ac62f79b06c32e10f34420496c5e0e2",
+    "Specification/Swift-SQL-F2C.html": "d2a858a2c4cae16e696c22fce24fa5c703d62ec63847b416aaf33c67a6fef94d",
+    "Specification/Swift-SQL-F2D.html": "4d9915175843cb4839c5f063ae1ce1b3b0e95e83cbd618e4cb0cb7acade6105f",
+    "Specification/Swift-SQL-F3A.html": "9b860a374e3e05944df39a47e36b1e7aeb958491dc1885a022cf97621a12fe1d",
+    "Specification/Swift-SQL-F3B.html": "3a7038679c6de82f19f3b2873b1cb692c6b95d0a5db42990807288c36c5c18d0",
+    "Specification/Swift-SQL-F3C.html": "f2c110f40fdfbc562d28648d9bad9d256f3ec0161d1306e580db4b824e278d09",
+    "Specification/Swift-SQL-GEXT.html": "bb13a9457b4e7165415df7c7b3c39b4ddbda54f3406e46b827ab3bb9d077dd99",
+    "Tests/CompileFail/ExpressionInOrdering.swift": "fdcba4aef4d2f84cea0223e5ca2949cde9dce6ed7afc0d27d898ed00606d11a3",
+    "Tests/CompileFail/MutationAsQuery.swift": "3461d6251159b6e8cfc67567c952814c6cc398279dee0fff556ef5c631b768af",
+    "Tests/CompileFail/OrderingInProjection.swift": "79ddc7a6b6d4548bce15b72ffeace0839999c0d4871f802475d54607f81d9e48",
+    "Tests/CompileFail/RowValueInProjection.swift": "798f826e64c9b5663cbc1b96e896f725ce472028f31a3455679badbba26f13e8",
+    "Tests/CompileFail/ScalarAggregateFilter.swift": "7659dc239b9c300fe3268de65c3d7d5e687dd6f9c57929e4b5d517337b43880c",
+    "Tests/CompileFail/SchemaAsQuery.swift": "5911c148b46b56578c5096c11ebe5100bdde480accc072a7027c8fc94b0d3cb7",
+    "Tests/CompileFail/SchemaDefaultBinding.swift": "d6353c01d133c463491bd6dd5bb2845fc2193bf7c94fc108b581a2559bfa391a",
+    "Tests/CompileFail/UnknownField.swift": "6001a6bdeebe81fec97cf403733f1829c5dcab80c5e1867b491fca34c51a2df2",
+    "Tests/CompileFail/WildcardInGrouping.swift": "f4e0d72622ce2a53b41243b01a6a5f2a6040ec72e14ead21c25f98e88ba1528c",
+    "Tests/CompileFail/manifest.json": "cdf77a3f5f516a1459a5f28252d7d63d694658f2e8b057f0b784c3bd1a5c5247",
+    "Tests/SQLTests/BuilderComparisonTests.swift": "fea91a467d5a858bceed35777b6223399ca6a3dd5aad7ecd392b7e497430c455",
+    "Tests/SQLTests/ConstructionTests.swift": "8388c943bc1913ebbfa01d708125c733ae28c4d758604af8850d5ba9e43b1195",
+    "Tests/SQLTests/DSLTests.swift": "563d61b0027b22817f11781b3af3289766de66c2c410a3b5e1776ea1023a004f",
+    "Tests/SQLTests/EmitterTests.swift": "97a304249253b0503e74478de7f59e3e529ab2aa5c6c470a1c5934bb9f1a024d",
+    "Tests/SQLTests/EngineExtensionTests.swift": "d08667550ed205fa5dfe4c9a383b434c9efc3a4ba53f27b2eaf6c327edfb264f",
+    "Tests/SQLTests/FunctionSignatureTests.swift": "bd439894035279d7eab7713c5849a148a062adb041f050b6fb73554278884963",
+    "Tests/SQLTests/LimitsTests.swift": "d5052b203813b54e26f24899ac62212f071eb6447a5bdd17b2847d6824963a1d",
+    "Tests/SQLTests/ReferenceProjectionBuilders.swift": "9725b2b5e5ea5e8173de91c45ebb65232161482157755f50e65ed25e89dca14a",
+    "Tools/ConsumerWitness/Package.swift": "c60200ce582fbed9b0e4dbfc1d19e69342f97c7140f277a804205c089372b4e6",
+    "Tools/ConsumerWitness/Sources/SQLConsumerWitness/main.swift": "4670eb5ae1db17fb7f6788a0aec5377f4ae86850e7eeff8891727fdc460bfe5e",
+    "Tools/OracleFixtures/main.swift": "48a360d0f12ded5965e6849661b308b811ec7aceed4cf60c72026d57876211e8",
+    "Tools/build_documentation.py": "e99d352cafd8ff569fef6d42fc3ba7abaec908140d69002aaaa98a8887186657",
+    "Tools/build_sqlite_vector_oracle.py": "1fba2a9e01885335e4fb7ff5db896e379dd79e97426e0c3e9a6fe10d6e99239d",
+    "Tools/builder_benchmark.py": "8be9f75dee64300fc8732eb0623ee6e610714213569e2fe3e4222a82bbcf270e",
+    "Tools/qualify.py": "7a1cf4afbf0c32bc3bb612364cef66d6e9661c6e827a7c5bd49e1f5b86782201",
+    "Tools/sqlite_oracle.py": "0fe1ede9550d7390bf42c83b43792361adf5547cfed02520e104ff081af80b02"
+  },
+  "ledgerSHA256": "6c9dc3b4a9482adb7933e497b86b4a94d83b41011e4423f4e2d3fd1ae7591c31",
+  "reproduce": [
+    "gcc -O2 -fPIC -shared -pthread -DSQLITE_THREADSAFE=1 -DSQLITE_DQS=0 -DSQLITE_ENABLE_FTS5=1 -DSQLITE_ENABLE_MATH_FUNCTIONS=1 -DSQLITE_ENABLE_PERCENTILE=1 -DSQLITE_ENABLE_RTREE=1 -Wl,-soname,libsqlite3.so.0 <Swift-SQLite>/Sources/CSQLiteSwift/sqlite3.c -o <dir>/lib/libsqlite3.so.0 -ldl -lm",
+    "python3 -B Tools/build_sqlite_vector_oracle.py --vendor <Swift-SQLite>/Sources/CSQLiteSwiftVector/vendor/sqlite-vector --headers <dir with 3.54.1 sqlite3.h and sqlite3ext.h> --output <dir>/sqlite-vector.so",
+    "python3 -B Tools/qualify.py --oracle-python /usr/bin/python3.12 --require-sqlite-version 3.54.1 --sqlite-library-dir <dir>/lib --sqlite-vector-extension <dir>/sqlite-vector.so --output-dir .qualification/gext-engine",
+    "python3 -B Tools/build_documentation.py --output-dir .qualification/gext-engine-docs"
+  ],
+  "limitations": [
+    "Syntax admission only: the engine must be compiled with SQLITE_ENABLE_MATH_FUNCTIONS, SQLITE_ENABLE_PERCENTILE and SQLITE_ENABLE_RTREE. Swift-SQLite's vendored engine enables them from its PR that adds the defines; Apple's system SQLite is unmeasured",
+    "RTree geometry and query callbacks and rtreecheck() as typed syntax remain open (X01 PARTIAL)",
+    "WASI and Apple gates not run for this wave; no release claim"
+  ],
+  "nativeCases": [
+    {
+      "id": "gext-math-scalars",
+      "status": "PASS",
+      "outcome": "native-rows",
+      "bindings": 1,
+      "sqlUTF8Bytes": 80
+    },
+    {
+      "id": "gext-math-logarithms",
+      "status": "PASS",
+      "outcome": "native-rows",
+      "bindings": 0,
+      "sqlUTF8Bytes": 55
+    },
+    {
+      "id": "gext-math-domain",
+      "status": "PASS",
+      "outcome": "native-rows",
+      "bindings": 0,
+      "sqlUTF8Bytes": 31
+    },
+    {
+      "id": "gext-percentile-group",
+      "status": "PASS",
+      "outcome": "native-rows",
+      "bindings": 1,
+      "sqlUTF8Bytes": 149
+    },
+    {
+      "id": "gext-percentile-filter-window",
+      "status": "PASS",
+      "outcome": "native-rows",
+      "bindings": 0,
+      "sqlUTF8Bytes": 130
+    },
+    {
+      "id": "gext-percentile-range",
+      "status": "PASS",
+      "outcome": "expected-native-error",
+      "bindings": 1,
+      "sqlUTF8Bytes": 44
+    },
+    {
+      "id": "gext-percentile-varying",
+      "status": "PASS",
+      "outcome": "expected-native-error",
+      "bindings": 0,
+      "sqlUTF8Bytes": 60
+    },
+    {
+      "id": "gext-rtree-real",
+      "status": "PASS",
+      "outcome": "schema-queries-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 104
+    },
+    {
+      "id": "gext-rtree-int32",
+      "status": "PASS",
+      "outcome": "schema-queries-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 66
+    },
+    {
+      "id": "gext-rtree-five-dimensions",
+      "status": "PASS",
+      "outcome": "schema-queries-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 110
+    },
+    {
+      "id": "gext-rtree-if-not-exists",
+      "status": "PASS",
+      "outcome": "schema-queries-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 79
+    },
+    {
+      "id": "gext-rtree-duplicate",
+      "status": "PASS",
+      "outcome": "expected-native-error",
+      "bindings": 0,
+      "sqlUTF8Bytes": 65
+    }
+  ]
+}
