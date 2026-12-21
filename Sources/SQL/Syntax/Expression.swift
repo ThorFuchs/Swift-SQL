@@ -364,6 +364,17 @@ public struct AggregateCall: Sendable {
         Self(expression: .jsonAggregate(.binaryGroupObject, arguments: [label, value], distinct: false))
     }
 
+    /// Creates median(value) (G-EXT engine-extension profile).
+    public static func median(_ value: Expression) -> Self {
+        Self(expression: .percentileAggregate(.median, arguments: [value]))
+    }
+
+    /// Creates percentile(value, percentage), percentile_cont(value, fraction) or
+    /// percentile_disc(value, fraction) (G-EXT engine-extension profile).
+    public static func percentile(_ function: PercentileFunction, _ value: Expression, _ position: Expression) -> Self {
+        Self(expression: .percentileAggregate(function, arguments: [value, position]))
+    }
+
     /// Adds ordered aggregate input expressions; SQLite determines their runtime semantics.
     public func ordered(by terms: [WindowOrdering]) -> Self {
         Self(expression: .orderedAggregate(expression, terms: terms))
@@ -614,6 +625,10 @@ public struct Expression: Sendable {
         case fts5Function(FTS5Function, Identifier, [Expression])
         /// A typed JSON or JSONB aggregate with fixed arguments.
         case jsonAggregate(JSONAggregateFunction, [Expression], distinct: Bool)
+        /// A checked optional math function.
+        case mathFunction(MathFunction, [Expression])
+        /// A percentile aggregate with its fixed arguments.
+        case percentileAggregate(PercentileFunction, [Expression])
         /// A typed string aggregate with its fixed arguments.
         case stringAggregate(StringAggregateFunction, [Expression], distinct: Bool)
         /// A typed aggregate with structured argument-order terms.
@@ -920,6 +935,12 @@ public struct Expression: Sendable {
         return make(arguments) { .jsonFunction(function, arguments) }
     }
 
+    /// Forms a checked optional math function call; native availability is separate.
+    public static func call(_ function: MathFunction, _ arguments: [Self]) -> Self {
+        guard arguments.count <= SyntaxLimits.maximumClauseItems else { return Self(.invalid(.limitExceeded(.clauseItems))) }
+        return make(arguments) { .mathFunction(function, arguments) }
+    }
+
     /// Forms an FTS5 auxiliary call with a quoted table identifier and structured arguments.
     public static func fts5(_ function: FTS5Function, table: Identifier, arguments: [Self] = []) -> Self {
         guard arguments.count <= SyntaxLimits.maximumClauseItems else { return Self(.invalid(.limitExceeded(.clauseItems))) }
@@ -939,6 +960,10 @@ public struct Expression: Sendable {
 
     static func stringAggregate(_ function: StringAggregateFunction, arguments: [Expression], distinct: Bool) -> Self {
         make(arguments) { .stringAggregate(function, arguments, distinct: distinct) }
+    }
+
+    static func percentileAggregate(_ function: PercentileFunction, arguments: [Expression]) -> Self {
+        make(arguments) { .percentileAggregate(function, arguments) }
     }
 
     static func jsonAggregate(_ function: JSONAggregateFunction, arguments: [Expression], distinct: Bool) -> Self {

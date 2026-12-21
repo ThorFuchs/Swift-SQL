@@ -1,0 +1,32 @@
+{
+  "profile": "SQLiteProfile.f3c",
+  "sqliteProfileVersion": "3.54.1",
+  "scope": "CREATE VIRTUAL TABLE USING fts5 with typed columns and options; no generic module grammar, fts5vocab, custom tokenizer or operational command claim",
+  "virtualTable": {
+    "feature": "schemaVirtualTableFTS5",
+    "rules": ["F3C-V01", "F3C-V02"],
+    "modules": ["fts5"],
+    "nameComponents": "1..2",
+    "optionalIfNotExists": true,
+    "bindings": "forbidden",
+    "resultType": "RenderedSchema",
+    "columnOptions": ["UNINDEXED"],
+    "optionOrder": ["tokenize", "prefix", "content", "content_rowid", "contentless_delete", "contentless_unindexed", "columnsize", "detail", "locale", "tokendata"],
+    "tokenizers": ["unicode61", "ascii", "porter", "trigram"],
+    "detail": ["full", "columns", "none"],
+    "prefixLengths": {"count": "1..31", "range": "1..999"},
+    "source": "SQLite 3.54.1 amalgamation fts5ConfigParse/fts5ConfigParseSpecial; https://www.sqlite.org/fts5.html",
+    "nativeCases": [
+      "f3c-fts5-basic",
+      "f3c-fts5-porter-prefix",
+      "f3c-fts5-external-content",
+      "f3c-fts5-contentless-trigram",
+      "f3c-fts5-ascii-locale",
+      "f3c-fts5-if-not-exists",
+      "f3c-fts5-duplicate",
+      "f3c-fts5-reserved-column",
+      "f3c-fts5-contentless-delete-columnsize",
+      "f3c-fts5-external-missing"
+    ]
+  }
+}

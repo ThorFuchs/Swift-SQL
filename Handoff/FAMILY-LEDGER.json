@@ -2070,17 +2070,22 @@
       "form": "CREATE VIRTUAL TABLE … USING module(args)",
       "originalStage": "G",
       "workPackage": "F3C",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3C. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3C admits CREATE VIRTUAL TABLE only for typed modules; FTS5 is the only admitted module. No raw module name or argument text.",
+      "admittedSubforms": [
+        "CREATE VIRTUAL TABLE [IF NOT EXISTS] one- or two-component name USING fts5(typed arguments)"
+      ],
       "remainingSubforms": [
-        "CREATE VIRTUAL TABLE with validated module-specific arguments"
+        "Other modules (RTree, vector providers, fts5vocab, table-valued extensions) under individually verified argument grammars"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createvtab.html (accessed 2026-12-16; SHA256 b97fac06ee7a2344edac5b9652b98bf54dc9621923fce9a24ca5a67f5fb04df6)"
+        "https://www.sqlite.org/lang_createvtab.html (accessed 2026-12-16; SHA256 b97fac06ee7a2344edac5b9652b98bf54dc9621923fce9a24ca5a67f5fb04df6)",
+        "Specification/Swift-SQL-F3C.html#F3C-V01",
+        "Specification/F3C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaVirtualTableFTS5PreservesRolesOptionsAndBudgets"
       ]
     },
     {
@@ -2445,18 +2450,26 @@
       "form": "Math and percentile/median",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "G-EXT admits the optional math functions and the percentile aggregates under SQLiteProfile.engineExtensions. Syntax admission does not imply that an engine was compiled with SQLITE_ENABLE_MATH_FUNCTIONS or SQLITE_ENABLE_PERCENTILE.",
+      "admittedSubforms": [
+        "All 29 SQLite math functions with fixed arities (GEXT-E01)",
+        "median, percentile, percentile_cont and percentile_disc aggregates, with FILTER and windows, without DISTINCT or argument ordering (GEXT-E02)"
+      ],
       "remainingSubforms": [
-        "Optional math functions",
-        "Percentile/median aggregates gated by actual engine and build capabilities"
+        "Apple system SQLite capability (the vendored Swift-SQLite engine enables both options; Apple's system SQLite is unmeasured)"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
         "https://www.sqlite.org/lang_mathfunc.html (accessed 2026-12-16; SHA256 0abb3bb0063244255ea833450cdaf3123c905995c37a506e91c4334e74359a4f)",
-        "https://www.sqlite.org/percentile.html (accessed 2026-12-16; SHA256 7c60c851656982f2480f5f24a112057362585b44d188dd64512a7ff585b8ae82)"
+        "https://www.sqlite.org/percentile.html (accessed 2026-12-16; SHA256 7c60c851656982f2480f5f24a112057362585b44d188dd64512a7ff585b8ae82)",
+        "Specification/Swift-SQL-GEXT.html#GEXT-E01",
+        "Specification/Swift-SQL-GEXT.html#GEXT-E02",
+        "Specification/GEXT-FEATURES.json",
+        "Tests/SQLTests/EngineExtensionTests.swift:mathFunctionsCheckArityAndProfile,percentileAggregatesComposeWithFilterAndWindows",
+        "Tools/sqlite_oracle.py:gext-math-scalars,gext-math-logarithms,gext-math-domain,gext-percentile-group,gext-percentile-filter-window,gext-percentile-range,gext-percentile-varying",
+        "Evidence/GEXT/engine-extensions.json"
       ]
     },
     {
@@ -2758,16 +2771,23 @@
       "form": "CREATE VIRTUAL TABLE … USING fts5(columns,options)",
       "originalStage": "G",
       "workPackage": "F3C",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F3C; runtime capability and execution/operational ownership are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3C admits CREATE VIRTUAL TABLE USING fts5 with typed columns, UNINDEXED and documented options; SQLite determines reserved names, option conflicts, tokenizer behavior and module availability.",
+      "admittedSubforms": [
+        "CREATE VIRTUAL TABLE [IF NOT EXISTS] name USING fts5(columns [UNINDEXED], tokenize (unicode61/ascii/porter/trigram with documented arguments), prefix, content/content_rowid, contentless_delete/contentless_unindexed, columnsize, detail, locale, tokendata)"
+      ],
       "remainingSubforms": [
-        "FTS5 virtual-table DDL, validated columns and options"
+        "unicode61 categories, custom or locale-aware tokenizers, fts5vocab and further native contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)",
+        "Specification/Swift-SQL-F3C.html#F3C-V02",
+        "Specification/F3C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaVirtualTableFTS5PreservesRolesOptionsAndBudgets",
+        "Tools/sqlite_oracle.py:f3c-fts5-basic,f3c-fts5-porter-prefix,f3c-fts5-external-content,f3c-fts5-contentless-trigram,f3c-fts5-ascii-locale,f3c-fts5-if-not-exists,f3c-fts5-duplicate,f3c-fts5-reserved-column,f3c-fts5-contentless-delete-columnsize,f3c-fts5-external-missing",
+        "SQLite 3.54.1 amalgamation fts5ConfigParse/fts5ConfigParseSpecial (source SHA3-256 e2b869d3003b33c942b7dd7063604fbc53553e1b66609570df39b9b7b558ee81)"
       ]
     },
     {
@@ -2871,8 +2891,8 @@
       "form": "SQLite-Vector vector_init(table,column,options)",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "status": "OWNER",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Owner decision 2026-12-21: operational, owned by the consumer (Swift-SQLite SQLiteSwiftVector registers the provider and prepares columns); Swift-SQL admits only the SQLite-Vector scan sources (GEXT-V01).",
       "admittedSubforms": [],
       "remainingSubforms": [
         "SQLite-Vector vector_init operational ownership and exact versioned signature"
@@ -2880,7 +2900,8 @@
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)",
+        "Specification/Swift-SQL-GEXT.html#GEXT-V01"
       ]
     },
     {
@@ -2888,8 +2909,8 @@
       "form": "vector_quantize / vector_quantize_preload",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "status": "OWNER",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Owner decision 2026-12-21: operational, owned by the consumer (Swift-SQLite SQLiteSwiftVector registers the provider and prepares columns); Swift-SQL admits only the SQLite-Vector scan sources (GEXT-V01).",
       "admittedSubforms": [],
       "remainingSubforms": [
         "SQLite-Vector vector_quantize and vector_quantize_preload operational ownership and versioned signatures"
@@ -2897,7 +2918,8 @@
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)",
+        "Specification/Swift-SQL-GEXT.html#GEXT-V01"
       ]
     },
     {
@@ -2905,16 +2927,23 @@
       "form": "vector_full_scan(table,column,query,k)",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "G-EXT admits SQLite-Vector 1.2.0 vector_full_scan as an aliased FROM or JOIN source (sqliteVector profile); provider registration and column preparation remain native, consumer-owned state.",
+      "admittedSubforms": [
+        "vector_full_scan(table, column, query[, count]) AS alias in FROM and JOIN"
+      ],
       "remainingSubforms": [
-        "SQLite-Vector vector_full_scan structured table-valued form and exact provider semantics"
+        "vector_full_scan_stream alias and further provider contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)",
+        "Specification/Swift-SQL-GEXT.html#GEXT-V01",
+        "Specification/GEXT-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:sqliteVectorScanSourcesPreserveNamesBindingsAndProfile",
+        "Tools/build_sqlite_vector_oracle.py (SQLite-Vector 1.2.0 @2c472d49162238eac8d10f99f69ed6318b0f80d4, Apache-2.0, input SHA-256 pinned)",
+        "Tools/sqlite_oracle.py:gext-vector-full-topk,gext-vector-full-stream-join,gext-vector-full-stream,gext-vector-unprepared,gext-vector-dimension"
       ]
     },
     {
@@ -2922,16 +2951,23 @@
       "form": "vector_quantize_scan(table,column,query,k)",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "G-EXT admits SQLite-Vector 1.2.0 vector_quantize_scan as an aliased FROM or JOIN source; quantization itself stays operational and consumer-owned.",
+      "admittedSubforms": [
+        "vector_quantize_scan(table, column, query[, count]) AS alias in FROM and JOIN"
+      ],
       "remainingSubforms": [
-        "SQLite-Vector vector_quantize_scan structured table-valued form and exact provider semantics"
+        "vector_quantize_scan_stream alias and preload/approximation contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)",
+        "Specification/Swift-SQL-GEXT.html#GEXT-V01",
+        "Specification/GEXT-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:sqliteVectorScanSourcesPreserveNamesBindingsAndProfile",
+        "Tools/build_sqlite_vector_oracle.py (SQLite-Vector 1.2.0 @2c472d49162238eac8d10f99f69ed6318b0f80d4, Apache-2.0, input SHA-256 pinned)",
+        "Tools/sqlite_oracle.py:gext-vector-quantize-topk,gext-vector-quantize-missing"
       ]
     },
     {
@@ -2939,8 +2975,8 @@
       "form": "sqlite-vec CREATE VIRTUAL TABLE USING vec0(… float/int8/bit[dim] …)",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "status": "DEFERRED",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Owner decision 2026-12-21: Swift-SQL supports SQLite-Vector scans only; sqlite-vec is not admitted and would need a separate later decision.",
       "admittedSubforms": [],
       "remainingSubforms": [
         "sqlite-vec vec0 virtual-table grammar, dimensions and vector storage types"
@@ -2956,8 +2992,8 @@
       "form": "vec0 embedding MATCH … AND k = … ORDER BY distance",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "status": "DEFERRED",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Owner decision 2026-12-21: Swift-SQL supports SQLite-Vector scans only; sqlite-vec is not admitted and would need a separate later decision.",
       "admittedSubforms": [],
       "remainingSubforms": [
         "sqlite-vec vec0 MATCH, k constraint and distance ordering"
@@ -2973,8 +3009,8 @@
       "form": "vec_quantize_int8, vec_quantize_binary, vec_distance_cosine",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "status": "DEFERRED",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Owner decision 2026-12-21: Swift-SQL supports SQLite-Vector scans only; sqlite-vec is not admitted and would need a separate later decision.",
       "admittedSubforms": [],
       "remainingSubforms": [
         "sqlite-vec quantization and distance function signatures"
@@ -3018,17 +3054,24 @@
       "form": "RTree / RTree_i32 and geometry functions",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "G-EXT admits typed rtree and rtree_i32 tables under SQLiteProfile.engineExtensions. Syntax admission does not imply that an engine was compiled with SQLITE_ENABLE_RTREE.",
+      "admittedSubforms": [
+        "CREATE VIRTUAL TABLE USING rtree / rtree_i32 with id, 1..5 dimensions and + auxiliary columns (GEXT-E03); queries use ordinary column comparisons"
+      ],
       "remainingSubforms": [
-        "RTree and RTree_i32 virtual tables",
-        "Geometry functions and actual engine compile/runtime capabilities"
+        "Geometry and query callbacks (custom MATCH functions)",
+        "rtreecheck and other diagnostic functions as typed syntax"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://www.sqlite.org/rtree.html (accessed 2026-12-16; SHA256 de560a2eda272b455958d5e08cc2aebc0cd7d60b0a5edb3582f022812294cd55)"
+        "https://www.sqlite.org/rtree.html (accessed 2026-12-16; SHA256 de560a2eda272b455958d5e08cc2aebc0cd7d60b0a5edb3582f022812294cd55)",
+        "Specification/Swift-SQL-GEXT.html#GEXT-E03",
+        "Specification/GEXT-FEATURES.json",
+        "Tests/SQLTests/EngineExtensionTests.swift:rtreeTablesCheckShapeRolesAndProfile",
+        "Tools/sqlite_oracle.py:gext-rtree-real,gext-rtree-int32,gext-rtree-five-dimensions,gext-rtree-if-not-exists,gext-rtree-duplicate",
+        "Evidence/GEXT/engine-extensions.json"
       ]
     },
     {

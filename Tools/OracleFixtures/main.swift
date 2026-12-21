@@ -41,6 +41,12 @@ private struct Fixture: Encodable {
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
+    init(_ id: String, _ statement: SchemaVirtualTable, profile: SQLiteProfile = .f3c) throws {
+        self.id = id
+        let output = try statement.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
     init(_ id: String, _ statement: SchemaAlter, profile: SQLiteProfile = .f3b) throws {
         self.id = id
         let output = try statement.emit(profile: profile)
@@ -120,6 +126,9 @@ private struct Document: Encodable {
     let input = "concrete SQL AST; independent reference SQL resides in Python"
     let fixtures: [Fixture]
 }
+
+/// Little-endian FLOAT32 [1, 0].
+private let vectorQuery: [UInt8] = [0, 0, 128, 63, 0, 0, 0, 0]
 
 private func column(_ name: String) -> SQL.Expression {
     .column(QualifiedName(name))
@@ -241,6 +250,87 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("gext-math-scalars", Select([
+            item(.call(MathFunction.sqrt, [.bind(.real(16))])), item(.call(MathFunction.pow, [integer(2), integer(10)])),
+            item(.call(MathFunction.floor, [.literal(.real(-1.5))])), item(.call(SQLFunction.round, [.call(MathFunction.pi, []), integer(5)])),
+            item(.call(MathFunction.trunc, [.literal(.real(-2.7))])), item(.call(MathFunction.mod, [integer(7), integer(3)])),
+        ]), profile: .engineExtensions),
+        Fixture("gext-math-logarithms", Select([
+            item(.call(MathFunction.log, [integer(2), integer(8)])), item(.call(MathFunction.ln, [integer(1)])),
+            item(.call(MathFunction.log10, [integer(100)])), item(.call(MathFunction.log2, [integer(8)])), item(.call(MathFunction.log, [integer(1000)])),
+        ]), profile: .engineExtensions),
+        Fixture("gext-math-domain", Select([
+            item(.call(MathFunction.sqrt, [integer(-1)])), item(.call(MathFunction.ln, [integer(0)])), item(.call(MathFunction.acos, [integer(2)])),
+        ]), profile: .engineExtensions),
+        Fixture("gext-percentile-group", Select([
+            item(column("grp")), item(AggregateCall.median(column("v")).sqlExpression),
+            item(AggregateCall.percentile(.percentile, column("v"), .bind(.integer(25))).sqlExpression),
+            item(AggregateCall.percentile(.continuous, column("v"), .literal(.real(0.25))).sqlExpression),
+            item(AggregateCall.percentile(.discrete, column("v"), .literal(.real(0.5))).sqlExpression),
+        ]).from(table("ext_values")).groupBy([column("grp")]).orderBy([OrderingTerm(.expression(column("grp")))]), profile: .engineExtensions),
+        Fixture("gext-percentile-filter-window", Select([
+            item(column("id")),
+            item(AggregateCall.median(column("v")).over(WindowSpec(partitionBy: [column("grp")]), filter: column("id").lessThan(integer(4)))),
+        ]).from(table("ext_values")).where(column("grp").eq(SQL.Expression.literal(.text("a")))).orderBy([OrderingTerm(.expression(column("id")))]), profile: .engineExtensions),
+        Fixture("gext-percentile-range", Select([
+            item(AggregateCall.percentile(.percentile, column("v"), .bind(.integer(101))).sqlExpression),
+        ]).from(table("ext_values")), profile: .engineExtensions),
+        Fixture("gext-percentile-varying", Select([
+            item(AggregateCall.percentile(.continuous, column("v"), .binary(column("id"), .divide, .literal(.real(10)))).sqlExpression),
+        ]).from(table("ext_values")), profile: .engineExtensions),
+        Fixture("gext-rtree-real", SchemaVirtualTable(QualifiedName([Identifier("main"), Identifier("ext_boxes")]), using: .rtree(
+            id: Identifier("id"),
+            dimensions: [RTreeDimension(minimum: Identifier("min_x"), maximum: Identifier("max_x")), RTreeDimension(minimum: Identifier("min\"y"), maximum: Identifier("max_y"))],
+            auxiliary: [Identifier("label")])), profile: .engineExtensions),
+        Fixture("gext-rtree-int32", SchemaVirtualTable(QualifiedName("ext_tiles"), using: .rtree(
+            id: Identifier("id"), dimensions: [RTreeDimension(minimum: Identifier("x0"), maximum: Identifier("x1"))], coordinates: .int32)), profile: .engineExtensions),
+        Fixture("gext-rtree-five-dimensions", SchemaVirtualTable(QualifiedName("ext_space"), using: .rtree(
+            id: Identifier("id"), dimensions: ["a", "b", "c", "d", "e"].map { RTreeDimension(minimum: Identifier($0 + "0"), maximum: Identifier($0 + "1")) })), profile: .engineExtensions),
+        Fixture("gext-rtree-if-not-exists", SchemaVirtualTable(QualifiedName("ext_existing"), using: .rtree(
+            id: Identifier("id"), dimensions: [RTreeDimension(minimum: Identifier("y0"), maximum: Identifier("y1"))]), ifNotExists: true), profile: .engineExtensions),
+        Fixture("gext-rtree-duplicate", SchemaVirtualTable(QualifiedName("ext_existing"), using: .rtree(
+            id: Identifier("id"), dimensions: [RTreeDimension(minimum: Identifier("y0"), maximum: Identifier("y1"))])), profile: .engineExtensions),
+        Fixture("gext-vector-full-topk", Select([item(column("v", "id")), item(column("v", "distance"))])
+            .from(SQLiteVectorScan(.full, table: Identifier("vec_docs"), column: Identifier("emb"), query: .bind(.blob(vectorQuery)), count: .bind(.integer(2))), as: Identifier("v"))
+            .orderBy([OrderingTerm(.expression(column("v", "distance")))]), profile: .sqliteVector),
+        Fixture("gext-vector-full-stream-join", Select([item(column("d", "label"))])
+            .from(TableReference(QualifiedName("vec_docs"), alias: Identifier("d")))
+            .join(.inner, SQLiteVectorScan(.full, table: Identifier("vec_docs"), column: Identifier("emb"), query: .bind(.blob(vectorQuery))), as: Identifier("v"),
+                  constraint: .on(.binary(column("d", "id"), .equal, column("v", "id"))))
+            .where(.binary(column("v", "distance"), .lessThan, .bind(.real(1.5))))
+            .orderBy([OrderingTerm(.expression(column("d", "id")))]), profile: .sqliteVector),
+        Fixture("gext-vector-full-stream", Select([item(column("v", "id")), item(column("v", "distance"))])
+            .from(SQLiteVectorScan(.full, table: Identifier("vec_docs"), column: Identifier("emb"), query: .bind(.blob(vectorQuery))), as: Identifier("v"))
+            .orderBy([OrderingTerm(.expression(column("v", "id")))]), profile: .sqliteVector),
+        Fixture("gext-vector-quantize-topk", Select([item(column("v", "id"))])
+            .from(SQLiteVectorScan(.quantized, table: Identifier("vec_docs"), column: Identifier("emb"), query: .bind(.blob(vectorQuery)), count: .bind(.integer(2))), as: Identifier("v"))
+            .orderBy([OrderingTerm(.expression(column("v", "distance")))]), profile: .sqliteVector),
+        Fixture("gext-vector-quantize-missing", Select([item(column("v", "id"))])
+            .from(SQLiteVectorScan(.quantized, table: Identifier("vec_docs"), column: Identifier("emb"), query: .bind(.blob(vectorQuery)), count: .bind(.integer(1))), as: Identifier("v")), profile: .sqliteVector),
+        Fixture("gext-vector-unprepared", Select([item(column("v", "id"))])
+            .from(SQLiteVectorScan(.full, table: Identifier("vec_plain"), column: Identifier("emb"), query: .bind(.blob(vectorQuery)), count: .bind(.integer(1))), as: Identifier("v")), profile: .sqliteVector),
+        Fixture("gext-vector-dimension", Select([item(column("v", "id"))])
+            .from(SQLiteVectorScan(.full, table: Identifier("vec_docs"), column: Identifier("emb"), query: .bind(.blob([0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0])), count: .bind(.integer(1))), as: Identifier("v")), profile: .sqliteVector),
+        Fixture("f3c-fts5-basic", SchemaVirtualTable(QualifiedName("vt_basic"), using: .fts5(columns: [FTS5Column(Identifier("title")), FTS5Column(Identifier("body"))]))),
+        Fixture("f3c-fts5-porter-prefix", SchemaVirtualTable(QualifiedName([Identifier("main"), Identifier("vt_porter")]), using: .fts5(
+            columns: [FTS5Column(Identifier("title")), FTS5Column(Identifier("body"))],
+            options: FTS5TableOptions(tokenizer: .porter(.unicode61(removeDiacritics: .complete, tokenCharacters: "-")), prefixLengths: [2, 3])))),
+        Fixture("f3c-fts5-external-content", SchemaVirtualTable(QualifiedName("vt_external"), using: .fts5(
+            columns: [FTS5Column(Identifier("ti\"tle")), FTS5Column(Identifier("body"), unindexed: true)],
+            options: FTS5TableOptions(content: .external(Identifier("fts'src"), rowid: Identifier("id")), columnSize: false, detail: .columns)))),
+        Fixture("f3c-fts5-contentless-trigram", SchemaVirtualTable(QualifiedName("vt_trigram"), using: .fts5(
+            columns: [FTS5Column(Identifier("body"))],
+            options: FTS5TableOptions(tokenizer: .trigram(caseSensitive: false, removeDiacritics: true), content: .contentless(delete: true))))),
+        Fixture("f3c-fts5-ascii-locale", SchemaVirtualTable(QualifiedName("vt_ascii"), using: .fts5(
+            columns: [FTS5Column(Identifier("body"))],
+            options: FTS5TableOptions(tokenizer: .ascii(separators: "."), locale: true, tokenData: false)), ifNotExists: true)),
+        Fixture("f3c-fts5-if-not-exists", SchemaVirtualTable(QualifiedName("fts_existing"), using: .fts5(columns: [FTS5Column(Identifier("other"))]), ifNotExists: true)),
+        Fixture("f3c-fts5-duplicate", SchemaVirtualTable(QualifiedName("fts_existing"), using: .fts5(columns: [FTS5Column(Identifier("other"))]))),
+        Fixture("f3c-fts5-reserved-column", SchemaVirtualTable(QualifiedName("vt_reserved"), using: .fts5(columns: [FTS5Column(Identifier("rank"))]))),
+        Fixture("f3c-fts5-contentless-delete-columnsize", SchemaVirtualTable(QualifiedName("vt_bad_delete"), using: .fts5(
+            columns: [FTS5Column(Identifier("a"))], options: FTS5TableOptions(content: .contentless(delete: true), columnSize: false)))),
+        Fixture("f3c-fts5-external-missing", SchemaVirtualTable(QualifiedName("vt_missing"), using: .fts5(
+            columns: [FTS5Column(Identifier("a"))], options: FTS5TableOptions(content: .external(Identifier("fts_absent")))))),
         Fixture("f3b-alter-rename-table", SchemaAlter(QualifiedName([Identifier("main"), Identifier("alt_source")]), operation: .renameTable(Identifier("alt_renamed")))),
         Fixture("f3b-alter-rename-column", SchemaAlter(QualifiedName("alt_source"), operation: .renameColumn(from: Identifier("label"), to: Identifier("title")))),
         Fixture("f3b-alter-drop-column", SchemaAlter(QualifiedName("alt_source"), operation: .dropColumn(Identifier("extra")))),

@@ -67,5 +67,6 @@ fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
 
-# Nested experimental adapter resolves an exact manifest revision.
-Adapters/SQLite/Package.resolved
+
+# Root resolution is only written when a trait such as SQLiteAdapter is enabled.
+/Package.resolved

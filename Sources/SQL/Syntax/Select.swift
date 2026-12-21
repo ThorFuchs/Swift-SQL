@@ -43,6 +43,8 @@ public indirect enum DerivedSource: Sendable {
     case jsonTable(JSONTableFunction, [Expression], alias: Identifier)
     /// An FTS5 table queried with one structured search expression.
     case fts5Table(QualifiedName, Expression, alias: Identifier)
+    /// A SQLite-Vector scan and its explicit alias.
+    case vectorScan(SQLiteVectorScan, alias: Identifier)
 }
 
 /// Join keywords; extended forms require the F2B profile.
@@ -114,6 +116,8 @@ public indirect enum JoinContribution: Sendable {
     case jsonTable(JoinKind, JSONTableFunction, [Expression], alias: Identifier, constraint: JoinConstraint)
     /// A JOIN to an FTS5 table queried with one search expression.
     case fts5Table(JoinKind, QualifiedName, Expression, alias: Identifier, constraint: JoinConstraint)
+    /// A JOIN to an aliased SQLite-Vector scan.
+    case vectorScan(JoinKind, SQLiteVectorScan, alias: Identifier, constraint: JoinConstraint)
 }
 
 /// An explicit direction for an ORDER BY term.
@@ -315,6 +319,16 @@ public struct Select: Sendable {
         return copy
     }
 
+    /// Adds an aliased SQLite-Vector scan source.
+    public func from(_ scan: SQLiteVectorScan, as alias: Identifier) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.source == nil && copy.derivedSource == nil else { copy.record(.duplicateClause(.from)); return copy }
+        guard copy.admit(1), copy.admitSourceArguments(scan.arguments) else { return copy }
+        copy.derivedSource = .vectorScan(scan, alias: alias)
+        return copy
+    }
+
     /// Appends a JOIN contribution, preserving join order.
     public func join(_ join: Join) -> Self {
         guard constructionError == nil else { return self }
@@ -426,6 +440,18 @@ public struct Select: Sendable {
         guard copy.admit(1), copy.admit(1), copy.admitSourceArguments([query]) else { return copy }
         if case .on(let expression) = constraint, !copy.admit(expression) { return copy }
         copy.joinContributions.append(.fts5Table(kind, table, query, alias: alias, constraint: constraint))
+        return copy
+    }
+
+    /// Appends a JOIN to an aliased SQLite-Vector scan.
+    public func join(_ kind: JoinKind, _ scan: SQLiteVectorScan, as alias: Identifier, constraint: JoinConstraint) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.joinContributions.count < SyntaxLimits.maximumClauseItems else { copy.record(.limitExceeded(.clauseItems)); return copy }
+        if case .using(let columns) = constraint, columns.count > SyntaxLimits.maximumClauseItems { copy.record(.limitExceeded(.clauseItems)); return copy }
+        guard copy.admit(1), copy.admit(1), copy.admitSourceArguments(scan.arguments) else { return copy }
+        if case .on(let expression) = constraint, !copy.admit(expression) { return copy }
+        copy.joinContributions.append(.vectorScan(kind, scan, alias: alias, constraint: constraint))
         return copy
     }
 

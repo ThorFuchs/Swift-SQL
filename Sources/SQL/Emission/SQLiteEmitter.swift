@@ -192,6 +192,125 @@ struct SQLiteEmitter {
         return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
+    mutating func emit(_ statement: SchemaVirtualTable) throws(SQLError) -> RenderedSchema {
+        try validateLimits()
+        if let error = statement.diagnostic { throw error }
+        switch statement.module {
+        case .fts5(let columns, let options):
+            guard profile.admits(.schemaVirtualTableFTS5) else { throw .unsupportedFeature(.schemaVirtualTableFTS5) }
+            try visit(); try write("CREATE VIRTUAL TABLE ")
+            if statement.ifNotExists { try write("IF NOT EXISTS ") }
+            try visit(); try qualified(statement.name, role: .schemaObject)
+            try listSize(columns.count + options.count); try write(" USING fts5(")
+            for (index, column) in columns.enumerated() {
+                if index != 0 { try write(", ") }
+                try visit(); try identifier(column.name)
+                if column.unindexed { try write(" UNINDEXED") }
+            }
+            try fts5Options(options)
+            try write(")")
+        case .rtree(let id, let dimensions, let auxiliary, let coordinates):
+            guard profile.admits(.schemaVirtualTableRTree) else { throw .unsupportedFeature(.schemaVirtualTableRTree) }
+            try visit(); try write("CREATE VIRTUAL TABLE ")
+            if statement.ifNotExists { try write("IF NOT EXISTS ") }
+            try visit(); try qualified(statement.name, role: .schemaObject)
+            try listSize(1 + 2 * dimensions.count + auxiliary.count)
+            try write(coordinates == .int32 ? " USING rtree_i32(" : " USING rtree(")
+            try visit(); try identifier(id)
+            for dimension in dimensions {
+                try write(", "); try visit(); try identifier(dimension.minimum)
+                try write(", "); try visit(); try identifier(dimension.maximum)
+            }
+            for column in auxiliary {
+                try write(", +"); try visit(); try identifier(column)
+            }
+            try write(")")
+        }
+        return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    /// Options are keyword = value pairs. Keys are fixed vocabulary; text values
+    /// are single-quoted and FTS5 dequotes them. No option carries a binding.
+    private mutating func fts5Options(_ options: FTS5TableOptions) throws(SQLError) {
+        func flag(_ value: Bool) -> String { value ? "1" : "0" }
+        if let tokenizer = options.tokenizer {
+            try visit(); try write(", tokenize = ")
+            var budget = limits.sqlBytes - bytes.count
+            let spec = try fts5Tokenizer(tokenizer, budget: &budget)
+            try quoted(spec, quote: 39, nulError: .nulInTextLiteral)
+        }
+        if !options.prefixLengths.isEmpty {
+            try visit(); try write(", prefix = '")
+            for (index, length) in options.prefixLengths.enumerated() {
+                if index != 0 { try write(" ") }
+                try write(String(length))
+            }
+            try write("'")
+        }
+        switch options.content {
+        case .external(let table, let rowid):
+            try visit(); try write(", content = "); try quoted(table.rawValue, quote: 39, nulError: .nulInIdentifier)
+            if let rowid {
+                try visit(); try write(", content_rowid = "); try quoted(rowid.rawValue, quote: 39, nulError: .nulInIdentifier)
+            }
+        case .contentless(let delete, let unindexed):
+            try visit(); try write(", content = ''")
+            if let delete { try visit(); try write(", contentless_delete = "); try write(flag(delete)) }
+            if let unindexed { try visit(); try write(", contentless_unindexed = "); try write(flag(unindexed)) }
+        case nil: break
+        }
+        if let columnSize = options.columnSize { try visit(); try write(", columnsize = "); try write(flag(columnSize)) }
+        if let detail = options.detail { try visit(); try write(", detail = "); try write(detail.rawValue) }
+        if let locale = options.locale { try visit(); try write(", locale = "); try write(flag(locale)) }
+        if let tokenData = options.tokenData { try visit(); try write(", tokendata = "); try write(flag(tokenData)) }
+    }
+
+    /// Builds the tokenizer argument list. Character-list arguments are FTS5
+    /// literals inside the option string; the size is checked before growth.
+    private func fts5Tokenizer(_ tokenizer: FTS5Tokenizer, budget: inout Int) throws(SQLError) -> String {
+        func append(_ text: String, to spec: inout String, budget: inout Int) throws(SQLError) {
+            guard text.utf8.count <= budget else { throw .limitExceeded(.sqlBytes) }
+            budget -= text.utf8.count
+            spec += text
+        }
+        func characters(_ key: String, _ value: String?, to spec: inout String, budget: inout Int) throws(SQLError) {
+            guard let value else { return }
+            var size = key.utf8.count + 3
+            for byte in value.utf8 {
+                if byte == 0 { throw .nulInTextLiteral }
+                size += byte == 39 ? 2 : 1
+                guard size <= budget else { throw .limitExceeded(.sqlBytes) }
+            }
+            try append(" " + key + " '", to: &spec, budget: &budget)
+            var literal = ""
+            for scalar in value.unicodeScalars {
+                literal.unicodeScalars.append(scalar)
+                if scalar == "'" { literal.unicodeScalars.append(scalar) }
+            }
+            try append(literal + "'", to: &spec, budget: &budget)
+        }
+        var spec = ""
+        switch tokenizer {
+        case .unicode61(let removeDiacritics, let tokens, let separators):
+            try append("unicode61", to: &spec, budget: &budget)
+            if let removeDiacritics { try append(" remove_diacritics " + removeDiacritics.rawValue, to: &spec, budget: &budget) }
+            try characters("tokenchars", tokens, to: &spec, budget: &budget)
+            try characters("separators", separators, to: &spec, budget: &budget)
+        case .ascii(let tokens, let separators):
+            try append("ascii", to: &spec, budget: &budget)
+            try characters("tokenchars", tokens, to: &spec, budget: &budget)
+            try characters("separators", separators, to: &spec, budget: &budget)
+        case .porter(let base):
+            try append("porter ", to: &spec, budget: &budget)
+            spec += try fts5Tokenizer(base, budget: &budget)  // already charged
+        case .trigram(let caseSensitive, let removeDiacritics):
+            try append("trigram", to: &spec, budget: &budget)
+            if let caseSensitive { try append(" case_sensitive " + (caseSensitive ? "1" : "0"), to: &spec, budget: &budget) }
+            if let removeDiacritics { try append(" remove_diacritics " + (removeDiacritics ? "1" : "0"), to: &spec, budget: &budget) }
+        }
+        return spec
+    }
+
     mutating func emit(_ statement: Insert) throws(SQLError) -> RenderedMutation {
         try validateLimits()
         if let error = statement.diagnostic { throw error }
@@ -518,6 +637,8 @@ struct SQLiteEmitter {
                 try write(" FROM "); try jsonTable(function, arguments: arguments, alias: alias, depth: expressionDepth + 1)
             case .fts5Table(let table, let query, let alias):
                 try write(" FROM "); try fts5Table(table, query: query, alias: alias, depth: expressionDepth + 1)
+            case .vectorScan(let scan, let alias):
+                try write(" FROM "); try vectorScan(scan, alias: alias, depth: expressionDepth + 1)
             }
         }
         if !statement.joinContributions.isEmpty && statement.source == nil && statement.derivedSource == nil { throw .joinWithoutFrom }
@@ -533,6 +654,7 @@ struct SQLiteEmitter {
             case .query(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             case .jsonTable(let joinKind, _, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             case .fts5Table(let joinKind, _, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            case .vectorScan(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             }
             switch kind {
             case .inner, .left, .cross: break
@@ -573,6 +695,9 @@ struct SQLiteEmitter {
             case .fts5Table(_, let table, let query, let alias, _):
                 guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
                 try visit(); try fts5Table(table, query: query, alias: alias, depth: expressionDepth + 1)
+            case .vectorScan(_, let scan, let alias, _):
+                guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
+                try visit(); try vectorScan(scan, alias: alias, depth: expressionDepth + 1)
             }
             switch constraint {
             case .none: break
@@ -823,6 +948,13 @@ struct SQLiteEmitter {
             try write(function.rawValue); try write("(")
             if distinct { try write("DISTINCT ") }
             try expressionList(arguments, depth: depth + 1); try write(")")
+        case .mathFunction(let function, let arguments):
+            guard profile.admits(.mathFunctions) else { throw .unsupportedFeature(.mathFunctions) }
+            guard function.accepts(arguments.count) else { throw .invalidMathFunctionArity(function) }
+            try write(function.rawValue); try write("("); try expressionList(arguments, depth: depth + 1); try write(")")
+        case .percentileAggregate(let function, let arguments):
+            guard profile.admits(.percentileAggregates) else { throw .unsupportedFeature(.percentileAggregates) }
+            try write(function.rawValue); try write("("); try expressionList(arguments, depth: depth + 1); try write(")")
         case .stringAggregate(let function, let arguments, let distinct):
             guard profile.admits(.stringAggregates) else { throw .unsupportedFeature(.stringAggregates) }
             try write(function.rawValue); try write("(")
@@ -931,6 +1063,16 @@ struct SQLiteEmitter {
     private mutating func fts5Table(_ table: QualifiedName, query: Expression, alias: Identifier, depth: Int) throws(SQLError) {
         guard profile.admits(.fts5TableQuery) else { throw .unsupportedFeature(.fts5TableQuery) }
         try qualified(table, role: .table); try write("("); try expression(query, depth: depth)
+        try write(") AS "); try identifier(alias)
+    }
+
+    /// Table and column are provider name arguments: SQL text, never bindings.
+    private mutating func vectorScan(_ scan: SQLiteVectorScan, alias: Identifier, depth: Int) throws(SQLError) {
+        guard profile.admits(.sqliteVectorScan) else { throw .unsupportedFeature(.sqliteVectorScan) }
+        try write(scan.function.rawValue); try write("(")
+        try quoted(scan.table.rawValue, quote: 39, nulError: .nulInIdentifier); try write(", ")
+        try quoted(scan.column.rawValue, quote: 39, nulError: .nulInIdentifier); try write(", ")
+        try expressionList(scan.arguments, depth: depth)
         try write(") AS "); try identifier(alias)
     }
 

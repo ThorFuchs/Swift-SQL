@@ -1,3 +1,6 @@
+// Compiled only with the SQLiteAdapter package trait; otherwise this module is empty
+// and the consumer's graph does not contain Swift-SQLite.
+#if SQLiteAdapter
 import SQL
 import SQLiteSwift
 
@@ -36,3 +39,4 @@ public struct SQLiteQuery: Sendable {
         try transaction.queryRaw(sql, bindings, limits: limits)
     }
 }
+#endif

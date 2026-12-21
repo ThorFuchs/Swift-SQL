@@ -33,10 +33,43 @@ def source_hashes():
              ROOT / "Specification/Swift-SQL-F2B.html", ROOT / "Specification/F2C-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2C.html", ROOT / "Specification/F2D-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2D.html", ROOT / "Specification/F3A-FEATURES.json",
-             ROOT / "Specification/Swift-SQL-F3A.html", ROOT / "Specification/F3B-FEATURES.json", ROOT / "Specification/Swift-SQL-F3B.html"]
-    for folder in ("Sources", "Tests", "Tools"):
+             ROOT / "Specification/Swift-SQL-F3A.html", ROOT / "Specification/F3B-FEATURES.json", ROOT / "Specification/Swift-SQL-F3B.html",
+             ROOT / "Specification/F3C-FEATURES.json", ROOT / "Specification/Swift-SQL-F3C.html",
+             ROOT / "Specification/GEXT-FEATURES.json", ROOT / "Specification/Swift-SQL-GEXT.html"]
+    for folder in ("Sources", "Tests", "Tools", "Adapters"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
+
+
+OPTIONAL_DEPENDENCY_TRAITS = {"swift-sqlite": "SQLiteAdapter"}
+OPTIONAL_DEPENDENCY_TARGETS = {"SQLSQLiteAdapter", "SQLSQLiteAdapterTests"}
+
+
+def check_trait_gated_dependencies(manifest):
+    """Admit a declared dependency only when no default trait enables it and every
+    use is a product reference conditioned on its registered opt-in trait."""
+    defaults = [t for t in manifest.get("traits", []) if t["name"] == "default"]
+    if any(t.get("enabledTraits") for t in defaults):
+        raise RuntimeError("default traits must stay empty")
+    declared = {}
+    for dependency in manifest["dependencies"]:
+        kind, details = next(iter(dependency.items()))
+        identity = details[0]["identity"]
+        if kind != "sourceControl" or identity not in OPTIONAL_DEPENDENCY_TRAITS:
+            raise RuntimeError(f"unregistered package dependency: {identity}")
+        declared[identity] = OPTIONAL_DEPENDENCY_TRAITS[identity]
+    for target in manifest["targets"]:
+        for dependency in target["dependencies"]:
+            if "product" not in dependency:
+                continue
+            _, package, _, condition = dependency["product"]
+            identity = package.lower()
+            trait = declared.get(identity)
+            traits = (condition or {}).get("traits") or []
+            if trait is None or traits != [trait] or target["name"] not in OPTIONAL_DEPENDENCY_TARGETS:
+                raise RuntimeError(f"{target['name']} uses {package} outside its opt-in trait")
+    return [{"identity": identity, "trait": trait, "defaultResolved": False}
+            for identity, trait in sorted(declared.items())]
 
 
 def main():
@@ -47,12 +80,14 @@ def main():
     parser.add_argument("--oracle-python", default=sys.executable,
                         help="Python interpreter whose sqlite3 module supplies the native oracle")
     parser.add_argument("--sqlite-library-dir", type=Path, help="Optional task-local native oracle library directory")
+    parser.add_argument("--sqlite-vector-extension", type=Path,
+                        help="Test-only SQLite-Vector 1.2.0 extension from Tools/build_sqlite_vector_oracle.py; without it vector fixtures HOLD")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A/F2B/F2C/F2D/F3A/F3B forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A/F2B/F2C/F2D/F3A/F3B/F3C/G-EXT forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -85,8 +120,7 @@ def main():
         target = json.loads(run("target-info", [compiler, "-print-target-info"]).stdout)
         report["target"] = target["target"]
         manifest = json.loads(run("package-manifest", [swift, "package", "dump-package"]).stdout)
-        if manifest["dependencies"]:
-            raise RuntimeError("default manifest contains external dependencies")
+        report["optionalDependencies"] = check_trait_gated_dependencies(manifest)
         core = next(t for t in manifest["targets"] if t["name"] == "SQL")
         if core["dependencies"] or "unsafeFlags" in json.dumps(core.get("settings", [])):
             raise RuntimeError("core dependency or unsafe-flag contract violated")
@@ -501,6 +535,66 @@ def main():
                 or "case dropColumn(Identifier)" not in alter_source or "public struct SchemaAlter:" not in alter_source):
             raise RuntimeError("F3B ALTER TABLE ledger differs from its declared forms")
         report["f3bFeatures"] = f3b
+        f3c = json.loads((ROOT / "Specification/F3C-FEATURES.json").read_text())
+        virtual = f3c["virtualTable"]
+        virtual_source = (ROOT / "Sources/SQL/Syntax/SchemaVirtualTable.swift").read_text()
+        tokenizer_source = virtual_source.split("public indirect enum FTS5Tokenizer:", 1)[1].split("\n}", 1)[0]
+        detail_source = virtual_source.split("public enum FTS5Detail:", 1)[1].split("\n}", 1)[0]
+        emitter_source = (ROOT / "Sources/SQL/Emission/SQLiteEmitter.swift").read_text()
+        option_source = emitter_source.split("private mutating func fts5Options", 1)[1].split("private func fts5Tokenizer", 1)[0]
+        emitted_options = list(dict.fromkeys(re.findall(r", (\w+) = ", option_source)))
+        if (f3c["profile"] != "SQLiteProfile.f3c" or virtual["feature"] != "schemaVirtualTableFTS5" or virtual["rules"] != ["F3C-V01", "F3C-V02"]
+                or virtual["modules"] != ["fts5"] or virtual["nameComponents"] != "1..2" or virtual["bindings"] != "forbidden"
+                or virtual["resultType"] != "RenderedSchema" or emitted_options != virtual["optionOrder"]
+                or re.findall(r"^\s*case\s+(\w+)\(", tokenizer_source, re.M) != virtual["tokenizers"]
+                or re.findall(r"^\s*case\s+(\w+)$", detail_source, re.M) != virtual["detail"]
+                or virtual["prefixLengths"] != {"count": "1..31", "range": "1..999"}
+                or "options.prefixLengths.count <= 31" not in virtual_source or "(1...999).contains" not in virtual_source
+                or virtual["nativeCases"] != ["f3c-fts5-basic", "f3c-fts5-porter-prefix", "f3c-fts5-external-content", "f3c-fts5-contentless-trigram",
+                                              "f3c-fts5-ascii-locale", "f3c-fts5-if-not-exists", "f3c-fts5-duplicate", "f3c-fts5-reserved-column",
+                                              "f3c-fts5-contentless-delete-columnsize", "f3c-fts5-external-missing"]
+                or "case fts5(columns: [FTS5Column], options: FTS5TableOptions = FTS5TableOptions())" not in virtual_source):
+            raise RuntimeError("F3C virtual-table ledger differs from its declared forms")
+        report["f3cFeatures"] = f3c
+        gext = json.loads((ROOT / "Specification/GEXT-FEATURES.json").read_text())
+        vector = gext["sqliteVectorScan"]
+        vector_source = (ROOT / "Sources/SQL/Syntax/SQLiteVectorScan.swift").read_text()
+        vector_functions = re.findall(r'case \w+ = "(\w+)"', vector_source)
+        builder_source = (ROOT / "Tools/build_sqlite_vector_oracle.py").read_text()
+        if (gext["profile"] != "SQLiteProfile.sqliteVector" or vector["feature"] != "sqliteVectorScan" or vector["rule"] != "GEXT-V01"
+                or vector["functions"] != vector_functions or vector["functions"] != ["vector_full_scan", "vector_quantize_scan"]
+                or vector["provider"] != {"name": "SQLite-Vector", "version": "1.2.0", "commit": "2c472d49162238eac8d10f99f69ed6318b0f80d4", "license": "Apache-2.0"}
+                or vector["provider"]["commit"] not in builder_source or vector["positions"] != ["from", "join"]
+                or vector["resultColumns"] != ["id", "distance"]
+                or vector["nativeCases"] != ["gext-vector-full-topk", "gext-vector-full-stream-join", "gext-vector-full-stream", "gext-vector-quantize-topk",
+                                             "gext-vector-quantize-missing", "gext-vector-unprepared", "gext-vector-dimension"]):
+            raise RuntimeError("G-EXT vector ledger differs from its declared forms")
+        engine = gext["engineExtensions"]
+        math_ledger, percentile_ledger, rtree_ledger = engine["mathFunctions"], engine["percentileAggregates"], engine["rtreeTables"]
+        math_source = (ROOT / "Sources/SQL/Syntax/MathFunction.swift").read_text()
+        math_enum = math_source.split("public enum MathFunction:", 1)[1].split("func accepts", 1)[0]
+        percentile_enum = math_source.split("public enum PercentileFunction:", 1)[1].split("var arity", 1)[0]
+        math_cases = re.findall(r"^\s*case\s+(\w+)$", math_enum, re.M)
+        percentile_cases = [raw or name for name, raw in re.findall(r'^\s*case\s+(\w+)(?:\s*=\s*"(\w+)")?$', percentile_enum, re.M)]
+        profile_source = (ROOT / "Sources/SQL/Dialects/SQLiteProfile.swift").read_text()
+        if (engine["profile"] != "SQLiteProfile.engineExtensions" or engine["includedIn"] != ["SQLiteProfile.sqliteVector"]
+                or engine["compileOptions"] != ["SQLITE_ENABLE_MATH_FUNCTIONS", "SQLITE_ENABLE_PERCENTILE", "SQLITE_ENABLE_RTREE"]
+                or math_ledger["feature"] != "mathFunctions" or math_ledger["rule"] != "GEXT-E01" or math_ledger["functions"] != math_cases or len(math_cases) != 29
+                or math_ledger["nativeCases"] != ["gext-math-scalars", "gext-math-logarithms", "gext-math-domain"]
+                or "case .pi: count == 0" not in math_source or "case .atan2, .mod, .pow, .power: count == 2" not in math_source
+                or "case .log: count == 1 || count == 2" not in math_source
+                or percentile_ledger["feature"] != "percentileAggregates" or percentile_ledger["rule"] != "GEXT-E02"
+                or percentile_ledger["functions"] != percentile_cases or percentile_ledger["distinct"] is not False or percentile_ledger["argumentOrdering"] is not False
+                or percentile_ledger["nativeCases"] != ["gext-percentile-group", "gext-percentile-filter-window", "gext-percentile-range", "gext-percentile-varying"]
+                or rtree_ledger["feature"] != "schemaVirtualTableRTree" or rtree_ledger["rule"] != "GEXT-E03" or rtree_ledger["modules"] != ["rtree", "rtree_i32"]
+                or rtree_ledger["dimensions"] != "1..5" or rtree_ledger["maximumColumns"] != 100 or rtree_ledger["bindings"] != "forbidden"
+                or "(1...5).contains(dimensions.count), 1 + 2 * dimensions.count + auxiliary.count <= 100" not in virtual_source
+                or '" USING rtree_i32(" : " USING rtree("' not in emitter_source or 'try write(", +")' not in emitter_source
+                or rtree_ledger["nativeCases"] != ["gext-rtree-real", "gext-rtree-int32", "gext-rtree-five-dimensions", "gext-rtree-if-not-exists", "gext-rtree-duplicate"]
+                or "case .mathFunctions: engineExtensionsEnabled" not in profile_source or "case .percentileAggregates: engineExtensionsEnabled" not in profile_source
+                or "case .schemaVirtualTableRTree: engineExtensionsEnabled" not in profile_source):
+            raise RuntimeError("G-EXT engine-extension ledger differs from its declared forms")
+        report["gextFeatures"] = gext
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False
@@ -594,10 +688,15 @@ def main():
         }
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])
-            summary = re.findall(r"Test run with \d+ tests[^\n]*", result.stdout + result.stderr)
-            if not summary or not re.search(r"Test run with [1-9]\d* tests .*\bpassed\b", summary[-1]):
+            # Without the SQLiteAdapter trait the adapter test target is empty and
+            # can report its own zero-test run; every run must pass and the core
+            # run must be nonzero.
+            summary = re.findall(r"Test run with (\d+) tests[^\n]*", result.stdout + result.stderr)
+            lines = re.findall(r"Test run with \d+ tests[^\n]*", result.stdout + result.stderr)
+            if not lines or any(not re.search(r"\bpassed\b", line) for line in lines) \
+                    or max(int(count) for count in summary) == 0:
                 raise RuntimeError(f"{configuration} tests did not report a nonzero passing Swift Testing run")
-            report[configuration + "Tests"] = summary[-1]
+            report[configuration + "Tests"] = max(lines, key=lambda line: int(re.search(r"\d+", line).group()))
 
         bin_path = Path(run("module-path", [swift, "build", "--show-bin-path"]).stdout.strip())
         module_path = next((p for p in (bin_path / "Modules", bin_path) if (p / "SQL.swiftmodule").exists()), None)
@@ -628,13 +727,15 @@ def main():
                           "--swift", swift, "--output", str(output / "sqlite-oracle.json")]
         if args.require_sqlite_version:
             oracle_command += ["--require-sqlite-version", args.require_sqlite_version]
+        if args.sqlite_vector_extension:
+            oracle_command += ["--sqlite-vector-extension", str(args.sqlite_vector_extension.resolve())]
         oracle_environment = os.environ.copy()
         if args.sqlite_library_dir:
             oracle_environment["LD_LIBRARY_PATH"] = str(args.sqlite_library_dir.resolve()) + os.pathsep + oracle_environment.get("LD_LIBRARY_PATH", "")
         oracle_result = run("sqlite-oracle", oracle_command, env=oracle_environment, expect=None)
         oracle = json.loads(oracle_result.stdout)
         report["nativeOracle"] = {key: oracle[key] for key in (
-            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "schemaViewBindingNegativeControl", "schemaCheckBindingNegativeControl", "schemaGeneratedBindingNegativeControl", "schemaIndexBindingNegativeControl", "foreignKeySwitchControl", "fixtureSHA256"
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "schemaViewBindingNegativeControl", "schemaCheckBindingNegativeControl", "schemaGeneratedBindingNegativeControl", "schemaIndexBindingNegativeControl", "foreignKeySwitchControl", "sqliteVectorProvider", "engineOptions", "fixtureSHA256"
         ) if key in oracle}
         if oracle_result.returncode != 0 or oracle.get("status") != "PASS":
             if oracle.get("status") == "HOLD":

@@ -1,3 +1,4 @@
+#if SQLiteAdapter
 import SQL
 import SQLiteSwift
 import SQLSQLiteAdapter
@@ -402,3 +403,4 @@ func nativeSchemaFailureIsNotHiddenByTheEmitter() async throws {
         await db.close()
     } catch { await db.close(); throw error }
 }
+#endif
