@@ -104,8 +104,8 @@ Swift version. Apple deployment targets and WASI require separate runs.
   standalone project Editor's Draft in W3C-style HTML, with stable rule IDs,
   grammar and linked conformance witnesses. Not a W3C publication.
 - [External consumer witness](Tools/ConsumerWitness/README.md): Linux and WASI.
-- [SQLite qualification adapter](Adapters/SQLite/README.md): separate package,
-  pinned consumer revision, no change to the root dependency graph.
+- [SQLite adapter](Adapters/SQLite/README.md): optional `SQLSQLiteAdapter` product
+  behind the `SQLiteAdapter` package trait; the default dependency graph stays empty.
 
 Generate the DocC archive and compile and execute every Swift tutorial and
 specification example:
@@ -135,6 +135,7 @@ for the 132 original grammar-family scope and coverage register.
 - [R0/R1 grammar mapping in Swift-SQLite](https://github.com/ThorFuchs/Swift-SQLite/tree/c25516d9309b808c970104890510c871a9a89904/Experiments/SQLSyntax)
 - [Original compiler design witnesses](Experiments/BuilderWitness/README.md)
 
-The experimental adapter is a separate qualification seam, not a shipping
-root product. This repository does not change the shipping Swift-SQLite engine,
-its existing Predicate API or its zero-dependency contract. See [F1b evidence](Evidence/F1b/README.md).
+The experimental adapter is an opt-in product of the root package. Without the
+`SQLiteAdapter` trait SwiftPM does not resolve Swift-SQLite, so the SQL core keeps
+its zero-dependency graph. This repository does not change the shipping
+Swift-SQLite engine or its existing Predicate API. See [F1b evidence](Evidence/F1b/README.md).

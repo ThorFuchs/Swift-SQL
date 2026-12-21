@@ -39,6 +39,37 @@ def source_hashes():
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
 
 
+OPTIONAL_DEPENDENCY_TRAITS = {"swift-sqlite": "SQLiteAdapter"}
+OPTIONAL_DEPENDENCY_TARGETS = {"SQLSQLiteAdapter", "SQLSQLiteAdapterTests"}
+
+
+def check_trait_gated_dependencies(manifest):
+    """Admit a declared dependency only when no default trait enables it and every
+    use is a product reference conditioned on its registered opt-in trait."""
+    defaults = [t for t in manifest.get("traits", []) if t["name"] == "default"]
+    if any(t.get("enabledTraits") for t in defaults):
+        raise RuntimeError("default traits must stay empty")
+    declared = {}
+    for dependency in manifest["dependencies"]:
+        kind, details = next(iter(dependency.items()))
+        identity = details[0]["identity"]
+        if kind != "sourceControl" or identity not in OPTIONAL_DEPENDENCY_TRAITS:
+            raise RuntimeError(f"unregistered package dependency: {identity}")
+        declared[identity] = OPTIONAL_DEPENDENCY_TRAITS[identity]
+    for target in manifest["targets"]:
+        for dependency in target["dependencies"]:
+            if "product" not in dependency:
+                continue
+            _, package, _, condition = dependency["product"]
+            identity = package.lower()
+            trait = declared.get(identity)
+            traits = (condition or {}).get("traits") or []
+            if trait is None or traits != [trait] or target["name"] not in OPTIONAL_DEPENDENCY_TARGETS:
+                raise RuntimeError(f"{target['name']} uses {package} outside its opt-in trait")
+    return [{"identity": identity, "trait": trait, "defaultResolved": False}
+            for identity, trait in sorted(declared.items())]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--swift", default=shutil.which("swift"))
@@ -85,8 +116,7 @@ def main():
         target = json.loads(run("target-info", [compiler, "-print-target-info"]).stdout)
         report["target"] = target["target"]
         manifest = json.loads(run("package-manifest", [swift, "package", "dump-package"]).stdout)
-        if manifest["dependencies"]:
-            raise RuntimeError("default manifest contains external dependencies")
+        report["optionalDependencies"] = check_trait_gated_dependencies(manifest)
         core = next(t for t in manifest["targets"] if t["name"] == "SQL")
         if core["dependencies"] or "unsafeFlags" in json.dumps(core.get("settings", [])):
             raise RuntimeError("core dependency or unsafe-flag contract violated")
