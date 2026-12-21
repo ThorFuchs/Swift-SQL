@@ -250,6 +250,46 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("gext-math-scalars", Select([
+            item(.call(MathFunction.sqrt, [.bind(.real(16))])), item(.call(MathFunction.pow, [integer(2), integer(10)])),
+            item(.call(MathFunction.floor, [.literal(.real(-1.5))])), item(.call(SQLFunction.round, [.call(MathFunction.pi, []), integer(5)])),
+            item(.call(MathFunction.trunc, [.literal(.real(-2.7))])), item(.call(MathFunction.mod, [integer(7), integer(3)])),
+        ]), profile: .engineExtensions),
+        Fixture("gext-math-logarithms", Select([
+            item(.call(MathFunction.log, [integer(2), integer(8)])), item(.call(MathFunction.ln, [integer(1)])),
+            item(.call(MathFunction.log10, [integer(100)])), item(.call(MathFunction.log2, [integer(8)])), item(.call(MathFunction.log, [integer(1000)])),
+        ]), profile: .engineExtensions),
+        Fixture("gext-math-domain", Select([
+            item(.call(MathFunction.sqrt, [integer(-1)])), item(.call(MathFunction.ln, [integer(0)])), item(.call(MathFunction.acos, [integer(2)])),
+        ]), profile: .engineExtensions),
+        Fixture("gext-percentile-group", Select([
+            item(column("grp")), item(AggregateCall.median(column("v")).sqlExpression),
+            item(AggregateCall.percentile(.percentile, column("v"), .bind(.integer(25))).sqlExpression),
+            item(AggregateCall.percentile(.continuous, column("v"), .literal(.real(0.25))).sqlExpression),
+            item(AggregateCall.percentile(.discrete, column("v"), .literal(.real(0.5))).sqlExpression),
+        ]).from(table("ext_values")).groupBy([column("grp")]).orderBy([OrderingTerm(.expression(column("grp")))]), profile: .engineExtensions),
+        Fixture("gext-percentile-filter-window", Select([
+            item(column("id")),
+            item(AggregateCall.median(column("v")).over(WindowSpec(partitionBy: [column("grp")]), filter: column("id").lessThan(integer(4)))),
+        ]).from(table("ext_values")).where(column("grp").eq(SQL.Expression.literal(.text("a")))).orderBy([OrderingTerm(.expression(column("id")))]), profile: .engineExtensions),
+        Fixture("gext-percentile-range", Select([
+            item(AggregateCall.percentile(.percentile, column("v"), .bind(.integer(101))).sqlExpression),
+        ]).from(table("ext_values")), profile: .engineExtensions),
+        Fixture("gext-percentile-varying", Select([
+            item(AggregateCall.percentile(.continuous, column("v"), .binary(column("id"), .divide, .literal(.real(10)))).sqlExpression),
+        ]).from(table("ext_values")), profile: .engineExtensions),
+        Fixture("gext-rtree-real", SchemaVirtualTable(QualifiedName([Identifier("main"), Identifier("ext_boxes")]), using: .rtree(
+            id: Identifier("id"),
+            dimensions: [RTreeDimension(minimum: Identifier("min_x"), maximum: Identifier("max_x")), RTreeDimension(minimum: Identifier("min\"y"), maximum: Identifier("max_y"))],
+            auxiliary: [Identifier("label")])), profile: .engineExtensions),
+        Fixture("gext-rtree-int32", SchemaVirtualTable(QualifiedName("ext_tiles"), using: .rtree(
+            id: Identifier("id"), dimensions: [RTreeDimension(minimum: Identifier("x0"), maximum: Identifier("x1"))], coordinates: .int32)), profile: .engineExtensions),
+        Fixture("gext-rtree-five-dimensions", SchemaVirtualTable(QualifiedName("ext_space"), using: .rtree(
+            id: Identifier("id"), dimensions: ["a", "b", "c", "d", "e"].map { RTreeDimension(minimum: Identifier($0 + "0"), maximum: Identifier($0 + "1")) })), profile: .engineExtensions),
+        Fixture("gext-rtree-if-not-exists", SchemaVirtualTable(QualifiedName("ext_existing"), using: .rtree(
+            id: Identifier("id"), dimensions: [RTreeDimension(minimum: Identifier("y0"), maximum: Identifier("y1"))]), ifNotExists: true), profile: .engineExtensions),
+        Fixture("gext-rtree-duplicate", SchemaVirtualTable(QualifiedName("ext_existing"), using: .rtree(
+            id: Identifier("id"), dimensions: [RTreeDimension(minimum: Identifier("y0"), maximum: Identifier("y1"))])), profile: .engineExtensions),
         Fixture("gext-vector-full-topk", Select([item(column("v", "id")), item(column("v", "distance"))])
             .from(SQLiteVectorScan(.full, table: Identifier("vec_docs"), column: Identifier("emb"), query: .bind(.blob(vectorQuery)), count: .bind(.integer(2))), as: Identifier("v"))
             .orderBy([OrderingTerm(.expression(column("v", "distance")))]), profile: .sqliteVector),

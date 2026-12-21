@@ -569,6 +569,31 @@ def main():
                 or vector["nativeCases"] != ["gext-vector-full-topk", "gext-vector-full-stream-join", "gext-vector-full-stream", "gext-vector-quantize-topk",
                                              "gext-vector-quantize-missing", "gext-vector-unprepared", "gext-vector-dimension"]):
             raise RuntimeError("G-EXT vector ledger differs from its declared forms")
+        engine = gext["engineExtensions"]
+        math_ledger, percentile_ledger, rtree_ledger = engine["mathFunctions"], engine["percentileAggregates"], engine["rtreeTables"]
+        math_source = (ROOT / "Sources/SQL/Syntax/MathFunction.swift").read_text()
+        math_enum = math_source.split("public enum MathFunction:", 1)[1].split("func accepts", 1)[0]
+        percentile_enum = math_source.split("public enum PercentileFunction:", 1)[1].split("var arity", 1)[0]
+        math_cases = re.findall(r"^\s*case\s+(\w+)$", math_enum, re.M)
+        percentile_cases = [raw or name for name, raw in re.findall(r'^\s*case\s+(\w+)(?:\s*=\s*"(\w+)")?$', percentile_enum, re.M)]
+        profile_source = (ROOT / "Sources/SQL/Dialects/SQLiteProfile.swift").read_text()
+        if (engine["profile"] != "SQLiteProfile.engineExtensions" or engine["includedIn"] != ["SQLiteProfile.sqliteVector"]
+                or engine["compileOptions"] != ["SQLITE_ENABLE_MATH_FUNCTIONS", "SQLITE_ENABLE_PERCENTILE", "SQLITE_ENABLE_RTREE"]
+                or math_ledger["feature"] != "mathFunctions" or math_ledger["rule"] != "GEXT-E01" or math_ledger["functions"] != math_cases or len(math_cases) != 29
+                or math_ledger["nativeCases"] != ["gext-math-scalars", "gext-math-logarithms", "gext-math-domain"]
+                or "case .pi: count == 0" not in math_source or "case .atan2, .mod, .pow, .power: count == 2" not in math_source
+                or "case .log: count == 1 || count == 2" not in math_source
+                or percentile_ledger["feature"] != "percentileAggregates" or percentile_ledger["rule"] != "GEXT-E02"
+                or percentile_ledger["functions"] != percentile_cases or percentile_ledger["distinct"] is not False or percentile_ledger["argumentOrdering"] is not False
+                or percentile_ledger["nativeCases"] != ["gext-percentile-group", "gext-percentile-filter-window", "gext-percentile-range", "gext-percentile-varying"]
+                or rtree_ledger["feature"] != "schemaVirtualTableRTree" or rtree_ledger["rule"] != "GEXT-E03" or rtree_ledger["modules"] != ["rtree", "rtree_i32"]
+                or rtree_ledger["dimensions"] != "1..5" or rtree_ledger["maximumColumns"] != 100 or rtree_ledger["bindings"] != "forbidden"
+                or "(1...5).contains(dimensions.count), 1 + 2 * dimensions.count + auxiliary.count <= 100" not in virtual_source
+                or '" USING rtree_i32(" : " USING rtree("' not in emitter_source or 'try write(", +")' not in emitter_source
+                or rtree_ledger["nativeCases"] != ["gext-rtree-real", "gext-rtree-int32", "gext-rtree-five-dimensions", "gext-rtree-if-not-exists", "gext-rtree-duplicate"]
+                or "case .mathFunctions: engineExtensionsEnabled" not in profile_source or "case .percentileAggregates: engineExtensionsEnabled" not in profile_source
+                or "case .schemaVirtualTableRTree: engineExtensionsEnabled" not in profile_source):
+            raise RuntimeError("G-EXT engine-extension ledger differs from its declared forms")
         report["gextFeatures"] = gext
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
@@ -710,7 +735,7 @@ def main():
         oracle_result = run("sqlite-oracle", oracle_command, env=oracle_environment, expect=None)
         oracle = json.loads(oracle_result.stdout)
         report["nativeOracle"] = {key: oracle[key] for key in (
-            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "schemaViewBindingNegativeControl", "schemaCheckBindingNegativeControl", "schemaGeneratedBindingNegativeControl", "schemaIndexBindingNegativeControl", "foreignKeySwitchControl", "sqliteVectorProvider", "fixtureSHA256"
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "schemaViewBindingNegativeControl", "schemaCheckBindingNegativeControl", "schemaGeneratedBindingNegativeControl", "schemaIndexBindingNegativeControl", "foreignKeySwitchControl", "sqliteVectorProvider", "engineOptions", "fixtureSHA256"
         ) if key in oracle}
         if oracle_result.returncode != 0 or oracle.get("status") != "PASS":
             if oracle.get("status") == "HOLD":

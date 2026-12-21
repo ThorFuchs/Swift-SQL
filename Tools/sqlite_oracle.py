@@ -124,6 +124,27 @@ def reference_cases():
         "gext-vector-quantize-missing": ("SELECT v.id FROM vector_quantize_scan('vec_docs','emb',?,?) AS v", [VECTOR_QUERY, 1], {"vectorScan": {"error": "vector_quantize() has been called"}}),
         "gext-vector-unprepared": ("SELECT v.id FROM vector_full_scan('vec_plain','emb',?,?) AS v", [VECTOR_QUERY, 1], {"vectorScan": {"error": "unable to retrieve context"}}),
         "gext-vector-dimension": ("SELECT v.id FROM vector_full_scan('vec_docs','emb',?,?) AS v", [VECTOR_WRONG_DIMENSION, 1], {"vectorScan": {"error": "input vector must be 8 bytes"}}),
+        "gext-math-scalars": ("SELECT sqrt(?), pow(2,10), floor(-1.5), round(pi(),5), trunc(-2.7), mod(7,3)", [16.0], {"engineExtension": {"option": "ENABLE_MATH_FUNCTIONS", "rows": [(4.0, 1024.0, -2.0, 3.14159, -2.0, 1.0)]}}),
+        "gext-math-logarithms": ("SELECT log(2,8), ln(1), log10(100), log2(8), log(1000)", [], {"engineExtension": {"option": "ENABLE_MATH_FUNCTIONS", "rows": [(3.0, 0.0, 2.0, 3.0, 3.0)]}}),
+        "gext-math-domain": ("SELECT sqrt(-1), ln(0), acos(2)", [], {"engineExtension": {"option": "ENABLE_MATH_FUNCTIONS", "rows": [(None, None, None)]}}),
+        "gext-percentile-group": ("SELECT grp, median(v), percentile(v,?), percentile_cont(v,0.25), percentile_disc(v,0.5) FROM ext_values GROUP BY grp ORDER BY grp", [25], {"engineExtension": {"option": "ENABLE_PERCENTILE", "rows": [("a", 2.5, 1.75, 1.75, 2.0), ("b", 10.0, 10.0, 10.0, 10.0)]}}),
+        "gext-percentile-filter-window": ("SELECT id, (median(v) FILTER (WHERE id<4) OVER (PARTITION BY grp)) FROM ext_values WHERE grp='a' ORDER BY id", [], {"engineExtension": {"option": "ENABLE_PERCENTILE", "rows": [(1, 2.0), (2, 2.0), (3, 2.0), (4, 2.0)]}}),
+        "gext-percentile-range": ("SELECT percentile(v,?) FROM ext_values", [101], {"engineExtension": {"option": "ENABLE_PERCENTILE", "error": "is not between 0.0 and 100.0"}}),
+        "gext-percentile-varying": ("SELECT percentile_cont(v,id/10.0) FROM ext_values", [], {"engineExtension": {"option": "ENABLE_PERCENTILE", "error": "is not the same for all input rows"}}),
+        "gext-rtree-real": ('CREATE VIRTUAL TABLE main.ext_boxes USING rtree(id, min_x, max_x, "min""y", max_y, +label)', [], {"engineExtension": {"option": "ENABLE_RTREE", "rtree": {
+            "name": "ext_boxes", "columns": ["id", "min_x", "max_x", 'min"y', "max_y", "label"],
+            "insert": [(1, 0.0, 2.0, 0.0, 1.0, "a"), (2, 5.0, 7.0, 0.0, 1.0, "b"), (3, 1.5, 6.0, 0.5, 2.0, "c")],
+            "query": ("SELECT id, label FROM ext_boxes WHERE max_x>=? AND min_x<=? ORDER BY id", [1.0, 1.8], [(1, "a"), (3, "c")])}}}),
+        "gext-rtree-int32": ("CREATE VIRTUAL TABLE ext_tiles USING rtree_i32(id, x0, x1)", [], {"engineExtension": {"option": "ENABLE_RTREE", "rtree": {
+            "name": "ext_tiles", "columns": ["id", "x0", "x1"],
+            "insert": [(1, 0, 10), (2, 20, 30)],
+            "query": ("SELECT id, x1 FROM ext_tiles WHERE x0<=? ORDER BY id", [15.7], [(1, 10)])}}}),
+        "gext-rtree-five-dimensions": ("CREATE VIRTUAL TABLE ext_space USING rtree(id, a0, a1, b0, b1, c0, c1, d0, d1, e0, e1)", [], {"engineExtension": {"option": "ENABLE_RTREE", "rtree": {
+            "name": "ext_space", "columns": ["id", "a0", "a1", "b0", "b1", "c0", "c1", "d0", "d1", "e0", "e1"],
+            "insert": [(1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1)],
+            "query": ("SELECT id FROM ext_space WHERE e1>=?", [0.5], [(1,)])}}}),
+        "gext-rtree-if-not-exists": ("CREATE VIRTUAL TABLE IF NOT EXISTS ext_existing USING rtree(id, y0, y1)", [], {"engineExtension": {"option": "ENABLE_RTREE", "rtree": {"name": "ext_existing", "existing": True}}}),
+        "gext-rtree-duplicate": ("CREATE VIRTUAL TABLE ext_existing USING rtree(id, y0, y1)", [], {"engineExtension": {"option": "ENABLE_RTREE", "rtree": {"name": "ext_existing", "error": "already exists"}}}),
         "f3c-fts5-basic": ("CREATE VIRTUAL TABLE vt_basic USING fts5(title, body)", [], {"fts5Table": {
             "name": "vt_basic", "shadow": ["config", "content", "data", "docsize", "idx"],
             "populate": "INSERT INTO vt_basic(rowid,title,body) SELECT id,title,body FROM fts_src",
@@ -910,6 +931,84 @@ def verify_vector_scan(sql, bindings, expected):
 
 class VectorProviderHold(RuntimeError):
     pass
+
+
+class EngineOptionHold(RuntimeError):
+    pass
+
+
+def verify_engine_extension(sql, bindings, expected):
+    """Run an optional-engine-feature case on a disposable connection. The
+    compile option must be present (HOLD otherwise); rows, native errors and,
+    for RTree tables, declared columns, range queries and rollback are checked."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        option = expected["option"]
+        if connection.execute("SELECT sqlite_compileoption_used(?)", (option,)).fetchone() != (1,):
+            raise EngineOptionHold(f"oracle engine lacks SQLITE_{option}")
+        connection.execute("CREATE TABLE ext_values(id INTEGER PRIMARY KEY, grp TEXT, v REAL)")
+        connection.executemany("INSERT INTO ext_values VALUES (?,?,?)",
+                               [(1, "a", 1.0), (2, "a", 2.0), (3, "a", 3.0), (4, "a", 4.0), (5, "b", 10.0), (6, "b", None)])
+        connection.execute("CREATE VIRTUAL TABLE ext_existing USING rtree(id, x0, x1)")
+        connection.commit()
+        if "rtree" in expected:
+            verify_rtree(connection, sql, bindings, expected["rtree"])
+            return
+        try:
+            rows = connection.execute(sql, bindings).fetchall()
+        except sqlite3.Error as error:
+            if "error" not in expected or expected["error"] not in str(error):
+                raise AssertionError("unexpected native engine-extension error") from error
+            return
+        if "error" in expected:
+            raise AssertionError("expected native engine-extension error was not raised")
+        if exact(rows) != exact(expected["rows"]):
+            raise AssertionError(f"engine-extension rows differ: {rows}")
+    finally:
+        connection.close()
+
+
+def verify_rtree(connection, sql, bindings, expected):
+    def snapshot():
+        return connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name").fetchall()
+    before = snapshot()
+    name = expected["name"]
+    connection.execute("BEGIN")
+    try:
+        connection.execute(sql, bindings)
+    except sqlite3.Error as error:
+        if "error" not in expected or expected["error"] not in str(error):
+            raise AssertionError("unexpected native CREATE VIRTUAL TABLE error") from error
+        if exact(snapshot()) != exact(before):
+            raise AssertionError("failed CREATE VIRTUAL TABLE changed schema")
+    else:
+        if "error" in expected:
+            raise AssertionError("expected native CREATE VIRTUAL TABLE error was not raised")
+        if expected.get("existing"):
+            if exact(snapshot()) != exact(before):
+                raise AssertionError("IF NOT EXISTS changed an existing virtual table")
+        else:
+            columns = [row[1] for row in connection.execute(f'PRAGMA table_info("{name}")')]
+            if columns != expected["columns"]:
+                raise AssertionError(f"RTree columns differ: {columns}")
+            shadow = sorted(row[0][len(name) + 1:] for row in connection.execute(
+                "SELECT name FROM sqlite_schema WHERE type='table' AND name GLOB ?", (name + "_*",)))
+            if shadow != ["node", "parent", "rowid"]:
+                raise AssertionError(f"RTree shadow tables differ: {shadow}")
+            placeholders = ",".join("?" * len(columns))
+            connection.executemany(f'INSERT INTO "{name}" VALUES ({placeholders})', expected["insert"])
+            query, query_bindings, rows = expected["query"]
+            if exact(connection.execute(query, query_bindings).fetchall()) != exact(rows):
+                raise AssertionError("RTree range query differs")
+            if connection.execute(f"SELECT rtreecheck(?)", (name,)).fetchone() != ("ok",):
+                raise AssertionError("rtreecheck reported a malformed tree")
+    if not connection.in_transaction:
+        raise AssertionError("CREATE VIRTUAL TABLE unexpectedly ended transaction")
+    connection.rollback()
+    if exact(snapshot()) != exact(before):
+        raise AssertionError("CREATE VIRTUAL TABLE rollback failed to restore schema")
 
 
 def verify_fts5_table(sql, bindings, expected):
@@ -1778,6 +1877,20 @@ def main():
                     result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
                     report["fixtures"].append(result)
                     continue
+                if isinstance(expected, dict) and "engineExtension" in expected:
+                    try:
+                        verify_engine_extension(reference_sql, reference_bindings, expected["engineExtension"])
+                        verify_engine_extension(sql, bindings, expected["engineExtension"])
+                    except EngineOptionHold as hold:
+                        result.update(status="HOLD", outcome=str(hold))
+                        report["fixtures"].append(result)
+                        continue
+                    extension = expected["engineExtension"]
+                    detail = extension.get("rtree", extension)
+                    outcome = "expected-native-error" if "error" in detail else ("schema-queries-and-rollback" if "rtree" in extension else "native-rows")
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict) and "fts5Table" in expected:
                     verify_fts5_table(reference_sql, reference_bindings, expected["fts5Table"])
                     verify_fts5_table(sql, bindings, expected["fts5Table"])
@@ -1907,8 +2020,11 @@ def main():
         report["expectedNativeErrors"] = sum(result.get("outcome") == "expected-native-error" for result in report["fixtures"])
         report["failed"] = len(report["fixtures"]) - report["passed"]
         held = sum(result["status"] == "HOLD" for result in report["fixtures"])
-        report["sqliteVectorProvider"] = ("HOLD: SQLite-Vector extension not supplied" if held else
+        vector_held = any(result["status"] == "HOLD" and result["id"].startswith("gext-vector-") for result in report["fixtures"])
+        report["sqliteVectorProvider"] = ("HOLD: SQLite-Vector extension not supplied" if vector_held else
                                           f"PASS: SQLite-Vector 1.2.0 loaded only on disposable oracle connections; extension SHA-256 {hashlib.sha256(SQLITE_VECTOR_EXTENSION.read_bytes()).hexdigest()}")
+        report["engineOptions"] = {option: connection.execute("SELECT sqlite_compileoption_used(?)", (option,)).fetchone()[0] == 1
+                                   for option in ("ENABLE_MATH_FUNCTIONS", "ENABLE_PERCENTILE", "ENABLE_RTREE")}
         report["status"] = "PASS" if report["failed"] == 0 else ("HOLD" if report["failed"] == held else "FAIL")
         exit_code = 0 if report["status"] == "PASS" else 1
         connection.close()

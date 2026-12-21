@@ -35,3 +35,10 @@ The [G-EXT provider draft](Swift-SQL-GEXT.html) and
 sources under the separate `sqliteVector` profile. Native qualification loads a
 hash-pinned, test-only build of the provider (Tools/build_sqlite_vector_oracle.py)
 on disposable oracle connections; without it the vector fixtures report HOLD.
+
+The same draft admits the optional SQLite engine features under the
+`engineExtensions` profile, which `sqliteVector` includes: math functions
+(GEXT-E01), percentile aggregates (GEXT-E02) and rtree/rtree_i32 tables
+(GEXT-E03). Their native fixtures need an oracle engine compiled with
+`SQLITE_ENABLE_MATH_FUNCTIONS`, `SQLITE_ENABLE_PERCENTILE` and
+`SQLITE_ENABLE_RTREE`; on an engine without them the fixtures report HOLD.

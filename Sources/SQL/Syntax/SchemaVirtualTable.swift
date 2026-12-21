@@ -107,11 +107,36 @@ public struct FTS5TableOptions: Sendable {
     }
 }
 
+/// One RTree dimension: the columns holding its lower and upper bound.
+public struct RTreeDimension: Sendable {
+    /// The lower-bound column.
+    public let minimum: Identifier
+    /// The upper-bound column.
+    public let maximum: Identifier
+
+    /// Names the two bound columns of one dimension.
+    public init(minimum: Identifier, maximum: Identifier) {
+        self.minimum = minimum; self.maximum = maximum
+    }
+}
+
+/// How an RTree stores coordinates.
+public enum RTreeCoordinates: Sendable {
+    /// The `rtree` module: 32-bit floating-point bounds, rounded outward.
+    case real32
+    /// The `rtree_i32` module: 32-bit integer bounds.
+    case int32
+}
+
 /// A virtual-table module with a typed argument grammar. Only modules whose
 /// documented arguments are modelled are admitted; there is no raw module text.
 public enum SchemaVirtualTableModule: Sendable {
     /// The FTS5 full-text module.
     case fts5(columns: [FTS5Column], options: FTS5TableOptions = FTS5TableOptions())
+    /// The RTree module: an integer id column, one to five dimensions and optional
+    /// auxiliary columns (emitted with the `+` prefix SQLite documents). Column
+    /// names are single SQL tokens; SQLite applies no type to auxiliary columns.
+    case rtree(id: Identifier, dimensions: [RTreeDimension], auxiliary: [Identifier] = [], coordinates: RTreeCoordinates = .real32)
 }
 
 /// An immutable CREATE VIRTUAL TABLE statement. Construction never executes SQL,
@@ -142,6 +167,12 @@ public struct SchemaVirtualTable: Sendable {
             guard !columns.isEmpty else { self.init(error: .emptyClause(.moduleArguments)); return }
             guard columns.count <= SyntaxLimits.maximumClauseItems - options.count else { self.init(error: .limitExceeded(.clauseItems)); return }
             if let error = Self.validate(options) { self.init(error: error); return }
+        case .rtree(_, let dimensions, let auxiliary, _):
+            // rtreeInit: 1...5 dimensions (RTREE_MAX_DIMENSIONS); argc <= RTREE_MAX_AUX_COLUMN + 3,
+            // so at most 100 columns including the id.
+            guard (1...5).contains(dimensions.count), 1 + 2 * dimensions.count + auxiliary.count <= 100 else {
+                self.init(error: .invalidRTreeShape); return
+            }
         }
         self.init(name: name, module: module, ifNotExists: ifNotExists)
     }

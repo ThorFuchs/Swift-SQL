@@ -1,15 +1,34 @@
 {
   "profile": "SQLiteProfile.sqliteVector",
   "sqliteProfileVersion": "3.54.1",
-  "scope": "SQLite-Vector 1.2.0 scan table-valued sources only; no operational vector functions, other providers, optional SQLite functions or modules",
+  "scope": "SQLite-Vector 1.2.0 scan table-valued sources (sqliteVector profile) and the optional SQLite engine features math functions, percentile aggregates and RTree tables (engineExtensions profile); no operational vector functions, other providers or other optional modules",
   "sqliteVectorScan": {
     "feature": "sqliteVectorScan",
     "rule": "GEXT-V01",
-    "provider": {"name": "SQLite-Vector", "version": "1.2.0", "commit": "2c472d49162238eac8d10f99f69ed6318b0f80d4", "license": "Apache-2.0"},
-    "functions": ["vector_full_scan", "vector_quantize_scan"],
-    "arguments": ["table name text", "column name text", "query expression", "optional count expression"],
-    "resultColumns": ["id", "distance"],
-    "positions": ["from", "join"],
+    "provider": {
+      "name": "SQLite-Vector",
+      "version": "1.2.0",
+      "commit": "2c472d49162238eac8d10f99f69ed6318b0f80d4",
+      "license": "Apache-2.0"
+    },
+    "functions": [
+      "vector_full_scan",
+      "vector_quantize_scan"
+    ],
+    "arguments": [
+      "table name text",
+      "column name text",
+      "query expression",
+      "optional count expression"
+    ],
+    "resultColumns": [
+      "id",
+      "distance"
+    ],
+    "positions": [
+      "from",
+      "join"
+    ],
     "operationalFunctions": "consumer-owned: vector_init, vector_quantize, vector_quantize_preload, vector_quantize_cleanup",
     "nativeCases": [
       "gext-vector-full-topk",
@@ -20,5 +39,113 @@
       "gext-vector-unprepared",
       "gext-vector-dimension"
     ]
+  },
+  "engineExtensions": {
+    "profile": "SQLiteProfile.engineExtensions",
+    "includedIn": [
+      "SQLiteProfile.sqliteVector"
+    ],
+    "compileOptions": [
+      "SQLITE_ENABLE_MATH_FUNCTIONS",
+      "SQLITE_ENABLE_PERCENTILE",
+      "SQLITE_ENABLE_RTREE"
+    ],
+    "mathFunctions": {
+      "feature": "mathFunctions",
+      "rule": "GEXT-E01",
+      "functions": [
+        "acos",
+        "acosh",
+        "asin",
+        "asinh",
+        "atan",
+        "atan2",
+        "atanh",
+        "ceil",
+        "ceiling",
+        "cos",
+        "cosh",
+        "degrees",
+        "exp",
+        "floor",
+        "ln",
+        "log",
+        "log10",
+        "log2",
+        "mod",
+        "pi",
+        "pow",
+        "power",
+        "radians",
+        "sin",
+        "sinh",
+        "sqrt",
+        "tan",
+        "tanh",
+        "trunc"
+      ],
+      "arity": {
+        "pi": "0",
+        "atan2": "2",
+        "mod": "2",
+        "pow": "2",
+        "power": "2",
+        "log": "1..2",
+        "other": "1"
+      },
+      "nativeCases": [
+        "gext-math-scalars",
+        "gext-math-logarithms",
+        "gext-math-domain"
+      ]
+    },
+    "percentileAggregates": {
+      "feature": "percentileAggregates",
+      "rule": "GEXT-E02",
+      "functions": [
+        "median",
+        "percentile",
+        "percentile_cont",
+        "percentile_disc"
+      ],
+      "arity": {
+        "median": "1",
+        "percentile": "2",
+        "percentile_cont": "2",
+        "percentile_disc": "2"
+      },
+      "distinct": false,
+      "argumentOrdering": false,
+      "filter": true,
+      "windows": true,
+      "nativeCases": [
+        "gext-percentile-group",
+        "gext-percentile-filter-window",
+        "gext-percentile-range",
+        "gext-percentile-varying"
+      ]
+    },
+    "rtreeTables": {
+      "feature": "schemaVirtualTableRTree",
+      "rule": "GEXT-E03",
+      "modules": [
+        "rtree",
+        "rtree_i32"
+      ],
+      "dimensions": "1..5",
+      "maximumColumns": 100,
+      "auxiliaryPrefix": "+",
+      "nameComponents": "1..2",
+      "bindings": "forbidden",
+      "resultType": "RenderedSchema",
+      "notAdmitted": "geometry callbacks (sqlite3_rtree_geometry_callback, sqlite3_rtree_query_callback) and MATCH queries over them",
+      "nativeCases": [
+        "gext-rtree-real",
+        "gext-rtree-int32",
+        "gext-rtree-five-dimensions",
+        "gext-rtree-if-not-exists",
+        "gext-rtree-duplicate"
+      ]
+    }
   }
 }

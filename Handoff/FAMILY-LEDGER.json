@@ -2450,18 +2450,26 @@
       "form": "Math and percentile/median",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "G-EXT admits the optional math functions and the percentile aggregates under SQLiteProfile.engineExtensions. Syntax admission does not imply that an engine was compiled with SQLITE_ENABLE_MATH_FUNCTIONS or SQLITE_ENABLE_PERCENTILE.",
+      "admittedSubforms": [
+        "All 29 SQLite math functions with fixed arities (GEXT-E01)",
+        "median, percentile, percentile_cont and percentile_disc aggregates, with FILTER and windows, without DISTINCT or argument ordering (GEXT-E02)"
+      ],
       "remainingSubforms": [
-        "Optional math functions",
-        "Percentile/median aggregates gated by actual engine and build capabilities"
+        "Apple system SQLite capability (the vendored Swift-SQLite engine enables both options; Apple's system SQLite is unmeasured)"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
         "https://www.sqlite.org/lang_mathfunc.html (accessed 2026-12-16; SHA256 0abb3bb0063244255ea833450cdaf3123c905995c37a506e91c4334e74359a4f)",
-        "https://www.sqlite.org/percentile.html (accessed 2026-12-16; SHA256 7c60c851656982f2480f5f24a112057362585b44d188dd64512a7ff585b8ae82)"
+        "https://www.sqlite.org/percentile.html (accessed 2026-12-16; SHA256 7c60c851656982f2480f5f24a112057362585b44d188dd64512a7ff585b8ae82)",
+        "Specification/Swift-SQL-GEXT.html#GEXT-E01",
+        "Specification/Swift-SQL-GEXT.html#GEXT-E02",
+        "Specification/GEXT-FEATURES.json",
+        "Tests/SQLTests/EngineExtensionTests.swift:mathFunctionsCheckArityAndProfile,percentileAggregatesComposeWithFilterAndWindows",
+        "Tools/sqlite_oracle.py:gext-math-scalars,gext-math-logarithms,gext-math-domain,gext-percentile-group,gext-percentile-filter-window,gext-percentile-range,gext-percentile-varying",
+        "Evidence/GEXT/engine-extensions.json"
       ]
     },
     {
@@ -3044,17 +3052,24 @@
       "form": "RTree / RTree_i32 and geometry functions",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "G-EXT admits typed rtree and rtree_i32 tables under SQLiteProfile.engineExtensions. Syntax admission does not imply that an engine was compiled with SQLITE_ENABLE_RTREE.",
+      "admittedSubforms": [
+        "CREATE VIRTUAL TABLE USING rtree / rtree_i32 with id, 1..5 dimensions and + auxiliary columns (GEXT-E03); queries use ordinary column comparisons"
+      ],
       "remainingSubforms": [
-        "RTree and RTree_i32 virtual tables",
-        "Geometry functions and actual engine compile/runtime capabilities"
+        "Geometry and query callbacks (custom MATCH functions)",
+        "rtreecheck and other diagnostic functions as typed syntax"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://www.sqlite.org/rtree.html (accessed 2026-12-16; SHA256 de560a2eda272b455958d5e08cc2aebc0cd7d60b0a5edb3582f022812294cd55)"
+        "https://www.sqlite.org/rtree.html (accessed 2026-12-16; SHA256 de560a2eda272b455958d5e08cc2aebc0cd7d60b0a5edb3582f022812294cd55)",
+        "Specification/Swift-SQL-GEXT.html#GEXT-E03",
+        "Specification/GEXT-FEATURES.json",
+        "Tests/SQLTests/EngineExtensionTests.swift:rtreeTablesCheckShapeRolesAndProfile",
+        "Tools/sqlite_oracle.py:gext-rtree-real,gext-rtree-int32,gext-rtree-five-dimensions,gext-rtree-if-not-exists,gext-rtree-duplicate",
+        "Evidence/GEXT/engine-extensions.json"
       ]
     },
     {

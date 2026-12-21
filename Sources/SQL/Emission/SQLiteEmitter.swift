@@ -209,6 +209,22 @@ struct SQLiteEmitter {
             }
             try fts5Options(options)
             try write(")")
+        case .rtree(let id, let dimensions, let auxiliary, let coordinates):
+            guard profile.admits(.schemaVirtualTableRTree) else { throw .unsupportedFeature(.schemaVirtualTableRTree) }
+            try visit(); try write("CREATE VIRTUAL TABLE ")
+            if statement.ifNotExists { try write("IF NOT EXISTS ") }
+            try visit(); try qualified(statement.name, role: .schemaObject)
+            try listSize(1 + 2 * dimensions.count + auxiliary.count)
+            try write(coordinates == .int32 ? " USING rtree_i32(" : " USING rtree(")
+            try visit(); try identifier(id)
+            for dimension in dimensions {
+                try write(", "); try visit(); try identifier(dimension.minimum)
+                try write(", "); try visit(); try identifier(dimension.maximum)
+            }
+            for column in auxiliary {
+                try write(", +"); try visit(); try identifier(column)
+            }
+            try write(")")
         }
         return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
@@ -932,6 +948,13 @@ struct SQLiteEmitter {
             try write(function.rawValue); try write("(")
             if distinct { try write("DISTINCT ") }
             try expressionList(arguments, depth: depth + 1); try write(")")
+        case .mathFunction(let function, let arguments):
+            guard profile.admits(.mathFunctions) else { throw .unsupportedFeature(.mathFunctions) }
+            guard function.accepts(arguments.count) else { throw .invalidMathFunctionArity(function) }
+            try write(function.rawValue); try write("("); try expressionList(arguments, depth: depth + 1); try write(")")
+        case .percentileAggregate(let function, let arguments):
+            guard profile.admits(.percentileAggregates) else { throw .unsupportedFeature(.percentileAggregates) }
+            try write(function.rawValue); try write("("); try expressionList(arguments, depth: depth + 1); try write(")")
         case .stringAggregate(let function, let arguments, let distinct):
             guard profile.admits(.stringAggregates) else { throw .unsupportedFeature(.stringAggregates) }
             try write(function.rawValue); try write("(")

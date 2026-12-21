@@ -138,6 +138,10 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case invalidLikelihoodProbability
     /// An FTS5 table option is outside its documented range or tokenizer shape.
     case invalidFTS5Option
+    /// The argument count does not match the admitted math function signature.
+    case invalidMathFunctionArity(MathFunction)
+    /// An RTree table needs one to five dimensions and at most 100 columns.
+    case invalidRTreeShape
     /// A feature is not admitted by the selected syntax profile.
     case unsupportedFeature(SQLiteFeature)
 
@@ -182,6 +186,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .invalidRegisteredFunctionArity: "Invalid argument count for registered scalar function"
         case .invalidLikelihoodProbability: "likelihood requires a REAL probability literal between 0.0 and 1.0"
         case .invalidFTS5Option: "FTS5 table option is outside the admitted grammar"
+        case .invalidMathFunctionArity(let function): "Invalid argument count for \(function.rawValue)"
+        case .invalidRTreeShape: "An RTree table needs one to five dimensions and at most 100 columns"
         case .unsupportedFeature(let feature): "SQLite profile does not admit \(feature.rawValue)"
         }
     }

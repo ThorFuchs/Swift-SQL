@@ -707,3 +707,35 @@ let result = try nearest.emit(profile: .sqliteVector)
 precondition(result.sql == "SELECT \"v\".\"id\", \"v\".\"distance\" FROM vector_full_scan('docs', 'emb', ?1, ?2) AS \"v\" ORDER BY \"v\".\"distance\"")
 precondition(result.bindings == [.blob([0, 0, 128, 63, 0, 0, 0, 0]), .integer(5)])
 ```
+
+## Using math, percentile and RTree features
+
+The ``SQLiteProfile/engineExtensions`` profile admits three optional SQLite
+engine features: the math functions (``MathFunction``), the percentile
+aggregates (``PercentileFunction``) and RTree tables
+(``SchemaVirtualTableModule/rtree(id:dimensions:auxiliary:coordinates:)``).
+The ``SQLiteProfile/sqliteVector`` profile includes them. Admission is syntax
+only: the engine must be compiled with `SQLITE_ENABLE_MATH_FUNCTIONS`,
+`SQLITE_ENABLE_PERCENTILE` and `SQLITE_ENABLE_RTREE`, as Swift-SQLite's
+vendored engine is.
+
+```swift
+import SQL
+
+let value = Expression.column(QualifiedName("v"))
+let summary = Select {
+    AggregateCall.median(value)
+    AggregateCall.percentile(.continuous, value, .bind(.real(0.9)))
+    Expression.call(.sqrt, [.call(.pow, [value, .literal(.integer(2))])])
+}.from(TableReference(QualifiedName("samples")))
+let query = try summary.emit(profile: .engineExtensions)
+precondition(query.sql == "SELECT median(\"v\"), percentile_cont(\"v\", ?1), sqrt(pow(\"v\", 2)) FROM \"samples\"")
+precondition(query.bindings == [.real(0.9)])
+
+let boxes = SchemaVirtualTable(QualifiedName("boxes"), using: .rtree(
+    id: Identifier("id"),
+    dimensions: [RTreeDimension(minimum: Identifier("min_x"), maximum: Identifier("max_x"))],
+    auxiliary: [Identifier("label")]))
+let schema = try boxes.emit(profile: .engineExtensions)
+precondition(schema.sql == "CREATE VIRTUAL TABLE \"boxes\" USING rtree(\"id\", \"min_x\", \"max_x\", +\"label\")")
+```
