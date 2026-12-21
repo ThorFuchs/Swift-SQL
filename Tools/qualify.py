@@ -34,7 +34,8 @@ def source_hashes():
              ROOT / "Specification/Swift-SQL-F2C.html", ROOT / "Specification/F2D-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2D.html", ROOT / "Specification/F3A-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F3A.html", ROOT / "Specification/F3B-FEATURES.json", ROOT / "Specification/Swift-SQL-F3B.html",
-             ROOT / "Specification/F3C-FEATURES.json", ROOT / "Specification/Swift-SQL-F3C.html"]
+             ROOT / "Specification/F3C-FEATURES.json", ROOT / "Specification/Swift-SQL-F3C.html",
+             ROOT / "Specification/GEXT-FEATURES.json", ROOT / "Specification/Swift-SQL-GEXT.html"]
     for folder in ("Sources", "Tests", "Tools", "Adapters"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
@@ -79,12 +80,14 @@ def main():
     parser.add_argument("--oracle-python", default=sys.executable,
                         help="Python interpreter whose sqlite3 module supplies the native oracle")
     parser.add_argument("--sqlite-library-dir", type=Path, help="Optional task-local native oracle library directory")
+    parser.add_argument("--sqlite-vector-extension", type=Path,
+                        help="Test-only SQLite-Vector 1.2.0 extension from Tools/build_sqlite_vector_oracle.py; without it vector fixtures HOLD")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A/F2B/F2C/F2D/F3A/F3B/F3C forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A/F2B/F2C/F2D/F3A/F3B/F3C/G-EXT forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -553,6 +556,20 @@ def main():
                 or "case fts5(columns: [FTS5Column], options: FTS5TableOptions = FTS5TableOptions())" not in virtual_source):
             raise RuntimeError("F3C virtual-table ledger differs from its declared forms")
         report["f3cFeatures"] = f3c
+        gext = json.loads((ROOT / "Specification/GEXT-FEATURES.json").read_text())
+        vector = gext["sqliteVectorScan"]
+        vector_source = (ROOT / "Sources/SQL/Syntax/SQLiteVectorScan.swift").read_text()
+        vector_functions = re.findall(r'case \w+ = "(\w+)"', vector_source)
+        builder_source = (ROOT / "Tools/build_sqlite_vector_oracle.py").read_text()
+        if (gext["profile"] != "SQLiteProfile.sqliteVector" or vector["feature"] != "sqliteVectorScan" or vector["rule"] != "GEXT-V01"
+                or vector["functions"] != vector_functions or vector["functions"] != ["vector_full_scan", "vector_quantize_scan"]
+                or vector["provider"] != {"name": "SQLite-Vector", "version": "1.2.0", "commit": "2c472d49162238eac8d10f99f69ed6318b0f80d4", "license": "Apache-2.0"}
+                or vector["provider"]["commit"] not in builder_source or vector["positions"] != ["from", "join"]
+                or vector["resultColumns"] != ["id", "distance"]
+                or vector["nativeCases"] != ["gext-vector-full-topk", "gext-vector-full-stream-join", "gext-vector-full-stream", "gext-vector-quantize-topk",
+                                             "gext-vector-quantize-missing", "gext-vector-unprepared", "gext-vector-dimension"]):
+            raise RuntimeError("G-EXT vector ledger differs from its declared forms")
+        report["gextFeatures"] = gext
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False
@@ -685,13 +702,15 @@ def main():
                           "--swift", swift, "--output", str(output / "sqlite-oracle.json")]
         if args.require_sqlite_version:
             oracle_command += ["--require-sqlite-version", args.require_sqlite_version]
+        if args.sqlite_vector_extension:
+            oracle_command += ["--sqlite-vector-extension", str(args.sqlite_vector_extension.resolve())]
         oracle_environment = os.environ.copy()
         if args.sqlite_library_dir:
             oracle_environment["LD_LIBRARY_PATH"] = str(args.sqlite_library_dir.resolve()) + os.pathsep + oracle_environment.get("LD_LIBRARY_PATH", "")
         oracle_result = run("sqlite-oracle", oracle_command, env=oracle_environment, expect=None)
         oracle = json.loads(oracle_result.stdout)
         report["nativeOracle"] = {key: oracle[key] for key in (
-            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "schemaViewBindingNegativeControl", "schemaCheckBindingNegativeControl", "schemaGeneratedBindingNegativeControl", "schemaIndexBindingNegativeControl", "foreignKeySwitchControl", "fixtureSHA256"
+            "status", "sqliteVersion", "consumerProfileVersionMatched", "passed", "failed", "expectedNativeErrors", "likelihoodNegativeControls", "regexpProvider", "registeredScalarProvider", "recursiveCTEBudgetControl", "fts5CompileOption", "fts5Capability", "schemaViewBindingNegativeControl", "schemaCheckBindingNegativeControl", "schemaGeneratedBindingNegativeControl", "schemaIndexBindingNegativeControl", "foreignKeySwitchControl", "sqliteVectorProvider", "fixtureSHA256"
         ) if key in oracle}
         if oracle_result.returncode != 0 or oracle.get("status") != "PASS":
             if oracle.get("status") == "HOLD":

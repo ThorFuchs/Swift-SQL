@@ -1,0 +1,24 @@
+{
+  "profile": "SQLiteProfile.sqliteVector",
+  "sqliteProfileVersion": "3.54.1",
+  "scope": "SQLite-Vector 1.2.0 scan table-valued sources only; no operational vector functions, other providers, optional SQLite functions or modules",
+  "sqliteVectorScan": {
+    "feature": "sqliteVectorScan",
+    "rule": "GEXT-V01",
+    "provider": {"name": "SQLite-Vector", "version": "1.2.0", "commit": "2c472d49162238eac8d10f99f69ed6318b0f80d4", "license": "Apache-2.0"},
+    "functions": ["vector_full_scan", "vector_quantize_scan"],
+    "arguments": ["table name text", "column name text", "query expression", "optional count expression"],
+    "resultColumns": ["id", "distance"],
+    "positions": ["from", "join"],
+    "operationalFunctions": "consumer-owned: vector_init, vector_quantize, vector_quantize_preload, vector_quantize_cleanup",
+    "nativeCases": [
+      "gext-vector-full-topk",
+      "gext-vector-full-stream-join",
+      "gext-vector-full-stream",
+      "gext-vector-quantize-topk",
+      "gext-vector-quantize-missing",
+      "gext-vector-unprepared",
+      "gext-vector-dimension"
+    ]
+  }
+}

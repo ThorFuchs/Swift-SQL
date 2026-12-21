@@ -127,6 +127,9 @@ private struct Document: Encodable {
     let fixtures: [Fixture]
 }
 
+/// Little-endian FLOAT32 [1, 0].
+private let vectorQuery: [UInt8] = [0, 0, 128, 63, 0, 0, 0, 0]
+
 private func column(_ name: String) -> SQL.Expression {
     .column(QualifiedName(name))
 }
@@ -247,6 +250,27 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("gext-vector-full-topk", Select([item(column("v", "id")), item(column("v", "distance"))])
+            .from(SQLiteVectorScan(.full, table: Identifier("vec_docs"), column: Identifier("emb"), query: .bind(.blob(vectorQuery)), count: .bind(.integer(2))), as: Identifier("v"))
+            .orderBy([OrderingTerm(.expression(column("v", "distance")))]), profile: .sqliteVector),
+        Fixture("gext-vector-full-stream-join", Select([item(column("d", "label"))])
+            .from(TableReference(QualifiedName("vec_docs"), alias: Identifier("d")))
+            .join(.inner, SQLiteVectorScan(.full, table: Identifier("vec_docs"), column: Identifier("emb"), query: .bind(.blob(vectorQuery))), as: Identifier("v"),
+                  constraint: .on(.binary(column("d", "id"), .equal, column("v", "id"))))
+            .where(.binary(column("v", "distance"), .lessThan, .bind(.real(1.5))))
+            .orderBy([OrderingTerm(.expression(column("d", "id")))]), profile: .sqliteVector),
+        Fixture("gext-vector-full-stream", Select([item(column("v", "id")), item(column("v", "distance"))])
+            .from(SQLiteVectorScan(.full, table: Identifier("vec_docs"), column: Identifier("emb"), query: .bind(.blob(vectorQuery))), as: Identifier("v"))
+            .orderBy([OrderingTerm(.expression(column("v", "id")))]), profile: .sqliteVector),
+        Fixture("gext-vector-quantize-topk", Select([item(column("v", "id"))])
+            .from(SQLiteVectorScan(.quantized, table: Identifier("vec_docs"), column: Identifier("emb"), query: .bind(.blob(vectorQuery)), count: .bind(.integer(2))), as: Identifier("v"))
+            .orderBy([OrderingTerm(.expression(column("v", "distance")))]), profile: .sqliteVector),
+        Fixture("gext-vector-quantize-missing", Select([item(column("v", "id"))])
+            .from(SQLiteVectorScan(.quantized, table: Identifier("vec_docs"), column: Identifier("emb"), query: .bind(.blob(vectorQuery)), count: .bind(.integer(1))), as: Identifier("v")), profile: .sqliteVector),
+        Fixture("gext-vector-unprepared", Select([item(column("v", "id"))])
+            .from(SQLiteVectorScan(.full, table: Identifier("vec_plain"), column: Identifier("emb"), query: .bind(.blob(vectorQuery)), count: .bind(.integer(1))), as: Identifier("v")), profile: .sqliteVector),
+        Fixture("gext-vector-dimension", Select([item(column("v", "id"))])
+            .from(SQLiteVectorScan(.full, table: Identifier("vec_docs"), column: Identifier("emb"), query: .bind(.blob([0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0])), count: .bind(.integer(1))), as: Identifier("v")), profile: .sqliteVector),
         Fixture("f3c-fts5-basic", SchemaVirtualTable(QualifiedName("vt_basic"), using: .fts5(columns: [FTS5Column(Identifier("title")), FTS5Column(Identifier("body"))]))),
         Fixture("f3c-fts5-porter-prefix", SchemaVirtualTable(QualifiedName([Identifier("main"), Identifier("vt_porter")]), using: .fts5(
             columns: [FTS5Column(Identifier("title")), FTS5Column(Identifier("body"))],

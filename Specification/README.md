@@ -29,3 +29,9 @@ by the qualification suite: F2B to F2D (queries, analytics, JSON and FTS5
 queries), F3A (DML), F3B (schema DDL) and the
 [F3C virtual-table draft](Swift-SQL-F3C.html) with
 [F3C-FEATURES.json](F3C-FEATURES.json), which admits typed FTS5 table DDL only.
+
+The [G-EXT provider draft](Swift-SQL-GEXT.html) and
+[GEXT-FEATURES.json](GEXT-FEATURES.json) admit the SQLite-Vector 1.2.0 scan
+sources under the separate `sqliteVector` profile. Native qualification loads a
+hash-pinned, test-only build of the provider (Tools/build_sqlite_vector_oracle.py)
+on disposable oracle connections; without it the vector fixtures report HOLD.

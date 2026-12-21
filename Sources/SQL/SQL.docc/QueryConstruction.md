@@ -681,3 +681,29 @@ let result = try table.emit(profile: .f3c)
 precondition(result.sql == "CREATE VIRTUAL TABLE \"docs\" USING fts5(\"title\", \"path\" UNINDEXED, tokenize = 'porter unicode61 remove_diacritics 2', prefix = '2 3', content = 'files', content_rowid = 'id', detail = columns)")
 precondition(result.bindings.isEmpty)
 ```
+
+## Searching vectors with SQLite-Vector
+
+``SQLiteVectorScan`` describes a `vector_full_scan` or `vector_quantize_scan`
+source of the SQLite-Vector 1.2.0 provider. It is admitted only by the
+``SQLiteProfile/sqliteVector`` profile. Table and column are names, emitted as
+the text arguments the provider expects; the query vector and the optional
+count are ordinary expressions, usually bindings. The provider returns the
+columns `id` and `distance`. Registering the provider and preparing a column
+with `vector_init` or `vector_quantize` stay with the consumer that owns the
+connection; another provider such as sqlite-vec is not substituted.
+
+```swift
+import SQL
+
+let id = Expression.column(QualifiedName([Identifier("v"), Identifier("id")]))
+let distance = Expression.column(QualifiedName([Identifier("v"), Identifier("distance")]))
+let nearest = Select { id; distance }
+    .from(SQLiteVectorScan(.full, table: Identifier("docs"), column: Identifier("emb"),
+                           query: .bind(.blob([0, 0, 128, 63, 0, 0, 0, 0])), count: .bind(.integer(5))),
+          as: Identifier("v"))
+    .orderBy([OrderingTerm(.expression(distance))])
+let result = try nearest.emit(profile: .sqliteVector)
+precondition(result.sql == "SELECT \"v\".\"id\", \"v\".\"distance\" FROM vector_full_scan('docs', 'emb', ?1, ?2) AS \"v\" ORDER BY \"v\".\"distance\"")
+precondition(result.bindings == [.blob([0, 0, 128, 63, 0, 0, 0, 0]), .integer(5)])
+```

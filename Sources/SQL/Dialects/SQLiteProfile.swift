@@ -128,6 +128,8 @@ public enum SQLiteFeature: String, Sendable {
     case schemaAlter
     /// Structured CREATE VIRTUAL TABLE USING fts5 with typed columns and options.
     case schemaVirtualTableFTS5
+    /// SQLite-Vector 1.2.0 vector_full_scan and vector_quantize_scan sources.
+    case sqliteVectorScan
 }
 
 /// Syntax admission only. This is not a runtime probe, connection, extension
@@ -142,11 +144,12 @@ public struct SQLiteProfile: Sendable {
     private let f3aEnabled: Bool
     private let f3bEnabled: Bool
     private let f3cEnabled: Bool
+    private let sqliteVectorEnabled: Bool
 
     /// Creates a syntax profile without inspecting a runtime.
-    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false; self.f2bEnabled = false; self.f2cEnabled = false; self.f2dEnabled = false; self.f3aEnabled = false; self.f3bEnabled = false; self.f3cEnabled = false }
+    public init(version: SQLiteVersion) { self.version = version; self.f2aEnabled = false; self.f2bEnabled = false; self.f2cEnabled = false; self.f2dEnabled = false; self.f3aEnabled = false; self.f3bEnabled = false; self.f3cEnabled = false; self.sqliteVectorEnabled = false }
 
-    private init(version: SQLiteVersion, f2aEnabled: Bool, f2bEnabled: Bool = false, f2cEnabled: Bool = false, f2dEnabled: Bool = false, f3aEnabled: Bool = false, f3bEnabled: Bool = false, f3cEnabled: Bool = false) {
+    private init(version: SQLiteVersion, f2aEnabled: Bool, f2bEnabled: Bool = false, f2cEnabled: Bool = false, f2dEnabled: Bool = false, f3aEnabled: Bool = false, f3bEnabled: Bool = false, f3cEnabled: Bool = false, sqliteVectorEnabled: Bool = false) {
         self.version = version
         self.f2aEnabled = f2aEnabled
         self.f2bEnabled = f2bEnabled
@@ -155,6 +158,7 @@ public struct SQLiteProfile: Sendable {
         self.f3aEnabled = f3aEnabled
         self.f3bEnabled = f3bEnabled
         self.f3cEnabled = f3cEnabled
+        self.sqliteVectorEnabled = sqliteVectorEnabled
     }
 
     /// The F1 syntax baseline, SQLite 3.54.1.
@@ -181,6 +185,10 @@ public struct SQLiteProfile: Sendable {
     /// Experimental F3C virtual-table subset plus prior profiles. Syntax admission
     /// only: whether the engine was built with a module is a separate native check.
     public static let f3c = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true, f2bEnabled: true, f2cEnabled: true, f2dEnabled: true, f3aEnabled: true, f3bEnabled: true, f3cEnabled: true)
+
+    /// The F3C profile plus the SQLite-Vector 1.2.0 scan sources. Syntax admission
+    /// only: whether the provider is registered and a column prepared is native state.
+    public static let sqliteVector = Self(version: SQLiteVersion(3, 54, 1), f2aEnabled: true, f2bEnabled: true, f2cEnabled: true, f2dEnabled: true, f3aEnabled: true, f3bEnabled: true, f3cEnabled: true, sqliteVectorEnabled: true)
 
     /// Reports syntax admission for the requested feature; this is not runtime detection.
     public func admits(_ feature: SQLiteFeature) -> Bool {
@@ -238,6 +246,7 @@ public struct SQLiteProfile: Sendable {
         case .schemaCreateIndex: f3bEnabled
         case .schemaAlter: f3bEnabled
         case .schemaVirtualTableFTS5: f3cEnabled
+        case .sqliteVectorScan: sqliteVectorEnabled
         }
     }
 }

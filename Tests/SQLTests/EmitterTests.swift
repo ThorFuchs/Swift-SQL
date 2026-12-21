@@ -2,6 +2,30 @@ import SQL
 import Testing
 
 @Test
+func sqliteVectorScanSourcesPreserveNamesBindingsAndProfile() throws {
+    let id = Expression.column(QualifiedName([Identifier("v"), Identifier("id")]))
+    let distance = Expression.column(QualifiedName([Identifier("v"), Identifier("distance")]))
+    let scan = SQLiteVectorScan(.full, table: Identifier("doc's"), column: Identifier("emb"), query: .bind(.blob([0, 0, 128, 63])), count: .bind(.integer(2)))
+    let query = Select { id; distance }.from(scan, as: Identifier("v")).orderBy([OrderingTerm(.expression(distance))])
+    let result = try query.emit(profile: .sqliteVector)
+    #expect(result.sql == "SELECT \"v\".\"id\", \"v\".\"distance\" FROM vector_full_scan('doc''s', 'emb', ?1, ?2) AS \"v\" ORDER BY \"v\".\"distance\"")
+    #expect(result.bindings == [.blob([0, 0, 128, 63]), .integer(2)])
+    #expect(throws: SQLError.unsupportedFeature(.sqliteVectorScan)) { try query.emit(profile: .f3c) }
+
+    let docID = Expression.column(QualifiedName([Identifier("d"), Identifier("id")]))
+    let stream = SQLiteVectorScan(.quantized, table: Identifier("docs"), column: Identifier("emb"), query: .bind(.text("[1,0]")))
+    let joined = Select { docID }.from(TableReference(QualifiedName("docs"), alias: Identifier("d")))
+        .join(.inner, stream, as: Identifier("v"), constraint: .on(docID.eq(id)))
+    #expect(try joined.emit(profile: .sqliteVector).sql == "SELECT \"d\".\"id\" FROM \"docs\" AS \"d\" INNER JOIN vector_quantize_scan('docs', 'emb', ?1) AS \"v\" ON (\"d\".\"id\" = \"v\".\"id\")")
+    #expect(throws: SQLError.unsupportedFeature(.sqliteVectorScan)) { try joined.emit(profile: .f3c) }
+
+    #expect(throws: SQLError.nulInIdentifier) { try Select { id }.from(SQLiteVectorScan(.full, table: Identifier("a\0"), column: Identifier("emb"), query: .bind(.null)), as: Identifier("v")).emit(profile: .sqliteVector) }
+    #expect(throws: SQLError.duplicateClause(.from)) { try Select { id }.from(scan, as: Identifier("v")).from(scan, as: Identifier("w")).emit(profile: .sqliteVector) }
+    #expect(throws: SQLError.limitExceeded(.bindings)) { try query.emit(profile: .sqliteVector, limits: SQLLimits(bindings: 1)) }
+    #expect(throws: SQLError.limitExceeded(.sqlBytes)) { try query.emit(profile: .sqliteVector, limits: SQLLimits(sqlBytes: result.sql.utf8.count - 1)) }
+}
+
+@Test
 func schemaVirtualTableFTS5PreservesRolesOptionsAndBudgets() throws {
     let columns = [FTS5Column(Identifier("title")), FTS5Column(Identifier("note\"s"), unindexed: true)]
     let options = FTS5TableOptions(

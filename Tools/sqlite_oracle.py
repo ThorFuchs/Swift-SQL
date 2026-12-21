@@ -117,6 +117,13 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "gext-vector-full-topk": ("SELECT v.id,v.distance FROM vector_full_scan('vec_docs','emb',?,?) AS v ORDER BY v.distance", [VECTOR_QUERY, 2], {"vectorScan": {"rows": [(1, 0.0), (3, 1.0)]}}),
+        "gext-vector-full-stream-join": ("SELECT d.label FROM vec_docs d INNER JOIN vector_full_scan('vec_docs','emb',?) v ON d.id=v.id WHERE v.distance<? ORDER BY d.id", [VECTOR_QUERY, 1.5], {"vectorScan": {"rows": [("a",), ("b",), ("c",)]}}),
+        "gext-vector-full-stream": ("SELECT v.id,v.distance FROM vector_full_scan('vec_docs','emb',?) AS v ORDER BY v.id", [VECTOR_QUERY], {"vectorScan": {"rows": [(1, 0.0), (2, FLOAT32_SQRT2), (3, 1.0), (4, 2.0)]}}),
+        "gext-vector-quantize-topk": ("SELECT v.id FROM vector_quantize_scan('vec_docs','emb',?,?) AS v ORDER BY v.distance", [VECTOR_QUERY, 2], {"vectorScan": {"quantize": True, "rows": [(1,), (3,)]}}),
+        "gext-vector-quantize-missing": ("SELECT v.id FROM vector_quantize_scan('vec_docs','emb',?,?) AS v", [VECTOR_QUERY, 1], {"vectorScan": {"error": "vector_quantize() has been called"}}),
+        "gext-vector-unprepared": ("SELECT v.id FROM vector_full_scan('vec_plain','emb',?,?) AS v", [VECTOR_QUERY, 1], {"vectorScan": {"error": "unable to retrieve context"}}),
+        "gext-vector-dimension": ("SELECT v.id FROM vector_full_scan('vec_docs','emb',?,?) AS v", [VECTOR_WRONG_DIMENSION, 1], {"vectorScan": {"error": "input vector must be 8 bytes"}}),
         "f3c-fts5-basic": ("CREATE VIRTUAL TABLE vt_basic USING fts5(title, body)", [], {"fts5Table": {
             "name": "vt_basic", "shadow": ["config", "content", "data", "docsize", "idx"],
             "populate": "INSERT INTO vt_basic(rowid,title,body) SELECT id,title,body FROM fts_src",
@@ -852,6 +859,59 @@ def parameter_slots(sql):
     return slots
 
 
+VECTOR_QUERY = struct.pack("<2f", 1.0, 0.0)
+VECTOR_WRONG_DIMENSION = struct.pack("<3f", 1.0, 0.0, 0.0)
+FLOAT32_SQRT2 = struct.unpack("<f", struct.pack("<f", math.sqrt(2.0)))[0]
+SQLITE_VECTOR_EXTENSION = None
+
+
+def verify_vector_scan(sql, bindings, expected):
+    """Run a SQLite-Vector scan on a disposable connection with the test-only
+    extension: absence before loading, prepared columns, rows and errors."""
+    if SQLITE_VECTOR_EXTENSION is None:
+        raise VectorProviderHold("SQLite-Vector extension not supplied")
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        connection.execute("CREATE TABLE vec_docs(id INTEGER PRIMARY KEY, label TEXT, emb BLOB)")
+        connection.execute("CREATE TABLE vec_plain(id INTEGER PRIMARY KEY, emb BLOB)")
+        for row in [(1, "a", (1.0, 0.0)), (2, "b", (0.0, 1.0)), (3, "c", (2.0, 0.0)), (4, "d", (1.0, 2.0))]:
+            connection.execute("INSERT INTO vec_docs VALUES (?,?,?)", (row[0], row[1], struct.pack("<2f", *row[2])))
+        connection.execute("INSERT INTO vec_plain VALUES (1, ?)", (VECTOR_QUERY,))
+        try:
+            connection.execute(sql, bindings).fetchall()
+        except sqlite3.OperationalError as error:
+            if "no such table: vector_" not in str(error):
+                raise AssertionError("unexpected scan error before provider registration") from error
+        else:
+            raise AssertionError("vector scan available before provider registration")
+        connection.enable_load_extension(True)
+        connection.load_extension(str(SQLITE_VECTOR_EXTENSION), entrypoint="sqlite3_vector_init")
+        connection.enable_load_extension(False)
+        if connection.execute("SELECT vector_version()").fetchone() != ("1.2.0",):
+            raise AssertionError("unexpected SQLite-Vector version")
+        connection.execute("SELECT vector_init('vec_docs','emb','type=FLOAT32,dimension=2,distance=L2')").fetchall()
+        if expected.get("quantize"):
+            connection.execute("SELECT vector_quantize('vec_docs','emb')").fetchall()
+        try:
+            rows = connection.execute(sql, bindings).fetchall()
+        except sqlite3.Error as error:
+            if "error" not in expected or expected["error"] not in str(error):
+                raise AssertionError("unexpected native vector scan error") from error
+            return
+        if "error" in expected:
+            raise AssertionError("expected native vector scan error was not raised")
+        if exact(rows) != exact(expected["rows"]):
+            raise AssertionError(f"vector scan rows differ: {rows}")
+    finally:
+        connection.close()
+
+
+class VectorProviderHold(RuntimeError):
+    pass
+
+
 def verify_fts5_table(sql, bindings, expected):
     """Check FTS5 virtual-table metadata, shadow tables, tokenizer and option
     behavior through MATCH queries, native errors and rollback."""
@@ -1512,7 +1572,10 @@ def main():
     parser.add_argument("--swift", default=shutil.which("swift"), help="Swift executable for producer")
     parser.add_argument("--require-sqlite-version", help="fail admission if actual engine differs")
     parser.add_argument("--output", type=Path, help="also save this machine-readable receipt")
+    parser.add_argument("--sqlite-vector-extension", type=Path, help="test-only SQLite-Vector 1.2.0 loadable extension (Tools/build_sqlite_vector_oracle.py)")
     arguments = parser.parse_args()
+    global SQLITE_VECTOR_EXTENSION
+    SQLITE_VECTOR_EXTENSION = arguments.sqlite_vector_extension.resolve() if arguments.sqlite_vector_extension else None
     report = {
         "format": "swift-sql-native-oracle-receipt-v1",
         "sqliteVersion": sqlite3.sqlite_version,
@@ -1703,6 +1766,18 @@ def main():
                     plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
                     if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
                         raise AssertionError("native query plan contradicts the explicit index requirement")
+                if isinstance(expected, dict) and "vectorScan" in expected:
+                    try:
+                        verify_vector_scan(reference_sql, reference_bindings, expected["vectorScan"])
+                        verify_vector_scan(sql, bindings, expected["vectorScan"])
+                    except VectorProviderHold as hold:
+                        result.update(status="HOLD", outcome=str(hold))
+                        report["fixtures"].append(result)
+                        continue
+                    outcome = "expected-native-error" if "error" in expected["vectorScan"] else "provider-rows"
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict) and "fts5Table" in expected:
                     verify_fts5_table(reference_sql, reference_bindings, expected["fts5Table"])
                     verify_fts5_table(sql, bindings, expected["fts5Table"])
@@ -1831,7 +1906,10 @@ def main():
         report["passed"] = sum(result["status"] == "PASS" for result in report["fixtures"])
         report["expectedNativeErrors"] = sum(result.get("outcome") == "expected-native-error" for result in report["fixtures"])
         report["failed"] = len(report["fixtures"]) - report["passed"]
-        report["status"] = "PASS" if report["failed"] == 0 else "FAIL"
+        held = sum(result["status"] == "HOLD" for result in report["fixtures"])
+        report["sqliteVectorProvider"] = ("HOLD: SQLite-Vector extension not supplied" if held else
+                                          f"PASS: SQLite-Vector 1.2.0 loaded only on disposable oracle connections; extension SHA-256 {hashlib.sha256(SQLITE_VECTOR_EXTENSION.read_bytes()).hexdigest()}")
+        report["status"] = "PASS" if report["failed"] == 0 else ("HOLD" if report["failed"] == held else "FAIL")
         exit_code = 0 if report["status"] == "PASS" else 1
         connection.close()
     except Exception as error:

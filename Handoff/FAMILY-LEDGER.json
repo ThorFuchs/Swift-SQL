@@ -2884,7 +2884,7 @@
       "originalStage": "G",
       "workPackage": "G-EXT",
       "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Proposed 2026-12: operational, owned by the consumer (Swift-SQLite SQLiteSwiftVector registers and prepares columns); owner decision pending.",
       "admittedSubforms": [],
       "remainingSubforms": [
         "SQLite-Vector vector_init operational ownership and exact versioned signature"
@@ -2901,7 +2901,7 @@
       "originalStage": "G",
       "workPackage": "G-EXT",
       "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Proposed 2026-12: operational, owned by the consumer (Swift-SQLite SQLiteSwiftVector registers and prepares columns); owner decision pending.",
       "admittedSubforms": [],
       "remainingSubforms": [
         "SQLite-Vector vector_quantize and vector_quantize_preload operational ownership and versioned signatures"
@@ -2917,16 +2917,23 @@
       "form": "vector_full_scan(table,column,query,k)",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "G-EXT admits SQLite-Vector 1.2.0 vector_full_scan as an aliased FROM or JOIN source (sqliteVector profile); provider registration and column preparation remain native, consumer-owned state.",
+      "admittedSubforms": [
+        "vector_full_scan(table, column, query[, count]) AS alias in FROM and JOIN"
+      ],
       "remainingSubforms": [
-        "SQLite-Vector vector_full_scan structured table-valued form and exact provider semantics"
+        "vector_full_scan_stream alias and further provider contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)",
+        "Specification/Swift-SQL-GEXT.html#GEXT-V01",
+        "Specification/GEXT-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:sqliteVectorScanSourcesPreserveNamesBindingsAndProfile",
+        "Tools/build_sqlite_vector_oracle.py (SQLite-Vector 1.2.0 @2c472d49162238eac8d10f99f69ed6318b0f80d4, Apache-2.0, input SHA-256 pinned)",
+        "Tools/sqlite_oracle.py:gext-vector-full-topk,gext-vector-full-stream-join,gext-vector-full-stream,gext-vector-unprepared,gext-vector-dimension"
       ]
     },
     {
@@ -2934,16 +2941,23 @@
       "form": "vector_quantize_scan(table,column,query,k)",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "G-EXT admits SQLite-Vector 1.2.0 vector_quantize_scan as an aliased FROM or JOIN source; quantization itself stays operational and consumer-owned.",
+      "admittedSubforms": [
+        "vector_quantize_scan(table, column, query[, count]) AS alias in FROM and JOIN"
+      ],
       "remainingSubforms": [
-        "SQLite-Vector vector_quantize_scan structured table-valued form and exact provider semantics"
+        "vector_quantize_scan_stream alias and preload/approximation contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)",
+        "Specification/Swift-SQL-GEXT.html#GEXT-V01",
+        "Specification/GEXT-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:sqliteVectorScanSourcesPreserveNamesBindingsAndProfile",
+        "Tools/build_sqlite_vector_oracle.py (SQLite-Vector 1.2.0 @2c472d49162238eac8d10f99f69ed6318b0f80d4, Apache-2.0, input SHA-256 pinned)",
+        "Tools/sqlite_oracle.py:gext-vector-quantize-topk,gext-vector-quantize-missing"
       ]
     },
     {

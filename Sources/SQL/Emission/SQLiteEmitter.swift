@@ -621,6 +621,8 @@ struct SQLiteEmitter {
                 try write(" FROM "); try jsonTable(function, arguments: arguments, alias: alias, depth: expressionDepth + 1)
             case .fts5Table(let table, let query, let alias):
                 try write(" FROM "); try fts5Table(table, query: query, alias: alias, depth: expressionDepth + 1)
+            case .vectorScan(let scan, let alias):
+                try write(" FROM "); try vectorScan(scan, alias: alias, depth: expressionDepth + 1)
             }
         }
         if !statement.joinContributions.isEmpty && statement.source == nil && statement.derivedSource == nil { throw .joinWithoutFrom }
@@ -636,6 +638,7 @@ struct SQLiteEmitter {
             case .query(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             case .jsonTable(let joinKind, _, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             case .fts5Table(let joinKind, _, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            case .vectorScan(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
             }
             switch kind {
             case .inner, .left, .cross: break
@@ -676,6 +679,9 @@ struct SQLiteEmitter {
             case .fts5Table(_, let table, let query, let alias, _):
                 guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
                 try visit(); try fts5Table(table, query: query, alias: alias, depth: expressionDepth + 1)
+            case .vectorScan(_, let scan, let alias, _):
+                guard expressionDepth < limits.depth else { throw .limitExceeded(.depth) }
+                try visit(); try vectorScan(scan, alias: alias, depth: expressionDepth + 1)
             }
             switch constraint {
             case .none: break
@@ -1034,6 +1040,16 @@ struct SQLiteEmitter {
     private mutating func fts5Table(_ table: QualifiedName, query: Expression, alias: Identifier, depth: Int) throws(SQLError) {
         guard profile.admits(.fts5TableQuery) else { throw .unsupportedFeature(.fts5TableQuery) }
         try qualified(table, role: .table); try write("("); try expression(query, depth: depth)
+        try write(") AS "); try identifier(alias)
+    }
+
+    /// Table and column are provider name arguments: SQL text, never bindings.
+    private mutating func vectorScan(_ scan: SQLiteVectorScan, alias: Identifier, depth: Int) throws(SQLError) {
+        guard profile.admits(.sqliteVectorScan) else { throw .unsupportedFeature(.sqliteVectorScan) }
+        try write(scan.function.rawValue); try write("(")
+        try quoted(scan.table.rawValue, quote: 39, nulError: .nulInIdentifier); try write(", ")
+        try quoted(scan.column.rawValue, quote: 39, nulError: .nulInIdentifier); try write(", ")
+        try expressionList(scan.arguments, depth: depth)
         try write(") AS "); try identifier(alias)
     }
 
