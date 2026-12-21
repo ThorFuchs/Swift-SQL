@@ -2070,17 +2070,22 @@
       "form": "CREATE VIRTUAL TABLE … USING module(args)",
       "originalStage": "G",
       "workPackage": "F3C",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3C. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3C admits CREATE VIRTUAL TABLE only for typed modules; FTS5 is the only admitted module. No raw module name or argument text.",
+      "admittedSubforms": [
+        "CREATE VIRTUAL TABLE [IF NOT EXISTS] one- or two-component name USING fts5(typed arguments)"
+      ],
       "remainingSubforms": [
-        "CREATE VIRTUAL TABLE with validated module-specific arguments"
+        "Other modules (RTree, vector providers, fts5vocab, table-valued extensions) under individually verified argument grammars"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createvtab.html (accessed 2026-12-16; SHA256 b97fac06ee7a2344edac5b9652b98bf54dc9621923fce9a24ca5a67f5fb04df6)"
+        "https://www.sqlite.org/lang_createvtab.html (accessed 2026-12-16; SHA256 b97fac06ee7a2344edac5b9652b98bf54dc9621923fce9a24ca5a67f5fb04df6)",
+        "Specification/Swift-SQL-F3C.html#F3C-V01",
+        "Specification/F3C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaVirtualTableFTS5PreservesRolesOptionsAndBudgets"
       ]
     },
     {
@@ -2758,16 +2763,23 @@
       "form": "CREATE VIRTUAL TABLE … USING fts5(columns,options)",
       "originalStage": "G",
       "workPackage": "F3C",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in F3C; runtime capability and execution/operational ownership are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3C admits CREATE VIRTUAL TABLE USING fts5 with typed columns, UNINDEXED and documented options; SQLite determines reserved names, option conflicts, tokenizer behavior and module availability.",
+      "admittedSubforms": [
+        "CREATE VIRTUAL TABLE [IF NOT EXISTS] name USING fts5(columns [UNINDEXED], tokenize (unicode61/ascii/porter/trigram with documented arguments), prefix, content/content_rowid, contentless_delete/contentless_unindexed, columnsize, detail, locale, tokendata)"
+      ],
       "remainingSubforms": [
-        "FTS5 virtual-table DDL, validated columns and options"
+        "unicode61 categories, custom or locale-aware tokenizers, fts5vocab and further native contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)"
+        "https://www.sqlite.org/fts5.html (accessed 2026-12-16; SHA256 ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d)",
+        "Specification/Swift-SQL-F3C.html#F3C-V02",
+        "Specification/F3C-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:schemaVirtualTableFTS5PreservesRolesOptionsAndBudgets",
+        "Tools/sqlite_oracle.py:f3c-fts5-basic,f3c-fts5-porter-prefix,f3c-fts5-external-content,f3c-fts5-contentless-trigram,f3c-fts5-ascii-locale,f3c-fts5-if-not-exists,f3c-fts5-duplicate,f3c-fts5-reserved-column,f3c-fts5-contentless-delete-columnsize,f3c-fts5-external-missing",
+        "SQLite 3.54.1 amalgamation fts5ConfigParse/fts5ConfigParseSpecial (source SHA3-256 e2b869d3003b33c942b7dd7063604fbc53553e1b66609570df39b9b7b558ee81)"
       ]
     },
     {

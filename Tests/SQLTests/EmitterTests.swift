@@ -2,6 +2,53 @@ import SQL
 import Testing
 
 @Test
+func schemaVirtualTableFTS5PreservesRolesOptionsAndBudgets() throws {
+    let columns = [FTS5Column(Identifier("title")), FTS5Column(Identifier("note\"s"), unindexed: true)]
+    let options = FTS5TableOptions(
+        tokenizer: .porter(.unicode61(removeDiacritics: .complete, tokenCharacters: "-'")),
+        prefixLengths: [2, 3],
+        content: .external(Identifier("src'x"), rowid: Identifier("id")),
+        columnSize: false, detail: .columns, locale: true, tokenData: false
+    )
+    let table = SchemaVirtualTable(QualifiedName([Identifier("main"), Identifier("docs")]), using: .fts5(columns: columns, options: options), ifNotExists: true)
+    let result = try table.emit(profile: .f3c)
+    #expect(result.sql == "CREATE VIRTUAL TABLE IF NOT EXISTS \"main\".\"docs\" USING fts5(\"title\", \"note\"\"s\" UNINDEXED, tokenize = 'porter unicode61 remove_diacritics 2 tokenchars ''-''''''', prefix = '2 3', content = 'src''x', content_rowid = 'id', columnsize = 0, detail = columns, locale = 1, tokendata = 0)")
+    #expect(result.bindings.isEmpty)
+    // One node each for the statement, the name, two columns and eight options.
+    #expect(throws: Never.self) { try table.emit(profile: .f3c, limits: SQLLimits(nodes: 12)) }
+    #expect(throws: SQLError.limitExceeded(.nodes)) { try table.emit(profile: .f3c, limits: SQLLimits(nodes: 11)) }
+    #expect(throws: SQLError.limitExceeded(.clauseItems)) { try table.emit(profile: .f3c, limits: SQLLimits(clauseItems: 9)) }
+    #expect(throws: SQLError.limitExceeded(.sqlBytes)) { try table.emit(profile: .f3c, limits: SQLLimits(sqlBytes: result.sql.utf8.count - 1)) }
+    #expect(try table.emit(profile: .f3c, limits: SQLLimits(sqlBytes: result.sql.utf8.count)).sql == result.sql)
+    #expect(throws: SQLError.unsupportedFeature(.schemaVirtualTableFTS5)) { try table.emit(profile: .f3b) }
+
+    let contentless = SchemaVirtualTable(QualifiedName("c"), using: .fts5(columns: [FTS5Column(Identifier("a"))], options: FTS5TableOptions(
+        tokenizer: .trigram(caseSensitive: false, removeDiacritics: true), content: .contentless(delete: true, unindexedStorage: false))))
+    #expect(try contentless.emit(profile: .f3c).sql == "CREATE VIRTUAL TABLE \"c\" USING fts5(\"a\", tokenize = 'trigram case_sensitive 0 remove_diacritics 1', content = '', contentless_delete = 1, contentless_unindexed = 0)")
+    let plain = SchemaVirtualTable(QualifiedName("p"), using: .fts5(columns: [FTS5Column(Identifier("a"))]))
+    #expect(try plain.emit(profile: .f3c).sql == "CREATE VIRTUAL TABLE \"p\" USING fts5(\"a\")")
+    let ascii = SchemaVirtualTable(QualifiedName("p"), using: .fts5(columns: [FTS5Column(Identifier("a"))], options: FTS5TableOptions(tokenizer: .ascii(separators: "."))))
+    #expect(try ascii.emit(profile: .f3c).sql == "CREATE VIRTUAL TABLE \"p\" USING fts5(\"a\", tokenize = 'ascii separators ''.''')")
+
+    let one = [FTS5Column(Identifier("a"))]
+    #expect(throws: SQLError.invalidQualification(.schemaObject, components: 3)) { try SchemaVirtualTable(QualifiedName([Identifier("a"), Identifier("b"), Identifier("c")]), using: .fts5(columns: one)).emit(profile: .f3c) }
+    #expect(throws: SQLError.emptyClause(.moduleArguments)) { try SchemaVirtualTable(QualifiedName("t"), using: .fts5(columns: [])).emit(profile: .f3c) }
+    for invalid in [
+        FTS5TableOptions(prefixLengths: [0]), FTS5TableOptions(prefixLengths: [1000]), FTS5TableOptions(prefixLengths: Array(repeating: 2, count: 32)),
+        FTS5TableOptions(tokenizer: .unicode61(tokenCharacters: "")), FTS5TableOptions(tokenizer: .ascii(separators: "")),
+        FTS5TableOptions(tokenizer: .porter(.porter(.ascii()))), FTS5TableOptions(tokenizer: .porter(.trigram())),
+    ] {
+        #expect(throws: SQLError.invalidFTS5Option) { try SchemaVirtualTable(QualifiedName("t"), using: .fts5(columns: one, options: invalid)).emit(profile: .f3c) }
+    }
+    #expect(throws: Never.self) { try SchemaVirtualTable(QualifiedName("t"), using: .fts5(columns: one, options: FTS5TableOptions(prefixLengths: Array(repeating: 999, count: 31)))).emit(profile: .f3c) }
+    #expect(throws: SQLError.nulInIdentifier) { try SchemaVirtualTable(QualifiedName("t"), using: .fts5(columns: [FTS5Column(Identifier("a\0b"))])).emit(profile: .f3c) }
+    #expect(throws: SQLError.nulInIdentifier) { try SchemaVirtualTable(QualifiedName("t"), using: .fts5(columns: one, options: FTS5TableOptions(content: .external(Identifier("a\0"))))).emit(profile: .f3c) }
+    #expect(throws: SQLError.nulInTextLiteral) { try SchemaVirtualTable(QualifiedName("t"), using: .fts5(columns: one, options: FTS5TableOptions(tokenizer: .ascii(tokenCharacters: "a\0")))).emit(profile: .f3c) }
+    let quotes = String(repeating: "'", count: 600)
+    #expect(throws: SQLError.limitExceeded(.sqlBytes)) { try SchemaVirtualTable(QualifiedName("t"), using: .fts5(columns: one, options: FTS5TableOptions(tokenizer: .unicode61(tokenCharacters: quotes)))).emit(profile: .f3c, limits: SQLLimits(sqlBytes: 1_000)) }
+}
+
+@Test
 func schemaAlterPreservesRolesAndBudgets() throws {
     let table = QualifiedName([Identifier("main"), Identifier("items")])
     let rename = SchemaAlter(table, operation: .renameColumn(from: Identifier("old"), to: Identifier("new")))

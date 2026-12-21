@@ -117,6 +117,36 @@ def reference_cases():
             "INSERT INTO mut_items(id,label) WITH x(n,label) AS (VALUES (?,?)) SELECT n,label FROM x", [2,'a'],
             {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
         ),
+        "f3c-fts5-basic": ("CREATE VIRTUAL TABLE vt_basic USING fts5(title, body)", [], {"fts5Table": {
+            "name": "vt_basic", "shadow": ["config", "content", "data", "docsize", "idx"],
+            "populate": "INSERT INTO vt_basic(rowid,title,body) SELECT id,title,body FROM fts_src",
+            "queries": [["walked", [2]], ["body : known", [1, 2]], ["hello OR path", [1, 3]]]}}),
+        "f3c-fts5-porter-prefix": ("CREATE VIRTUAL TABLE main.vt_porter USING fts5(title, body, tokenize='porter unicode61 remove_diacritics 2 tokenchars ''-''', prefix='2 3')", [], {"fts5Table": {
+            "name": "vt_porter", "shadow": ["config", "content", "data", "docsize", "idx"],
+            "populate": "INSERT INTO vt_porter(rowid,title,body) SELECT id,title,body FROM fts_src",
+            "queries": [["run", [1]], ["walk", [2]], ["cafe", [1]], ['"well-known"', [1]], ["known", [2]], ["wel*", [1]]]}}),
+        "f3c-fts5-external-content": ("CREATE VIRTUAL TABLE vt_external USING fts5(\"ti\"\"tle\", body UNINDEXED, content='fts''src', content_rowid='id', columnsize=0, detail=columns)", [], {"fts5Table": {
+            "name": "vt_external", "shadow": ["config", "data", "idx"],
+            "populate": "INSERT INTO vt_external(vt_external) VALUES('rebuild')",
+            "queries": [["hello", [3]], ["world OR walked", [2, 3]], ["path", []]],
+            "content": ["SELECT body FROM vt_external WHERE vt_external MATCH 'hello'", [("other",)]],
+            "queryError": ['"hello world"', "phrase queries are not supported"]}}),
+        "f3c-fts5-contentless-trigram": ("CREATE VIRTUAL TABLE vt_trigram USING fts5(body, tokenize='trigram case_sensitive 0 remove_diacritics 1', content='', contentless_delete=1)", [], {"fts5Table": {
+            "name": "vt_trigram", "shadow": ["config", "data", "docsize", "idx"],
+            "populate": "INSERT INTO vt_trigram(rowid,body) SELECT id,title FROM fts_src",
+            "queries": [["unn", [1]], ["CAF", [1]], ["ell", [3]]],
+            "content": ["SELECT body FROM vt_trigram WHERE vt_trigram MATCH 'ell'", [(None,)]],
+            "delete": [3, "ell"]}}),
+        "f3c-fts5-ascii-locale": ("CREATE VIRTUAL TABLE IF NOT EXISTS vt_ascii USING fts5(body, tokenize='ascii separators ''.''', locale=1, tokendata=0)", [], {"fts5Table": {
+            "name": "vt_ascii", "shadow": ["config", "content", "data", "docsize", "idx"],
+            "populate": "INSERT INTO vt_ascii(rowid,body) SELECT id,body FROM fts_src",
+            "queries": [["a", [2]], ["b", [2]], ["known", [1, 2]]],
+            "content": ["SELECT fts5_get_locale(vt_ascii, 0) FROM vt_ascii WHERE vt_ascii MATCH 'a'", [(None,)]]}}),
+        "f3c-fts5-if-not-exists": ("CREATE VIRTUAL TABLE IF NOT EXISTS fts_existing USING fts5(other)", [], {"fts5Table": {"name": "fts_existing", "existing": True}}),
+        "f3c-fts5-duplicate": ("CREATE VIRTUAL TABLE fts_existing USING fts5(other)", [], {"fts5Table": {"name": "fts_existing", "error": "already exists"}}),
+        "f3c-fts5-reserved-column": ("CREATE VIRTUAL TABLE vt_reserved USING fts5(rank)", [], {"fts5Table": {"name": "vt_reserved", "error": "reserved fts5 column name"}}),
+        "f3c-fts5-contentless-delete-columnsize": ("CREATE VIRTUAL TABLE vt_bad_delete USING fts5(a, content='', contentless_delete=1, columnsize=0)", [], {"fts5Table": {"name": "vt_bad_delete", "error": "incompatible with columnsize=0"}}),
+        "f3c-fts5-external-missing": ("CREATE VIRTUAL TABLE vt_missing USING fts5(a, content='fts_absent')", [], {"fts5Table": {"name": "vt_missing", "lazyError": ["SELECT * FROM vt_missing", "no such table"]}}),
         "f3b-alter-rename-table": ("ALTER TABLE main.alt_source RENAME TO alt_renamed", [], {"schemaAlter": {"kind": "rename-table"}}),
         "f3b-alter-rename-column": ("ALTER TABLE alt_source RENAME COLUMN label TO title", [], {"schemaAlter": {"kind": "rename-column"}}),
         "f3b-alter-drop-column": ("ALTER TABLE alt_source DROP COLUMN extra", [], {"schemaAlter": {"kind": "drop-column"}}),
@@ -820,6 +850,89 @@ def parameter_slots(sql):
             continue
         index += 1
     return slots
+
+
+def verify_fts5_table(sql, bindings, expected):
+    """Check FTS5 virtual-table metadata, shadow tables, tokenizer and option
+    behavior through MATCH queries, native errors and rollback."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        rows = [(1, "Running café", "well-known path"), (2, "walked home", "a.b known"), (3, "Hello world", "other")]
+        connection.execute("CREATE TABLE fts_src(id INTEGER PRIMARY KEY, title TEXT, body TEXT)")
+        connection.execute('CREATE TABLE "fts\'src"(id INTEGER PRIMARY KEY, "ti""tle" TEXT, body TEXT)')
+        connection.executemany("INSERT INTO fts_src VALUES (?,?,?)", rows)
+        connection.executemany('INSERT INTO "fts\'src" VALUES (?,?,?)', rows)
+        connection.execute("CREATE VIRTUAL TABLE fts_existing USING fts5(x)")
+        connection.commit()
+        def snapshot():
+            return connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name").fetchall()
+        before = snapshot()
+        name = expected["name"]
+        connection.execute("BEGIN")
+        try:
+            connection.execute(sql, bindings)
+        except sqlite3.Error as error:
+            if "error" not in expected or expected["error"] not in str(error):
+                raise AssertionError("unexpected native CREATE VIRTUAL TABLE error") from error
+            if exact(snapshot()) != exact(before):
+                raise AssertionError("failed CREATE VIRTUAL TABLE changed schema")
+        else:
+            if "error" in expected:
+                raise AssertionError("expected native CREATE VIRTUAL TABLE error was not raised")
+            if expected.get("existing"):
+                if exact(snapshot()) != exact(before):
+                    raise AssertionError("IF NOT EXISTS changed an existing virtual table")
+            else:
+                entry = connection.execute("SELECT sql FROM sqlite_schema WHERE type='table' AND name=?", (name,)).fetchone()
+                if entry is None or not entry[0].upper().startswith("CREATE VIRTUAL TABLE"):
+                    raise AssertionError("virtual table metadata missing")
+                if "lazyError" in expected:
+                    query, message = expected["lazyError"]
+                    try:
+                        connection.execute(query).fetchall()
+                    except sqlite3.Error as error:
+                        if message not in str(error):
+                            raise AssertionError("unexpected lazy FTS5 error") from error
+                    else:
+                        raise AssertionError("expected lazy FTS5 error was not raised")
+                else:
+                    shadow = sorted(row[0][len(name) + 1:] for row in connection.execute(
+                        "SELECT name FROM sqlite_schema WHERE type='table' AND name GLOB ?", (name + "_*",)))
+                    if shadow != expected["shadow"]:
+                        raise AssertionError(f"FTS5 shadow tables differ: {shadow}")
+                    connection.execute(expected["populate"])
+                    def matches(query):
+                        return sorted(row[0] for row in connection.execute(f'SELECT rowid FROM "{name}" WHERE "{name}" MATCH ?', (query,)))
+                    for query, rowids in expected["queries"]:
+                        if matches(query) != rowids:
+                            raise AssertionError(f"FTS5 MATCH result differs for {query!r}")
+                    if "content" in expected:
+                        query, result = expected["content"]
+                        if connection.execute(query).fetchall() != result:
+                            raise AssertionError("FTS5 content mode result differs")
+                    if "queryError" in expected:
+                        query, message = expected["queryError"]
+                        try:
+                            matches(query)
+                        except sqlite3.Error as error:
+                            if message not in str(error):
+                                raise AssertionError("unexpected FTS5 query error") from error
+                        else:
+                            raise AssertionError("expected FTS5 query error was not raised")
+                    if "delete" in expected:
+                        rowid, query = expected["delete"]
+                        connection.execute(f'DELETE FROM "{name}" WHERE rowid=?', (rowid,))
+                        if matches(query):
+                            raise AssertionError("contentless delete did not remove the row")
+        if not connection.in_transaction:
+            raise AssertionError("CREATE VIRTUAL TABLE unexpectedly ended transaction")
+        connection.rollback()
+        if exact(snapshot()) != exact(before):
+            raise AssertionError("CREATE VIRTUAL TABLE rollback failed to restore schema")
+    finally:
+        connection.close()
 
 
 def verify_schema_alter(sql, bindings, expected):
@@ -1590,6 +1703,14 @@ def main():
                     plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, bindings))
                     if ("expression_xy" in plan) != (fixture["id"] == "f2b-indexed-by"):
                         raise AssertionError("native query plan contradicts the explicit index requirement")
+                if isinstance(expected, dict) and "fts5Table" in expected:
+                    verify_fts5_table(reference_sql, reference_bindings, expected["fts5Table"])
+                    verify_fts5_table(sql, bindings, expected["fts5Table"])
+                    table = expected["fts5Table"]
+                    outcome = "expected-native-error" if "error" in table else ("expected-lazy-native-error" if "lazyError" in table else "schema-queries-and-rollback")
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
                 if isinstance(expected, dict) and "schemaAlter" in expected:
                     verify_schema_alter(reference_sql, reference_bindings, expected["schemaAlter"])
                     verify_schema_alter(sql, bindings, expected["schemaAlter"])

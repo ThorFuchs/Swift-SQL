@@ -653,3 +653,31 @@ let result = try alter.emit(profile: .f3b)
 precondition(result.sql == "ALTER TABLE \"people\" RENAME COLUMN \"old\" TO \"name\"")
 precondition(result.bindings.isEmpty)
 ```
+
+## Creating an FTS5 table
+
+``SchemaVirtualTable`` admits `CREATE VIRTUAL TABLE` only for modules whose
+argument grammar is typed. The first admitted module is FTS5: columns, optional
+`UNINDEXED`, and ``FTS5TableOptions`` for the tokenizer, prefix indexes, content
+mode, `columnsize`, `detail`, `locale` and `tokendata`. Option keys are fixed
+vocabulary, text values are quoted for FTS5, and the result has no bindings or
+execution authority. Whether the engine was built with FTS5, reserved column
+names, option conflicts and tokenizer behavior are native checks. Special
+FTS5 INSERT commands such as `rebuild` stay with the consumer.
+
+```swift
+import SQL
+
+let table = SchemaVirtualTable(QualifiedName("docs"), using: .fts5(
+    columns: [FTS5Column(Identifier("title")), FTS5Column(Identifier("path"), unindexed: true)],
+    options: FTS5TableOptions(
+        tokenizer: .porter(.unicode61(removeDiacritics: .complete)),
+        prefixLengths: [2, 3],
+        content: .external(Identifier("files"), rowid: Identifier("id")),
+        detail: .columns
+    )
+))
+let result = try table.emit(profile: .f3c)
+precondition(result.sql == "CREATE VIRTUAL TABLE \"docs\" USING fts5(\"title\", \"path\" UNINDEXED, tokenize = 'porter unicode61 remove_diacritics 2', prefix = '2 3', content = 'files', content_rowid = 'id', detail = columns)")
+precondition(result.bindings.isEmpty)
+```

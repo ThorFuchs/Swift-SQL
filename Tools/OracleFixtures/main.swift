@@ -41,6 +41,12 @@ private struct Fixture: Encodable {
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
     }
+    init(_ id: String, _ statement: SchemaVirtualTable, profile: SQLiteProfile = .f3c) throws {
+        self.id = id
+        let output = try statement.emit(profile: profile)
+        sql = output.sql
+        bindings = output.bindings.map(WireBinding.init)
+    }
     init(_ id: String, _ statement: SchemaAlter, profile: SQLiteProfile = .f3b) throws {
         self.id = id
         let output = try statement.emit(profile: profile)
@@ -241,6 +247,26 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-insert-with-query", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
             CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("label")], body: .values(ValuesQuery([[.bind(.integer(2)), .bind(.text("a"))]]))),
         ], body: Select([item(column("n")), item(column("label"))]).from(table("x")))))),
+        Fixture("f3c-fts5-basic", SchemaVirtualTable(QualifiedName("vt_basic"), using: .fts5(columns: [FTS5Column(Identifier("title")), FTS5Column(Identifier("body"))]))),
+        Fixture("f3c-fts5-porter-prefix", SchemaVirtualTable(QualifiedName([Identifier("main"), Identifier("vt_porter")]), using: .fts5(
+            columns: [FTS5Column(Identifier("title")), FTS5Column(Identifier("body"))],
+            options: FTS5TableOptions(tokenizer: .porter(.unicode61(removeDiacritics: .complete, tokenCharacters: "-")), prefixLengths: [2, 3])))),
+        Fixture("f3c-fts5-external-content", SchemaVirtualTable(QualifiedName("vt_external"), using: .fts5(
+            columns: [FTS5Column(Identifier("ti\"tle")), FTS5Column(Identifier("body"), unindexed: true)],
+            options: FTS5TableOptions(content: .external(Identifier("fts'src"), rowid: Identifier("id")), columnSize: false, detail: .columns)))),
+        Fixture("f3c-fts5-contentless-trigram", SchemaVirtualTable(QualifiedName("vt_trigram"), using: .fts5(
+            columns: [FTS5Column(Identifier("body"))],
+            options: FTS5TableOptions(tokenizer: .trigram(caseSensitive: false, removeDiacritics: true), content: .contentless(delete: true))))),
+        Fixture("f3c-fts5-ascii-locale", SchemaVirtualTable(QualifiedName("vt_ascii"), using: .fts5(
+            columns: [FTS5Column(Identifier("body"))],
+            options: FTS5TableOptions(tokenizer: .ascii(separators: "."), locale: true, tokenData: false)), ifNotExists: true)),
+        Fixture("f3c-fts5-if-not-exists", SchemaVirtualTable(QualifiedName("fts_existing"), using: .fts5(columns: [FTS5Column(Identifier("other"))]), ifNotExists: true)),
+        Fixture("f3c-fts5-duplicate", SchemaVirtualTable(QualifiedName("fts_existing"), using: .fts5(columns: [FTS5Column(Identifier("other"))]))),
+        Fixture("f3c-fts5-reserved-column", SchemaVirtualTable(QualifiedName("vt_reserved"), using: .fts5(columns: [FTS5Column(Identifier("rank"))]))),
+        Fixture("f3c-fts5-contentless-delete-columnsize", SchemaVirtualTable(QualifiedName("vt_bad_delete"), using: .fts5(
+            columns: [FTS5Column(Identifier("a"))], options: FTS5TableOptions(content: .contentless(delete: true), columnSize: false)))),
+        Fixture("f3c-fts5-external-missing", SchemaVirtualTable(QualifiedName("vt_missing"), using: .fts5(
+            columns: [FTS5Column(Identifier("a"))], options: FTS5TableOptions(content: .external(Identifier("fts_absent")))))),
         Fixture("f3b-alter-rename-table", SchemaAlter(QualifiedName([Identifier("main"), Identifier("alt_source")]), operation: .renameTable(Identifier("alt_renamed")))),
         Fixture("f3b-alter-rename-column", SchemaAlter(QualifiedName("alt_source"), operation: .renameColumn(from: Identifier("label"), to: Identifier("title")))),
         Fixture("f3b-alter-drop-column", SchemaAlter(QualifiedName("alt_source"), operation: .dropColumn(Identifier("extra")))),

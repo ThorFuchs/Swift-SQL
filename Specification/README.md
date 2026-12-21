@@ -23,3 +23,9 @@ SQLite signature catalogue or runtime capability probe.
 
 The separate [F2A expression draft](Swift-SQL-F2A.html) specifies the explicitly
 selected experimental profile. It does not alter F1 or complete F2A.
+
+Later profile drafts follow the same pattern, each with a feature ledger checked
+by the qualification suite: F2B to F2D (queries, analytics, JSON and FTS5
+queries), F3A (DML), F3B (schema DDL) and the
+[F3C virtual-table draft](Swift-SQL-F3C.html) with
+[F3C-FEATURES.json](F3C-FEATURES.json), which admits typed FTS5 table DDL only.

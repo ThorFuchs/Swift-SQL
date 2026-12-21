@@ -33,8 +33,9 @@ def source_hashes():
              ROOT / "Specification/Swift-SQL-F2B.html", ROOT / "Specification/F2C-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2C.html", ROOT / "Specification/F2D-FEATURES.json",
              ROOT / "Specification/Swift-SQL-F2D.html", ROOT / "Specification/F3A-FEATURES.json",
-             ROOT / "Specification/Swift-SQL-F3A.html", ROOT / "Specification/F3B-FEATURES.json", ROOT / "Specification/Swift-SQL-F3B.html"]
-    for folder in ("Sources", "Tests", "Tools"):
+             ROOT / "Specification/Swift-SQL-F3A.html", ROOT / "Specification/F3B-FEATURES.json", ROOT / "Specification/Swift-SQL-F3B.html",
+             ROOT / "Specification/F3C-FEATURES.json", ROOT / "Specification/Swift-SQL-F3C.html"]
+    for folder in ("Sources", "Tests", "Tools", "Adapters"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in (".swift", ".py") and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ROOT).parts))
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
 
@@ -83,7 +84,7 @@ def main():
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report = {"format": "swift-sql-f1-qualification-v1", "status": "FAIL",
-              "scope": "implemented F1 subset and explicitly admitted F2A/F2B/F2C/F2D/F3A/F3B forms; native host and exact compiler recorded",
+              "scope": "implemented F1 subset and explicitly admitted F2A/F2B/F2C/F2D/F3A/F3B/F3C forms; native host and exact compiler recorded",
               "recordedAtUTC": datetime.now(timezone.utc).isoformat(), "steps": [],
               "sourceSHA256": source_hashes(),
               "notAdmitted": ["Apple SDK/deployment targets", "WASI", "consumer adapters", "full SQL grammar", "release"]}
@@ -531,6 +532,27 @@ def main():
                 or "case dropColumn(Identifier)" not in alter_source or "public struct SchemaAlter:" not in alter_source):
             raise RuntimeError("F3B ALTER TABLE ledger differs from its declared forms")
         report["f3bFeatures"] = f3b
+        f3c = json.loads((ROOT / "Specification/F3C-FEATURES.json").read_text())
+        virtual = f3c["virtualTable"]
+        virtual_source = (ROOT / "Sources/SQL/Syntax/SchemaVirtualTable.swift").read_text()
+        tokenizer_source = virtual_source.split("public indirect enum FTS5Tokenizer:", 1)[1].split("\n}", 1)[0]
+        detail_source = virtual_source.split("public enum FTS5Detail:", 1)[1].split("\n}", 1)[0]
+        emitter_source = (ROOT / "Sources/SQL/Emission/SQLiteEmitter.swift").read_text()
+        option_source = emitter_source.split("private mutating func fts5Options", 1)[1].split("private func fts5Tokenizer", 1)[0]
+        emitted_options = list(dict.fromkeys(re.findall(r", (\w+) = ", option_source)))
+        if (f3c["profile"] != "SQLiteProfile.f3c" or virtual["feature"] != "schemaVirtualTableFTS5" or virtual["rules"] != ["F3C-V01", "F3C-V02"]
+                or virtual["modules"] != ["fts5"] or virtual["nameComponents"] != "1..2" or virtual["bindings"] != "forbidden"
+                or virtual["resultType"] != "RenderedSchema" or emitted_options != virtual["optionOrder"]
+                or re.findall(r"^\s*case\s+(\w+)\(", tokenizer_source, re.M) != virtual["tokenizers"]
+                or re.findall(r"^\s*case\s+(\w+)$", detail_source, re.M) != virtual["detail"]
+                or virtual["prefixLengths"] != {"count": "1..31", "range": "1..999"}
+                or "options.prefixLengths.count <= 31" not in virtual_source or "(1...999).contains" not in virtual_source
+                or virtual["nativeCases"] != ["f3c-fts5-basic", "f3c-fts5-porter-prefix", "f3c-fts5-external-content", "f3c-fts5-contentless-trigram",
+                                              "f3c-fts5-ascii-locale", "f3c-fts5-if-not-exists", "f3c-fts5-duplicate", "f3c-fts5-reserved-column",
+                                              "f3c-fts5-contentless-delete-columnsize", "f3c-fts5-external-missing"]
+                or "case fts5(columns: [FTS5Column], options: FTS5TableOptions = FTS5TableOptions())" not in virtual_source):
+            raise RuntimeError("F3C virtual-table ledger differs from its declared forms")
+        report["f3cFeatures"] = f3c
         features = json.loads((ROOT / "Specification/F2A-FEATURES.json").read_text())
         custom = features["registeredScalarFunctions"]
         if (custom["feature"] != "registeredScalarFunctions" or custom["distinct"] is not False
