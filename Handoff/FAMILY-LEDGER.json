@@ -2891,8 +2891,8 @@
       "form": "SQLite-Vector vector_init(table,column,options)",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Proposed 2026-12: operational, owned by the consumer (Swift-SQLite SQLiteSwiftVector registers and prepares columns); owner decision pending.",
+      "status": "OWNER",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Owner decision 2026-12-21: operational, owned by the consumer (Swift-SQLite SQLiteSwiftVector registers the provider and prepares columns); Swift-SQL admits only the SQLite-Vector scan sources (GEXT-V01).",
       "admittedSubforms": [],
       "remainingSubforms": [
         "SQLite-Vector vector_init operational ownership and exact versioned signature"
@@ -2900,7 +2900,8 @@
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)",
+        "Specification/Swift-SQL-GEXT.html#GEXT-V01"
       ]
     },
     {
@@ -2908,8 +2909,8 @@
       "form": "vector_quantize / vector_quantize_preload",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Proposed 2026-12: operational, owned by the consumer (Swift-SQLite SQLiteSwiftVector registers and prepares columns); owner decision pending.",
+      "status": "OWNER",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Owner decision 2026-12-21: operational, owned by the consumer (Swift-SQLite SQLiteSwiftVector registers the provider and prepares columns); Swift-SQL admits only the SQLite-Vector scan sources (GEXT-V01).",
       "admittedSubforms": [],
       "remainingSubforms": [
         "SQLite-Vector vector_quantize and vector_quantize_preload operational ownership and versioned signatures"
@@ -2917,7 +2918,8 @@
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-E02",
         "Specification/F1-FUNCTIONS.json",
-        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)"
+        "https://raw.githubusercontent.com/sqliteai/sqlite-vector/main/README.md (accessed 2026-12-16; SHA256 60604a1296bcbd8b73f387067d204285132c256f055ab8666a931f8dc3e665fd)",
+        "Specification/Swift-SQL-GEXT.html#GEXT-V01"
       ]
     },
     {
@@ -2973,8 +2975,8 @@
       "form": "sqlite-vec CREATE VIRTUAL TABLE USING vec0(… float/int8/bit[dim] …)",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "status": "DEFERRED",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Owner decision 2026-12-21: Swift-SQL supports SQLite-Vector scans only; sqlite-vec is not admitted and would need a separate later decision.",
       "admittedSubforms": [],
       "remainingSubforms": [
         "sqlite-vec vec0 virtual-table grammar, dimensions and vector storage types"
@@ -2990,8 +2992,8 @@
       "form": "vec0 embedding MATCH … AND k = … ORDER BY distance",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "status": "DEFERRED",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Owner decision 2026-12-21: Swift-SQL supports SQLite-Vector scans only; sqlite-vec is not admitted and would need a separate later decision.",
       "admittedSubforms": [],
       "remainingSubforms": [
         "sqlite-vec vec0 MATCH, k constraint and distance ordering"
@@ -3007,8 +3009,8 @@
       "form": "vec_quantize_int8, vec_quantize_binary, vec_distance_cosine",
       "originalStage": "G",
       "workPackage": "G-EXT",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable.",
+      "status": "DEFERRED",
+      "note": "Absent from the F1 closed syntax/signature vocabulary. Implement and qualify in G-EXT; runtime capability and execution/operational ownership are separate. Provider, revision, binary provenance, platform and applicable ownership must be resolved; SQLite-Vector and sqlite-vec are distinct and not interchangeable. Owner decision 2026-12-21: Swift-SQL supports SQLite-Vector scans only; sqlite-vec is not admitted and would need a separate later decision.",
       "admittedSubforms": [],
       "remainingSubforms": [
         "sqlite-vec quantization and distance function signatures"
