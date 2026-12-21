@@ -624,10 +624,15 @@ def main():
         }
         for configuration in ("debug", "release"):
             result = run("tests-" + configuration, [swift, "test", "-c", configuration, *STRICT])
-            summary = re.findall(r"Test run with \d+ tests[^\n]*", result.stdout + result.stderr)
-            if not summary or not re.search(r"Test run with [1-9]\d* tests .*\bpassed\b", summary[-1]):
+            # Without the SQLiteAdapter trait the adapter test target is empty and
+            # can report its own zero-test run; every run must pass and the core
+            # run must be nonzero.
+            summary = re.findall(r"Test run with (\d+) tests[^\n]*", result.stdout + result.stderr)
+            lines = re.findall(r"Test run with \d+ tests[^\n]*", result.stdout + result.stderr)
+            if not lines or any(not re.search(r"\bpassed\b", line) for line in lines) \
+                    or max(int(count) for count in summary) == 0:
                 raise RuntimeError(f"{configuration} tests did not report a nonzero passing Swift Testing run")
-            report[configuration + "Tests"] = summary[-1]
+            report[configuration + "Tests"] = max(lines, key=lambda line: int(re.search(r"\d+", line).group()))
 
         bin_path = Path(run("module-path", [swift, "build", "--show-bin-path"]).stdout.strip())
         module_path = next((p for p in (bin_path / "Modules", bin_path) if (p / "SQL.swiftmodule").exists()), None)
