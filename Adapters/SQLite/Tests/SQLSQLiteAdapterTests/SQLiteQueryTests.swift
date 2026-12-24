@@ -346,7 +346,10 @@ func exactRawValueRoundTrip() async throws {
         let settings = try await db.effectiveSettings()
         print("Native SQLite: \(settings.sqliteVersion); source ID: \(settings.sqliteSourceID)")
         #if os(Linux)
-        #expect(settings.sqliteVersion == "3.54.1")
+        // The profile's baseline. A newer Swift-SQLite may bring a newer engine;
+        // Tools/qualify_platforms.py checks the exact one for the pinned release.
+        let version = settings.sqliteVersion.split(separator: ".").compactMap { Int($0) }
+        #expect(!version.lexicographicallyPrecedes([3, 54, 1]), "\(settings.sqliteVersion)")
         #endif
         let prepared = SQLiteQuery(try Select {
             Bind(.text("\u{E9}")); Bind(.text("e\u{301}")); Bind(.text("a\u{0}b"))

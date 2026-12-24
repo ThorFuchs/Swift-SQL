@@ -33,7 +33,7 @@ Run from the root checkout with Swift 6.4.2:
 Tests exercise the actual SQLiteSwift public API and native engine, including
 NFC/NFD text, NUL, empty text and blob, integer extrema, raw SQL setup, row and
 byte limits, and native strict-DQS schema failure. Native engine version and
-source ID are printed; Linux qualification requires 3.54.1. On Apple
+source ID are printed; Linux requires 3.54.1 or later. On Apple
 platforms SQLiteSwift links system SQLite; its engine must be qualified there
 independently. No change to the Swift-SQLite shipping package is proposed.
 

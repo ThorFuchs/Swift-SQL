@@ -20,7 +20,10 @@ CONSUMER = ROOT / "Tools/ConsumerWitness"
 ADAPTER = ROOT / "Tools/AdapterWitness"
 CORE_TESTS, ADAPTER_TESTS = 118, 16
 WITNESS_TESTS = ADAPTER_TESTS + 1
+# The adapter witness pins the oldest admitted Swift-SQLite; the root package's own
+# adapter tests resolve the newest one its range admits.
 SQLITE = ("1.7.0", "290b00d50041cbb4c7679a2eac36f07dce13e185")
+LINUX_ENGINE = "3.54.1"
 FLAGS = ["-Xswiftc", "-strict-concurrency=complete", "-Xswiftc", "-strict-memory-safety",
          "-Xswiftc", "-Werror", "-Xswiftc", "StrictMemorySafety"]
 
@@ -84,12 +87,16 @@ def main():
     def engine(label, log):
         match = re.search(r"SQLITE-ENGINE ([^|\n]+) \| ([^|\n]+) \| ([^\n]*)", log)
         require(match, f"{label}: the engine wasn't reported")
+        require(args.lane != "linux" or match[1] == LINUX_ENGINE, f"{label}: engine {match[1]}")
         report["sqlite"] = {"version": match[1], "sourceID": match[2], "compileOptions": match[3].split()}
 
-    def sqlite_pin(label, parent):
+    def sqlite_revision(label, parent):
         checkouts = [p for p in parent.iterdir() if p.name.lower() == "swift-sqlite"]
         require(len(checkouts) == 1, "one Swift-SQLite checkout expected")
-        head = run(label, ["git", "-c", "safe.directory=*", "-C", checkouts[0], "rev-parse", "HEAD"]).strip()
+        return run(label, ["git", "-c", "safe.directory=*", "-C", checkouts[0], "rev-parse", "HEAD"]).strip()
+
+    def sqlite_pin(label, parent):
+        head = sqlite_revision(label, parent)
         require(head == SQLITE[1], f"Swift-SQLite is at {head}")
 
     def lockfile():
@@ -163,6 +170,7 @@ def main():
                 tests("core-" + mode, ROOT, [CORE_TESTS], "--scratch-path", out / "core", "-c", mode)
                 tests("adapter-" + mode, ROOT, [CORE_TESTS, ADAPTER_TESTS], "--scratch-path", out / "adapter",
                       "--traits", "SQLiteAdapter", "-c", mode)
+            report["newestSwiftSQLite"] = sqlite_revision("adapter-newest", out / "adapter/checkouts")
             log = run("consumer", [*swift, "run", "--package-path", CONSUMER, "--scratch-path", out / "consumer",
                                    "-c", "release", *FLAGS, "SQLConsumerWitness"])
             require("PASS" in log, "the consumer didn't finish")
