@@ -1,0 +1,1 @@
+../../../../Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift
