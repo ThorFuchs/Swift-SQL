@@ -117,7 +117,8 @@ is retained as historical evidence and does not substitute for these tests.
 
 ## Remaining admission work
 
-- Native Apple macOS/iOS SDK deployment and execution remain open. Linux/WASI
+- macOS and the iOS simulator run in CI, see [platform evidence](../Evidence/Platforms/README.md).
+  Real devices and the macOS 15 and iOS 18 runtimes remain open. Linux/WASI
   external consumer and pinned Linux SQLiteSwift public API tests are recorded
   separately in [F1b evidence](../Evidence/F1b/README.md).
 - Native extension/provider functions, collations, schema and execution policy.

@@ -33,9 +33,18 @@ Run from the root checkout with Swift 6.4.2:
 Tests exercise the actual SQLiteSwift public API and native engine, including
 NFC/NFD text, NUL, empty text and blob, integer extrema, raw SQL setup, row and
 byte limits, and native strict-DQS schema failure. Native engine version and
-source ID are printed; Linux qualification requires 3.54.1. On Apple
+source ID are printed; Linux requires 3.54.1 or later. On Apple
 platforms SQLiteSwift links system SQLite; its engine must be qualified there
 independently. No change to the Swift-SQLite shipping package is proposed.
+
+On Apple platforms, system SQLite accepts double-quoted strings. A misspelled column
+that is emitted without its table, such as `"titel"`, is then read as the text `titel`
+instead of failing. Open the database with `rejectsDoubleQuotedStrings = true`
+(Swift-SQLite 1.8 or later), or qualify columns with their table.
+
+`Tools/qualify_platforms.py` runs these tests on Linux, macOS and an iOS simulator and
+records the engine's version, source ID and compile options. `Tools/AdapterWitness` is the
+external package that enables the trait for it.
 
 History: until 2026-12 the adapter was a nested checkout-only package
 (`Adapters/SQLite/Package.swift`, pinned to Swift-SQLite 57e5063). The F1b

@@ -15,8 +15,8 @@ SELECT AST/emitter, typed descriptors, parameter-pack builder, native Swift Test
 compile-negative corpus and independent SQLite oracle. See the
 [implementation contract](Documentation/F1-IMPLEMENTATION.md) and `Evidence/F1/`
 for exact qualification scope. Linux/WASI external consumer and Linux SQLite adapter witnesses are recorded
-in [F1b evidence](Evidence/F1b/README.md). Apple SDK and complete performance
-gates remain open. The 132-family inventory is not an implementation claim.
+in [F1b evidence](Evidence/F1b/README.md), macOS and iOS runs in
+[platform evidence](Evidence/Platforms/README.md). Complete performance gates remain open. The 132-family inventory is not an implementation claim.
 
 | Wave | Deliverable | Gate |
 | --- | --- | --- |

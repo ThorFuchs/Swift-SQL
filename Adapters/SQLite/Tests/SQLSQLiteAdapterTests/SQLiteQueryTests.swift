@@ -346,7 +346,10 @@ func exactRawValueRoundTrip() async throws {
         let settings = try await db.effectiveSettings()
         print("Native SQLite: \(settings.sqliteVersion); source ID: \(settings.sqliteSourceID)")
         #if os(Linux)
-        #expect(settings.sqliteVersion == "3.54.1")
+        // The profile's baseline. A newer Swift-SQLite may bring a newer engine;
+        // Tools/qualify_platforms.py checks the exact one for the pinned release.
+        let version = settings.sqliteVersion.split(separator: ".").compactMap { Int($0) }
+        #expect(!version.lexicographicallyPrecedes([3, 54, 1]), "\(settings.sqliteVersion)")
         #endif
         let prepared = SQLiteQuery(try Select {
             Bind(.text("\u{E9}")); Bind(.text("e\u{301}")); Bind(.text("a\u{0}b"))
@@ -395,11 +398,20 @@ func consumerRetainsBudgetsAndRawSQLAlternatives() async throws {
 func nativeSchemaFailureIsNotHiddenByTheEmitter() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {
-        let query = SQLiteQuery(try Select { Expression.column(QualifiedName("missing_column")) }.emit())
-        do {
-            _ = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
-            Issue.record("Native DQS-disabled preparation must reject a missing column")
-        } catch { #expect(error.code == .sqlite) }
+        try await db.write { tx throws(SQLiteError) in _ = try tx.execute("CREATE TABLE items (id INTEGER)") }
+        var missing = [QualifiedName(["items", "missing_column"].map { Identifier($0) })]
+        #if os(Linux)
+        // Apple's system SQLite reads an unknown unqualified "name" as a string, unless the
+        // connection sets Swift-SQLite 1.8's rejectsDoubleQuotedStrings.
+        missing.append(QualifiedName("missing_column"))
+        #endif
+        for name in missing {
+            let query = SQLiteQuery(try Select { Expression.column(name) }.from(TableReference(QualifiedName("items"))).emit())
+            do {
+                _ = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+                Issue.record("Native preparation must reject the missing column \(name)")
+            } catch { #expect(error.code == .sqlite) }
+        }
         await db.close()
     } catch { await db.close(); throw error }
 }

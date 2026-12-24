@@ -1,0 +1,216 @@
+{
+  "architecture": "arm64",
+  "developerDir": "/Applications/Xcode_27.2.app/Contents/Developer",
+  "format": "swift-sql-platforms-v1",
+  "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "lane": "ios",
+  "macOS": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434",
+  "notAdmitted": [
+    "physical iOS devices",
+    "minimum OS runtimes unless observed",
+    "native SQL oracle on this lane",
+    "release"
+  ],
+  "recordedAtUTC": "2026-12-24T18:13:53.946352+00:00",
+  "simulator": {
+    "name": "iPhone 18 Pro Max",
+    "runtime": "27.2"
+  },
+  "sourceCommit": "13b791e2852ac6bd4e96e23d0d328956b87de9b2",
+  "sqlite": {
+    "compileOptions": [
+      "ATOMIC_INTRINSICS=1",
+      "BUG_COMPATIBLE_20160819",
+      "CCCRYPT256",
+      "CODEC=see-cccrypt",
+      "COMPILER=clang-21.0.0",
+      "DEFAULT_AUTOVACUUM",
+      "DEFAULT_CACHE_SIZE=128",
+      "DEFAULT_CKPTFULLFSYNC",
+      "DEFAULT_FILE_FORMAT=4",
+      "DEFAULT_JOURNAL_SIZE_LIMIT=32768",
+      "DEFAULT_LOOKASIDE=1200,40",
+      "DEFAULT_MEMSTATUS=0",
+      "DEFAULT_MMAP_SIZE=0",
+      "DEFAULT_PAGE_SIZE=4096",
+      "DEFAULT_PCACHE_INITSZ=20",
+      "DEFAULT_RECURSIVE_TRIGGERS",
+      "DEFAULT_SECTOR_SIZE=4096",
+      "DEFAULT_SYNCHRONOUS=2",
+      "DEFAULT_WAL_AUTOCHECKPOINT=1000",
+      "DEFAULT_WAL_SYNCHRONOUS=1",
+      "DEFAULT_WORKER_THREADS=0",
+      "DIRECT_OVERFLOW_READ",
+      "DQS=3",
+      "ENABLE_API_ARMOR",
+      "ENABLE_BYTECODE_VTAB",
+      "ENABLE_CARRAY",
+      "ENABLE_COLUMN_METADATA",
+      "ENABLE_DBSTAT_VTAB",
+      "ENABLE_FTS3",
+      "ENABLE_FTS3_PARENTHESIS",
+      "ENABLE_FTS3_TOKENIZER",
+      "ENABLE_FTS4",
+      "ENABLE_FTS5",
+      "ENABLE_LOCKING_STYLE=1",
+      "ENABLE_MATH_FUNCTIONS",
+      "ENABLE_NORMALIZE",
+      "ENABLE_PERCENTILE",
+      "ENABLE_PREUPDATE_HOOK",
+      "ENABLE_RTREE",
+      "ENABLE_SESSION",
+      "ENABLE_SETLK_TIMEOUT",
+      "ENABLE_SNAPSHOT",
+      "ENABLE_SQLLOG",
+      "ENABLE_STMT_SCANSTATUS",
+      "ENABLE_UNKNOWN_SQL_FUNCTION",
+      "ENABLE_UPDATE_DELETE_LIMIT",
+      "HAS_CODEC_RESTRICTED",
+      "HAVE_ISNAN",
+      "MALLOC_SOFT_LIMIT=1024",
+      "MAX_ATTACHED=10",
+      "MAX_COLUMN=2000",
+      "MAX_COMPOUND_SELECT=500",
+      "MAX_DEFAULT_PAGE_SIZE=8192",
+      "MAX_EXPR_DEPTH=1000",
+      "MAX_FUNCTION_ARG=127",
+      "MAX_LENGTH=2147483645",
+      "MAX_LIKE_PATTERN_LENGTH=50000",
+      "MAX_MMAP_SIZE=20971520",
+      "MAX_PAGE_COUNT=1073741823",
+      "MAX_PAGE_SIZE=65536",
+      "MAX_SQL_LENGTH=1000000000",
+      "MAX_TRIGGER_DEPTH=1000",
+      "MAX_VARIABLE_NUMBER=500000",
+      "MAX_VDBE_OP=250000000",
+      "MAX_WORKER_THREADS=8",
+      "MUTEX_UNFAIR",
+      "OMIT_AUTORESET",
+      "OMIT_LOAD_EXTENSION",
+      "STMTJRNL_SPILL=131072",
+      "SUBSTR_COMPATIBILITY",
+      "SYSTEM_MALLOC",
+      "TEMP_STORE=1",
+      "THREADSAFE=2",
+      "USE_URI"
+    ],
+    "sourceID": "2026-04-09 12:25:13 8fa8248e303219400c646a885e36dfc52eae33d83f4412e3f369b2be5373aapl",
+    "version": "3.54.0"
+  },
+  "status": "PASS",
+  "steps": [
+    {
+      "exitCode": 0,
+      "logSHA256": "72e02e0bf156b6abc2ffbdcee296457f093cf8e78f7febed85206845a7673517",
+      "name": "commit"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "git-status"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "448e3f9c46706640fe62ea0140ecfccbb330baba2076b2916c0423af9642ee06",
+      "name": "compiler"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "67c5b47bcf0e788aecae2f9b3af345813bdf7fe736faefb9666a7f4b2bf27ba7",
+      "name": "xcode"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "4ef10a0fc370704ea84699cf3851e51488598c5f1ab35cb572eb6b96278a8e5c",
+      "name": "macos-version"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "53e1ae253beb3b8a3b99dd2d4ec1eb641d392378329fcdccb560779fdf46de0b",
+      "name": "sim-sdk"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "22826b574498bbb71e365f11e4a2898eada82380e563a4cc6133e9d956df926b",
+      "name": "simulators"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "52a34d853efc6ce85923715f6c1db77ab8da1aace7a74a71ea2cba0f0eca1bb0",
+      "name": "core-schemes"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "ccbeca34f158d8bb3743b26bdea48326f14835f7af8ef192fb62d1738f6ff9cd",
+      "name": "core-simulator-debug"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "baa0dbfdb696dfc1be530d87613e8c8fcc9179e63f7f6a6abcb23a4a4698e9d8",
+      "name": "core-simulator-debug-summary"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "373048c6ae8d9b0039e568631d138b2947bd37ed69df17c5f00ea3364cfa253a",
+      "name": "core-simulator-release"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "7bc1ceba45b0f3c73815001ebbef0071f2b92748ed93785922b0ddd87a7a815d",
+      "name": "core-simulator-release-summary"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "56061a77d227884e437f640f9af9662732661e8917c33498e18e2d83b9f629d2",
+      "name": "core-device-release"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "aef8e62a063cbc0308128814fe28982986db32a6db1e0a3e54e9e1e3e5c88e32",
+      "name": "adapter-schemes"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "733bb9d5b0a091f42783fa90cfd500c2fe1c7e72a44ea0f6cd3d707e40676dd7",
+      "name": "adapter-simulator-debug"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "9623fa5cffff348248fe2ac086b467c34da9c7baab764c7b84ac96299e5187c2",
+      "name": "adapter-simulator-debug-summary"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "0cfb79e861cf36016cd608c6e6dfb15f7019cbbc98490a5656c486c780ac38dc",
+      "name": "adapter-simulator-release"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "ff173f8473235a1bfc3c21da185a7f2580fcfe9ac6f3278d29edd803d4abffb1",
+      "name": "adapter-simulator-release-summary"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "8fed7d7b6dfe43d7a88675c213702bfc1607877c314aa6e54c02ac18604912ae",
+      "name": "adapter-device-release"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "b5234ace424bb6986f634739c9971c0388e2f14a5acba9986c875e7feb47662b",
+      "name": "adapter-pin"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "git-status-after"
+    }
+  ],
+  "swift": "swift-driver version: 1.168.6 Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.0.0",
+  "tests": {
+    "adapter-simulator-debug": 17,
+    "adapter-simulator-release": 17,
+    "core-simulator-debug": 118,
+    "core-simulator-release": 118
+  },
+  "xcode": "Xcode 27.2\nBuild version 27B52"
+}

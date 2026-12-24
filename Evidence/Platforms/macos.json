@@ -1,0 +1,183 @@
+{
+  "architecture": "arm64",
+  "developerDir": "/Applications/Xcode_27.2.app/Contents/Developer",
+  "format": "swift-sql-platforms-v1",
+  "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "lane": "macos",
+  "macOS": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434",
+  "newestSwiftSQLite": "bf4401e491a0c50d6109c6033e9eb8519f54b07a",
+  "notAdmitted": [
+    "physical iOS devices",
+    "minimum OS runtimes unless observed",
+    "native SQL oracle on this lane",
+    "release"
+  ],
+  "recordedAtUTC": "2026-12-24T19:15:37.240478+00:00",
+  "sourceCommit": "13b791e2852ac6bd4e96e23d0d328956b87de9b2",
+  "sqlite": {
+    "compileOptions": [
+      "ATOMIC_INTRINSICS=1",
+      "BUG_COMPATIBLE_20160819",
+      "CCCRYPT256",
+      "CODEC=see-cccrypt",
+      "COMPILER=clang-21.0.0",
+      "DEFAULT_AUTOVACUUM",
+      "DEFAULT_CACHE_SIZE=2000",
+      "DEFAULT_CKPTFULLFSYNC",
+      "DEFAULT_FILE_FORMAT=4",
+      "DEFAULT_JOURNAL_SIZE_LIMIT=32768",
+      "DEFAULT_LOOKASIDE=1200,102",
+      "DEFAULT_MEMSTATUS=0",
+      "DEFAULT_MMAP_SIZE=0",
+      "DEFAULT_PAGE_SIZE=4096",
+      "DEFAULT_PCACHE_INITSZ=20",
+      "DEFAULT_RECURSIVE_TRIGGERS",
+      "DEFAULT_SECTOR_SIZE=4096",
+      "DEFAULT_SYNCHRONOUS=2",
+      "DEFAULT_WAL_AUTOCHECKPOINT=1000",
+      "DEFAULT_WAL_SYNCHRONOUS=1",
+      "DEFAULT_WORKER_THREADS=0",
+      "DIRECT_OVERFLOW_READ",
+      "DQS=3",
+      "ENABLE_API_ARMOR",
+      "ENABLE_BYTECODE_VTAB",
+      "ENABLE_CARRAY",
+      "ENABLE_COLUMN_METADATA",
+      "ENABLE_DBSTAT_VTAB",
+      "ENABLE_FTS3",
+      "ENABLE_FTS3_PARENTHESIS",
+      "ENABLE_FTS3_TOKENIZER",
+      "ENABLE_FTS4",
+      "ENABLE_FTS5",
+      "ENABLE_LOCKING_STYLE=1",
+      "ENABLE_MATH_FUNCTIONS",
+      "ENABLE_NORMALIZE",
+      "ENABLE_PERCENTILE",
+      "ENABLE_PREUPDATE_HOOK",
+      "ENABLE_RTREE",
+      "ENABLE_SESSION",
+      "ENABLE_SETLK_TIMEOUT",
+      "ENABLE_SNAPSHOT",
+      "ENABLE_SQLLOG",
+      "ENABLE_STMT_SCANSTATUS",
+      "ENABLE_UNKNOWN_SQL_FUNCTION",
+      "ENABLE_UPDATE_DELETE_LIMIT",
+      "HAS_CODEC_RESTRICTED",
+      "HAVE_ISNAN",
+      "MALLOC_SOFT_LIMIT=1024",
+      "MAX_ATTACHED=10",
+      "MAX_COLUMN=2000",
+      "MAX_COMPOUND_SELECT=500",
+      "MAX_DEFAULT_PAGE_SIZE=8192",
+      "MAX_EXPR_DEPTH=1000",
+      "MAX_FUNCTION_ARG=127",
+      "MAX_LENGTH=2147483645",
+      "MAX_LIKE_PATTERN_LENGTH=50000",
+      "MAX_MMAP_SIZE=1073741824",
+      "MAX_PAGE_COUNT=1073741823",
+      "MAX_PAGE_SIZE=65536",
+      "MAX_SQL_LENGTH=1000000000",
+      "MAX_TRIGGER_DEPTH=1000",
+      "MAX_VARIABLE_NUMBER=500000",
+      "MAX_VDBE_OP=250000000",
+      "MAX_WORKER_THREADS=8",
+      "MUTEX_UNFAIR",
+      "OMIT_AUTORESET",
+      "OMIT_LOAD_EXTENSION",
+      "STMTJRNL_SPILL=131072",
+      "SYSTEM_MALLOC",
+      "TEMP_STORE=1",
+      "THREADSAFE=2",
+      "USE_URI"
+    ],
+    "sourceID": "2026-04-09 12:25:13 8fa8248e303219400c646a885e36dfc52eae33d83f4412e3f369b2be5373aapl",
+    "version": "3.54.0"
+  },
+  "status": "PASS",
+  "steps": [
+    {
+      "exitCode": 0,
+      "logSHA256": "72e02e0bf156b6abc2ffbdcee296457f093cf8e78f7febed85206845a7673517",
+      "name": "commit"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "git-status"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "448e3f9c46706640fe62ea0140ecfccbb330baba2076b2916c0423af9642ee06",
+      "name": "compiler"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "67c5b47bcf0e788aecae2f9b3af345813bdf7fe736faefb9666a7f4b2bf27ba7",
+      "name": "xcode"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "4ef10a0fc370704ea84699cf3851e51488598c5f1ab35cb572eb6b96278a8e5c",
+      "name": "macos-version"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "5281d562255f3eafc3f2acae7183903e064c32dd774a9a45652fdea91d80022c",
+      "name": "default-graph"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "02400c5a8f3f1b80df4e24af75ee04e48b247fdcd97705d243be4ec16a5e7a9d",
+      "name": "core-debug"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "65c96e7fcfd59720631f0f958d51bad5592780d12fcbdd020df75b31c31d3cc5",
+      "name": "adapter-debug"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "f03c0b526d3ffe1627d9a61b0672f444de4d637616a14cdbedb6943fc99bd7da",
+      "name": "core-release"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "22727d00308a9640972b45156ed7185a8ff300be005a0fbf98d0a0c40a73bc9f",
+      "name": "adapter-release"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "efb3f9db7a414a252b66ba0b2d53e2d1e95ff47e513a6ccac6499b845f443b2b",
+      "name": "adapter-newest"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "5ade9dbf26472cbf2da80eb177239d7cdbaabc6b71bd758303a85a93ec124b65",
+      "name": "consumer"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "eed75f460291531e18585275c219e9dd75cba56aa11e37a47dc8a8a32ad98096",
+      "name": "adapter-consumer"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "b5234ace424bb6986f634739c9971c0388e2f14a5acba9986c875e7feb47662b",
+      "name": "adapter-pin"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "git-status-after"
+    }
+  ],
+  "swift": "swift-driver version: 1.168.6 Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.0.0",
+  "tests": {
+    "adapter-consumer": 17,
+    "adapter-debug": 134,
+    "adapter-release": 134,
+    "core-debug": 118,
+    "core-release": 118
+  },
+  "xcode": "Xcode 27.2\nBuild version 27B52"
+}
