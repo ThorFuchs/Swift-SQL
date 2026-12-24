@@ -398,11 +398,20 @@ func consumerRetainsBudgetsAndRawSQLAlternatives() async throws {
 func nativeSchemaFailureIsNotHiddenByTheEmitter() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {
-        let query = SQLiteQuery(try Select { Expression.column(QualifiedName("missing_column")) }.emit())
-        do {
-            _ = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
-            Issue.record("Native DQS-disabled preparation must reject a missing column")
-        } catch { #expect(error.code == .sqlite) }
+        try await db.write { tx throws(SQLiteError) in _ = try tx.execute("CREATE TABLE items (id INTEGER)") }
+        var missing = [QualifiedName(["items", "missing_column"].map { Identifier($0) })]
+        #if os(Linux)
+        // Apple's system SQLite reads an unknown unqualified "name" as a string, unless the
+        // connection sets Swift-SQLite 1.8's rejectsDoubleQuotedStrings.
+        missing.append(QualifiedName("missing_column"))
+        #endif
+        for name in missing {
+            let query = SQLiteQuery(try Select { Expression.column(name) }.from(TableReference(QualifiedName("items"))).emit())
+            do {
+                _ = try await db.read { tx throws(SQLiteError) in try query.query(in: tx) }
+                Issue.record("Native preparation must reject the missing column \(name)")
+            } catch { #expect(error.code == .sqlite) }
+        }
         await db.close()
     } catch { await db.close(); throw error }
 }

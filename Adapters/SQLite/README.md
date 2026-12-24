@@ -37,6 +37,11 @@ source ID are printed; Linux requires 3.54.1 or later. On Apple
 platforms SQLiteSwift links system SQLite; its engine must be qualified there
 independently. No change to the Swift-SQLite shipping package is proposed.
 
+On Apple platforms, system SQLite accepts double-quoted strings. A misspelled column
+that is emitted without its table, such as `"titel"`, is then read as the text `titel`
+instead of failing. Open the database with `rejectsDoubleQuotedStrings = true`
+(Swift-SQLite 1.8 or later), or qualify columns with their table.
+
 `Tools/qualify_platforms.py` runs these tests on Linux, macOS and an iOS simulator and
 records the engine's version, source ID and compile options. `Tools/AdapterWitness` is the
 external package that enables the trait for it.
