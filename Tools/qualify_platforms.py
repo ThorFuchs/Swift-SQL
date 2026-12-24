@@ -18,7 +18,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONSUMER = ROOT / "Tools/ConsumerWitness"
 ADAPTER = ROOT / "Tools/AdapterWitness"
-CORE_TESTS, ADAPTER_TESTS = 117, 16
+CORE_TESTS, ADAPTER_TESTS = 118, 16
 WITNESS_TESTS = ADAPTER_TESTS + 1
 SQLITE = ("1.7.0", "290b00d50041cbb4c7679a2eac36f07dce13e185")
 FLAGS = ["-Xswiftc", "-strict-concurrency=complete", "-Xswiftc", "-strict-memory-safety",
