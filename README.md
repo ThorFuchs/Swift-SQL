@@ -95,7 +95,10 @@ records its actual engine version; strict DQS is mandatory.
 `--require-sqlite-version 3.54.1` requires the first consumer's exact baseline.
 `--oracle-python` and `--sqlite-library-dir` select an explicit local oracle
 environment. No tool rewrites the manifest or silently substitutes an older
-Swift version. Apple deployment targets and WASI require separate runs.
+Swift version. WASI requires a separate run.
+
+`Tools/qualify_platforms.py --lane linux|macos|ios` runs the tests and the external
+consumers per platform; [Evidence/Platforms](Evidence/Platforms/README.md) has the receipts.
 
 ## Language documentation
 

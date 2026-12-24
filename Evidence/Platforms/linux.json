@@ -1,0 +1,141 @@
+{
+  "architecture": "x86_64",
+  "format": "swift-sql-platforms-v1",
+  "host": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "lane": "linux",
+  "newestSwiftSQLite": "bf4401e491a0c50d6109c6033e9eb8519f54b07a",
+  "notAdmitted": [
+    "physical iOS devices",
+    "minimum OS runtimes unless observed",
+    "native SQL oracle on this lane",
+    "release"
+  ],
+  "recordedAtUTC": "2026-12-24T18:06:17.621431+00:00",
+  "sourceCommit": "13b791e2852ac6bd4e96e23d0d328956b87de9b2",
+  "sqlite": {
+    "compileOptions": [
+      "ATOMIC_INTRINSICS=1",
+      "COMPILER=clang-21.0.0",
+      "DEFAULT_AUTOVACUUM",
+      "DEFAULT_CACHE_SIZE=-2000",
+      "DEFAULT_FILE_FORMAT=4",
+      "DEFAULT_JOURNAL_SIZE_LIMIT=-1",
+      "DEFAULT_MEMSTATUS=0",
+      "DEFAULT_MMAP_SIZE=0",
+      "DEFAULT_PAGE_SIZE=4096",
+      "DEFAULT_PCACHE_INITSZ=20",
+      "DEFAULT_RECURSIVE_TRIGGERS",
+      "DEFAULT_SECTOR_SIZE=4096",
+      "DEFAULT_SYNCHRONOUS=2",
+      "DEFAULT_WAL_AUTOCHECKPOINT=1000",
+      "DEFAULT_WAL_SYNCHRONOUS=2",
+      "DEFAULT_WORKER_THREADS=0",
+      "DIRECT_OVERFLOW_READ",
+      "DQS=0",
+      "ENABLE_API_ARMOR",
+      "ENABLE_FTS5",
+      "MALLOC_SOFT_LIMIT=1024",
+      "MAX_ATTACHED=10",
+      "MAX_COLUMN=2000",
+      "MAX_COMPOUND_SELECT=500",
+      "MAX_DEFAULT_PAGE_SIZE=8192",
+      "MAX_EXPR_DEPTH=1000",
+      "MAX_FUNCTION_ARG=1000",
+      "MAX_LENGTH=1000000000",
+      "MAX_LIKE_PATTERN_LENGTH=50000",
+      "MAX_MMAP_SIZE=0x7fff0000",
+      "MAX_PAGE_COUNT=0xfffffffe",
+      "MAX_PAGE_SIZE=65536",
+      "MAX_SCHEMA=10000000",
+      "MAX_SQL_LENGTH=1000000000",
+      "MAX_TRIGGER_DEPTH=1000",
+      "MAX_VARIABLE_NUMBER=32766",
+      "MAX_VDBE_OP=250000000",
+      "MAX_WORKER_THREADS=8",
+      "MUTEX_PTHREADS",
+      "OMIT_DEPRECATED",
+      "OMIT_LOAD_EXTENSION",
+      "SYSTEM_MALLOC",
+      "TEMP_STORE=1",
+      "THREADSAFE=1"
+    ],
+    "sourceID": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+    "version": "3.54.1"
+  },
+  "status": "PASS",
+  "steps": [
+    {
+      "exitCode": 0,
+      "logSHA256": "72e02e0bf156b6abc2ffbdcee296457f093cf8e78f7febed85206845a7673517",
+      "name": "commit"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "git-status"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "7c811e5cb6a9cc03cb630c6ee61c720c37c7b659f4664a7244bd4e7e4b753871",
+      "name": "compiler"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "4db6858d69fb48f79c0f87c330122ca9346b4f49644d60bc3d333acdff322094",
+      "name": "default-graph"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "c65bcc9777922a731969413b68dc546469f487846f06dc7ba2cedc44dd927fab",
+      "name": "core-debug"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "1ad102d679d4824a58a404108e9c7c4d74b9561dba35cd7c62ca6661c94d3550",
+      "name": "adapter-debug"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "01b66f2ab4dacf6c74aaff1b22ea512208d1b4a98161de576b57af5d92168db6",
+      "name": "core-release"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "e52c7af143f73d89040fc63ac5da1e861de49e241924cc3418441671fca4d31b",
+      "name": "adapter-release"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "efb3f9db7a414a252b66ba0b2d53e2d1e95ff47e513a6ccac6499b845f443b2b",
+      "name": "adapter-newest"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "7a777f394ab15783cf832dfe3aa94a138efe31627ba670fe9272ecac7a537fc2",
+      "name": "consumer"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "a3cc7612ed6979393145a4784507a3327c6353840f751d7f749ede8e11119285",
+      "name": "adapter-consumer"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "b5234ace424bb6986f634739c9971c0388e2f14a5acba9986c875e7feb47662b",
+      "name": "adapter-pin"
+    },
+    {
+      "exitCode": 0,
+      "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "git-status-after"
+    }
+  ],
+  "swift": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "tests": {
+    "adapter-consumer": 17,
+    "adapter-debug": 134,
+    "adapter-release": 134,
+    "core-debug": 118,
+    "core-release": 118
+  }
+}
