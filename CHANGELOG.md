@@ -1,0 +1,15 @@
+# Changelog
+
+Until 1.0, a new minor version (0.2.0) can change the API. Patch versions (0.1.1) don't.
+
+## 0.1.0
+
+The first tagged version. SQL statements are Swift values that emit one SQL string and its bindings.
+
+- Queries: `SELECT` with joins, common table expressions, subqueries, compound queries, `VALUES` and window functions.
+- Changes: `INSERT`, upsert, `UPDATE` and `DELETE`, with `RETURNING`.
+- Schema: create, alter and drop tables, create indexes and views, and FTS5 tables.
+- Functions: scalar, aggregate, date and time, JSON, FTS5 and vector scan.
+- `SQLSQLiteAdapter`, behind the trait `SQLiteAdapter`, hands an emitted statement to a Swift-SQLite transaction. Without the trait the package has no dependencies.
+
+The README names what is missing. For the exact forms, see the [family ledger](Handoff/FAMILY-LEDGER.json).

@@ -10,8 +10,11 @@ Start with H0; the roadmap below remains the architectural wave overview.
 
 ## Current implementation
 
-F1a now has an executable candidate: dependency-free SQL module, bounded concrete
-SELECT AST/emitter, typed descriptors, parameter-pack builder, native Swift Testing,
+F1a, most of F2 and F3, and the SQLite adapter are implemented. The
+[README](README.md#what-it-covers) names the covered forms and the
+[family ledger](Handoff/FAMILY-LEDGER.json) the missing ones.
+
+F1a: dependency-free SQL module, bounded concrete SELECT AST/emitter, typed descriptors, parameter-pack builder, native Swift Testing,
 compile-negative corpus and independent SQLite oracle. See the
 [implementation contract](Documentation/F1-IMPLEMENTATION.md) and `Evidence/F1/`
 for exact qualification scope. Linux/WASI external consumer and Linux SQLite adapter witnesses are recorded
