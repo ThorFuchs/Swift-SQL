@@ -1,10 +1,15 @@
 # Swift-SQL
 
-An engine-independent Swift syntax layer for SQL. The first implementation
-provides a concrete SELECT AST, parameter-pack authoring DSL and a bounded
+An engine-independent Swift syntax layer for SQL: queries, changes and schema
+statements as concrete values, a parameter-pack authoring DSL and a bounded
 SQLite emitter. SQL semantics stay explicit; execution belongs to the consumer.
 
-**Experimental F1 implementation. No stable API or production release.**
+**Before 1.0.** A new minor version can change the API, see the [changelog](CHANGELOG.md).
+
+```swift
+.package(url: "https://github.com/ThorFuchs/Swift-SQL.git", from: "0.1.0")
+```
+
 Swift tools 6.4, Swift 6 language mode. Library product and module: `SQL`.
 The core has no package dependencies, Foundation, SwiftUI, macro plugin,
 database connection, parser or arbitrary SQL-fragment callback.
@@ -49,21 +54,25 @@ a `Table` member is available through an explicit key path: `table.column(\.name
 In files importing Foundation, use `SQL.Expression` for explicit type annotations
 to distinguish it from `Foundation.Expression`.
 
-## Implemented F1 surface
+## What it covers
 
-| Area | Admitted forms |
+| Area | Forms |
 | --- | --- |
-| SELECT | Projection, aliases, `*`, `table.*`, DISTINCT |
-| Sources | Named table with optional schema and alias; INNER/LEFT JOIN with ON/USING; CROSS JOIN without constraint |
-| Clauses | WHERE, GROUP BY, HAVING, ORDER BY, LIMIT and OFFSET |
-| Expressions | Column references, bindings, literals, unary/binary operators, NULL tests, IN/NOT IN, BETWEEN, COLLATE, grouping |
-| Functions | count/count(*), sum, total, avg, min/max, length, lower/upper, abs, coalesce, nullif, typeof, hex; checked arities and DISTINCT |
+| SELECT | Projection, aliases, `*`, `table.*`, DISTINCT, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT and OFFSET |
+| Sources | Tables with optional schema and alias, joins, derived tables, `VALUES`, JSON table functions, FTS5 table queries |
+| Combined queries | `WITH` and `WITH RECURSIVE`, UNION and the other compound operators, scalar, `EXISTS` and `IN` subqueries |
+| Expressions | Columns, bindings, literals, operators, CASE, CAST, LIKE, GLOB, MATCH, row values, NULL tests, IN, BETWEEN, COLLATE |
+| Functions | Scalar, math, date and time, aggregates with FILTER and ORDER BY, window functions with frames, JSON, FTS5 auxiliary functions, SQLite-Vector's full scan |
+| Changes | INSERT from values or a query, upsert, UPDATE with FROM, DELETE, RETURNING |
+| Schema | CREATE TABLE with column constraints and generated columns, CREATE TABLE AS, ALTER TABLE, indexes, views, FTS5 tables, DROP |
 | Authoring | Typed descriptors, KeyPath lookup, role-checked builder, host if/else/for and immutable modifiers |
 | Output | One SQL string plus separate, numbered, occurrence-ordered bindings |
 
-CTEs, subqueries, windows, compound SELECTs, JSON/FTS/vector extensions, DML,
-DDL, result decoding and schema macros remain later waves. The historical
-132-family grammar inventory is a coverage plan, not an implemented-API claim.
+Not there yet: `WITH` before a change, table constraints, STRICT and WITHOUT
+ROWID tables, triggers, EXPLAIN, result decoding and schema macros. Transactions,
+PRAGMA and maintenance commands stay with the consumer. The
+[family ledger](Handoff/FAMILY-LEDGER.json) lists the admitted and missing forms
+of every statement, and [Evidence](Evidence) what was checked against SQLite.
 
 ## Contracts
 
