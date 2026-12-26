@@ -124,6 +124,10 @@ public enum SQLiteFeature: String, Sendable {
     case schemaColumnChecks
     /// Structured generated columns with explicit storage.
     case schemaGeneratedColumns
+    /// Table-level PRIMARY KEY, UNIQUE, CHECK and FOREIGN KEY constraints.
+    case schemaTableConstraints
+    /// WITHOUT ROWID and STRICT table options.
+    case schemaTableOptions
     /// Structured CREATE INDEX with expression terms and an optional predicate.
     case schemaCreateIndex
     /// Structured ALTER TABLE rename and drop-column operations.
@@ -260,6 +264,8 @@ public struct SQLiteProfile: Sendable {
         case .schemaColumnReferences: f3bEnabled
         case .schemaColumnChecks: f3bEnabled
         case .schemaGeneratedColumns: f3bEnabled
+        case .schemaTableConstraints: f3bEnabled
+        case .schemaTableOptions: f3bEnabled
         case .schemaCreateIndex: f3bEnabled
         case .schemaAlter: f3bEnabled
         case .schemaVirtualTableFTS5: f3cEnabled

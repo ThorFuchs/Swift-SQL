@@ -225,6 +225,22 @@ def reference_cases():
         "f3b-generated-nondeterministic": ("CREATE TABLE st_generated(n, g GENERATED ALWAYS AS (random()) STORED)", [], {"schemaGenerated": {"error": "non-deterministic functions prohibited in generated columns"}}),
         "f3b-generated-default": ("CREATE TABLE st_generated(n INTEGER, g INTEGER DEFAULT 0 GENERATED ALWAYS AS (n*2) STORED)", [], {"schemaGenerated": {"error": "error in generated column"}}),
         "f3b-generated-only": ("CREATE TABLE st_generated(g INTEGER GENERATED ALWAYS AS (1) VIRTUAL)", [], {"schemaGenerated": {"error": "must have at least one non-generated column"}}),
+        "f3b-constraint-primary-key": ("CREATE TABLE tc(a INTEGER, b TEXT, PRIMARY KEY(a,b))", [], {"tableConstraint": {"steps": [("INSERT INTO tc VALUES(1,'x'),(1,'y')", None), ("INSERT INTO tc VALUES(1,'x')", "UNIQUE constraint failed")], "query": ("SELECT name,pk FROM pragma_table_info('tc')", [("a",1),("b",2)])}}),
+        "f3b-constraint-unique": ("CREATE TABLE tc(a INTEGER, b TEXT, CONSTRAINT pair UNIQUE(a,b COLLATE NOCASE DESC))", [], {"tableConstraint": {"steps": [("INSERT INTO tc VALUES(1,'x'),(2,'X')", None), ("INSERT INTO tc VALUES(1,'X')", "UNIQUE constraint failed")], "query": ("SELECT i.name,x.\"desc\",x.coll FROM pragma_index_list('tc') l, pragma_index_xinfo(l.name) x JOIN pragma_table_info('tc') i ON i.cid=x.cid WHERE x.key ORDER BY x.seqno", [("a",0,"BINARY"),("b",1,"NOCASE")])}}),
+        "f3b-constraint-check": ("CREATE TABLE tc(a INTEGER, b TEXT, CONSTRAINT shorter CHECK(a<length(b)))", [], {"tableConstraint": {"steps": [("INSERT INTO tc VALUES(1,'xy'),(5,NULL)", None), ("INSERT INTO tc VALUES(2,'xy')", "CHECK constraint failed: shorter")], "query": ("SELECT a,b FROM tc ORDER BY a", [(1,"xy"),(5,None)])}}),
+        "f3b-constraint-check-subquery": ("CREATE TABLE tc(a INTEGER, b TEXT, CHECK((SELECT 1)))", [], {"tableConstraint": {"error": "subqueries prohibited in CHECK constraints"}}),
+        "f3b-constraint-foreign-key": ("CREATE TABLE tc(a INTEGER, b TEXT, CONSTRAINT parent FOREIGN KEY(a,b) REFERENCES tc_parent(x,y) ON DELETE CASCADE ON UPDATE CASCADE)", [], {"tableConstraint": {"steps": [("INSERT INTO tc VALUES(1,'p'),(2,'q'),(3,NULL)", None), ("INSERT INTO tc VALUES(1,'q')", "FOREIGN KEY constraint failed"), ("UPDATE tc_parent SET y='r' WHERE x=1", None), ("DELETE FROM tc_parent WHERE x=2", None)], "query": ("SELECT a,b FROM tc ORDER BY a", [(1,"r"),(3,None)])}}),
+        "f3b-constraint-foreign-key-implicit": ("CREATE TABLE tc(a INTEGER, b TEXT, FOREIGN KEY(a,b) REFERENCES tc_parent)", [], {"tableConstraint": {"steps": [("INSERT INTO tc VALUES(1,'p')", None), ("INSERT INTO tc VALUES(9,'p')", "FOREIGN KEY constraint failed"), ("DELETE FROM tc_parent WHERE x=1", "FOREIGN KEY constraint failed")], "query": ("SELECT a,b FROM tc", [(1,"p")])}}),
+        "f3b-constraint-foreign-key-deferred": ("CREATE TABLE tc(a INTEGER, b TEXT, FOREIGN KEY(a,b) REFERENCES tc_parent DEFERRABLE INITIALLY DEFERRED)", [], {"tableConstraint": {"steps": [("BEGIN", None), ("INSERT INTO tc VALUES(9,'z')", None), ("COMMIT", "FOREIGN KEY constraint failed"), ("INSERT INTO tc_parent VALUES(9,'z')", None), ("COMMIT", None)], "query": ("SELECT a,b FROM tc", [(9,"z")])}}),
+        "f3b-constraint-missing-column": ("CREATE TABLE tc(a INTEGER, b TEXT, PRIMARY KEY(missing))", [], {"tableConstraint": {"error": "no such column: "}}),
+        "f3b-constraint-two-primary-keys": ("CREATE TABLE tc(a INTEGER, b TEXT, PRIMARY KEY(a), PRIMARY KEY(b))", [], {"tableConstraint": {"error": "more than one primary key"}}),
+        "f3b-option-without-rowid": ("CREATE TABLE tc(a INTEGER, b TEXT, PRIMARY KEY(a,b)) WITHOUT ROWID", [], {"tableConstraint": {"steps": [("INSERT INTO tc VALUES(1,'x')", None), ("INSERT INTO tc VALUES(1,NULL)", "NOT NULL constraint failed"), ("SELECT rowid FROM tc", "no such column: rowid")], "query": ("SELECT wr,strict FROM pragma_table_list('tc')", [(1,0)])}}),
+        "f3b-option-without-rowid-no-key": ("CREATE TABLE tc(a INTEGER, b TEXT) WITHOUT ROWID", [], {"tableConstraint": {"error": "PRIMARY KEY missing on table tc"}}),
+        "f3b-option-strict": ("CREATE TABLE tc(a INTEGER, b ANY) STRICT", [], {"tableConstraint": {"steps": [("INSERT INTO tc VALUES('1','1')", None), ("INSERT INTO tc VALUES('x',1)", "cannot store TEXT value in INTEGER column")], "query": ("SELECT typeof(a),typeof(b),(SELECT strict FROM pragma_table_list('tc')) FROM tc", [("integer","text",1)])}}),
+        "f3b-option-strict-untyped": ("CREATE TABLE tc(a INTEGER, b) STRICT", [], {"tableConstraint": {"error": "missing datatype for tc.b"}}),
+        "f3b-option-strict-numeric": ("CREATE TABLE tc(a INTEGER, b NUMERIC) STRICT", [], {"tableConstraint": {"error": "unknown datatype for tc.b"}}),
+        "f3b-option-both": ("CREATE TABLE tc(a INTEGER, b TEXT, PRIMARY KEY(a)) WITHOUT ROWID, STRICT", [], {"tableConstraint": {"steps": [("INSERT INTO tc VALUES(1,'x')", None)], "query": ("SELECT wr,strict FROM pragma_table_list('tc')", [(1,1)])}}),
+        "f3b-option-any-not-strict": ("CREATE TABLE tc(a INTEGER, b ANY)", [], {"tableConstraint": {"steps": [("INSERT INTO tc VALUES(1,'1')", None)], "query": ("SELECT typeof(b) FROM tc", [("integer",)])}}),
         "f3b-check-named": ("CREATE TABLE st_checked(n INTEGER CONSTRAINT positive CHECK(n>0))", [], {"schemaCheck": {"name": "st_checked", "constraint": "positive"}}),
         "f3b-check-unnamed": ("CREATE TABLE st_unnamed(n INTEGER CHECK(n>0))", [], {"schemaCheck": {"name": "st_unnamed", "constraint": None}}),
         "f3b-check-subquery": ("CREATE TABLE st_check_subquery(n CHECK((SELECT 1)))", [], {"schemaCheck": {"name": "st_check_subquery", "error": "subqueries prohibited in CHECK constraints"}}),
@@ -1443,6 +1459,47 @@ def verify_schema_reference(sql, bindings, expected):
         connection.close()
 
 
+def verify_table_constraint(sql, bindings, expected):
+    """Check rollback of the definition, then its effect on rows in a fresh database."""
+    connection = sqlite3.connect(":memory:", isolation_level=None)
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        connection.executescript("PRAGMA foreign_keys=ON; CREATE TABLE tc_parent(x INTEGER, y TEXT, PRIMARY KEY(x,y)); INSERT INTO tc_parent VALUES(1,'p'),(2,'q');")
+        snapshot = "SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name"
+        before = connection.execute(snapshot).fetchall()
+
+        def step(statement, error_fragment, parameters=()):
+            try:
+                connection.execute(statement, parameters).fetchall()
+            except sqlite3.Error as error:
+                if error_fragment is None or error_fragment not in str(error):
+                    raise AssertionError(f"unexpected native table constraint error: {error}") from error
+            else:
+                if error_fragment is not None:
+                    raise AssertionError("expected native table constraint error was not raised")
+
+        connection.execute("BEGIN")
+        step(sql, expected.get("error"), bindings)
+        if not connection.in_transaction:
+            raise AssertionError("CREATE TABLE unexpectedly ended transaction")
+        connection.execute("ROLLBACK")
+        if exact(connection.execute(snapshot).fetchall()) != exact(before):
+            raise AssertionError("CREATE TABLE rollback failed to restore metadata")
+        if "error" in expected:
+            return
+        connection.execute(sql, bindings)
+        for statement, error_fragment in expected["steps"]:
+            step(statement, error_fragment)
+        query, rows = expected["query"]
+        if exact(connection.execute(query).fetchall()) != exact(rows):
+            raise AssertionError("table constraint effect differs")
+        if connection.in_transaction or connection.execute("PRAGMA foreign_key_check").fetchall():
+            raise AssertionError("table constraint fixture left an open transaction or a broken key")
+    finally:
+        connection.close()
+
+
 def verify_schema_table(sql, bindings, expected):
     """Check column metadata, constraint behavior and rollback in a fresh database."""
     connection = sqlite3.connect(":memory:")
@@ -1965,6 +2022,13 @@ def main():
                     verify_schema_reference(reference_sql, reference_bindings, expected["schemaReference"])
                     verify_schema_reference(sql, bindings, expected["schemaReference"])
                     result.update(status="PASS", outcome="schema-and-rollback", bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
+                if isinstance(expected, dict) and "tableConstraint" in expected:
+                    verify_table_constraint(reference_sql, reference_bindings, expected["tableConstraint"])
+                    verify_table_constraint(sql, bindings, expected["tableConstraint"])
+                    outcome = "expected-native-error" if "error" in expected["tableConstraint"] else "schema-rows-and-rollback"
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
                     report["fixtures"].append(result)
                     continue
                 if isinstance(expected, dict) and "schemaTable" in expected:

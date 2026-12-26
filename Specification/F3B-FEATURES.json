@@ -39,7 +39,7 @@
     ],
     "negativeControl": "Tests/CompileFail/SchemaAsQuery.swift"
   },
-  "scope": "DROP, CREATE VIEW, CREATE TABLE AS, basic CREATE TABLE, CREATE INDEX and ALTER rename/drop subsets; no full DDL or trigger-definition claim",
+  "scope": "DROP, CREATE VIEW, CREATE TABLE AS, CREATE TABLE with column and table constraints and options, CREATE INDEX and ALTER rename/drop subsets; no full DDL or trigger-definition claim",
   "view": {
     "feature": "schemaView",
     "rule": "F3B-D02",
@@ -108,6 +108,10 @@
       {
         "case": "numeric",
         "sql": "NUMERIC"
+      },
+      {
+        "case": "any",
+        "sql": "ANY"
       }
     ],
     "constraints": [
@@ -315,6 +319,51 @@
       "f3b-alter-drop-primary",
       "f3b-alter-missing-column",
       "f3b-alter-duplicate-name"
+    ]
+  },
+  "tableConstraints": {
+    "feature": "schemaTableConstraints",
+    "rule": "F3B-D11",
+    "kinds": [
+      "primaryKey",
+      "unique",
+      "check",
+      "foreignKey"
+    ],
+    "forms": [
+      "ordered constraints after the columns",
+      "optional constraint name",
+      "key columns with optional collation and direction",
+      "composite foreign key with optional referenced columns, ON DELETE, ON UPDATE and DEFERRABLE INITIALLY DEFERRED"
+    ],
+    "bindings": "rejected recursively in CHECK",
+    "nativeCases": [
+      "f3b-constraint-primary-key",
+      "f3b-constraint-unique",
+      "f3b-constraint-check",
+      "f3b-constraint-check-subquery",
+      "f3b-constraint-foreign-key",
+      "f3b-constraint-foreign-key-implicit",
+      "f3b-constraint-foreign-key-deferred",
+      "f3b-constraint-missing-column",
+      "f3b-constraint-two-primary-keys"
+    ]
+  },
+  "tableOptions": {
+    "feature": "schemaTableOptions",
+    "rule": "F3B-D12",
+    "options": [
+      "WITHOUT ROWID",
+      "STRICT"
+    ],
+    "nativeCases": [
+      "f3b-option-without-rowid",
+      "f3b-option-without-rowid-no-key",
+      "f3b-option-strict",
+      "f3b-option-strict-untyped",
+      "f3b-option-strict-numeric",
+      "f3b-option-both",
+      "f3b-option-any-not-strict"
     ]
   }
 }
