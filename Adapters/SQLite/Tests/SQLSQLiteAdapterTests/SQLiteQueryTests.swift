@@ -28,6 +28,32 @@ func jsonAndJSONBRemainDistinctThroughAdapter() async throws {
 }
 
 @Test
+func explainReportsThePlanOfAQueryAndNeverRunsAChange() async throws {
+    let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
+    do {
+        try await db.write { tx throws(SQLiteError) in
+            _ = try tx.execute("CREATE TABLE plan_items (id INTEGER PRIMARY KEY, name TEXT)")
+            _ = try tx.execute("CREATE INDEX plan_items_name ON plan_items(name)")
+            _ = try tx.execute("INSERT INTO plan_items VALUES (1, 'a')")
+        }
+        let items = QualifiedName("plan_items"); let name = Expression.column(QualifiedName("name"))
+        let select = Select { name }.from(TableReference(items)).where(name.eq(Bind(.text("a"))))
+        let plan = SQLiteQuery(try Explain(.query(.select(select))).emit(profile: .f2b))
+        let planRows = try await db.read { tx throws(SQLiteError) in try plan.query(in: tx) }
+        guard case .text(let detail) = planRows.first?.values.last else { Issue.record("Expected a plan row"); await db.close(); return }
+        #expect(String(decoding: detail, as: UTF8.self).contains("plan_items_name"))
+
+        let delete = SQLiteQuery(try Explain(.delete(Delete(from: items)), .program).emit(profile: .f3a))
+        let program = try await db.write { tx throws(SQLiteError) in try delete.query(in: tx) }
+        #expect(!program.isEmpty)
+        let count = SQLiteQuery(try Select { AggregateCall.countAll() }.from(TableReference(items)).emit(profile: .f2c))
+        let rows = try await db.read { tx throws(SQLiteError) in try count.query(in: tx) }
+        #expect(rows.map(\.values) == [[.integer(1)]])
+        await db.close()
+    } catch { await db.close(); throw error }
+}
+
+@Test
 func inlineWindowExecutesThroughAdapter() async throws {
     let db = try await SQLiteDatabase.open(.inMemory(), migrations: [])
     do {

@@ -122,6 +122,12 @@ def reference_cases():
             "WITH x(n,l) AS (VALUES (?,?)) DELETE FROM x", [5,'a'],
             {"mutation": {"after": [(1,'existing'),(5,'keep')], "error": "no such table: x"}},
         ),
+        "f2b-explain-plan-index": ("EXPLAIN QUERY PLAN SELECT newlabel FROM mut_source WHERE newlabel=?", ['from-one'], {"explain": {"columns": ["id","parent","notused","detail"], "contains": "USING COVERING INDEX explain_label"}}),
+        "f2b-explain-program": ("EXPLAIN SELECT label FROM mut_items", [], {"explain": {"columns": OPCODE_COLUMNS, "contains": "ResultRow"}}),
+        "f2b-explain-insert": ("EXPLAIN INSERT INTO mut_items(id,label) VALUES (?,?)", [2,'a'], {"explain": {"columns": OPCODE_COLUMNS, "contains": "Insert"}}),
+        "f2b-explain-update": ("EXPLAIN QUERY PLAN UPDATE mut_items SET label=? WHERE id=?", ['changed',1], {"explain": {"columns": ["id","parent","notused","detail"], "contains": "USING INTEGER PRIMARY KEY"}}),
+        "f2b-explain-delete": ("EXPLAIN DELETE FROM mut_items", [], {"explain": {"columns": OPCODE_COLUMNS, "contains": "Clear"}}),
+        "f2b-explain-missing-table": ("EXPLAIN QUERY PLAN SELECT n FROM missing", [], {"explain": {"error": "no such table: missing"}}),
         "f3a-delete-all": (
             "DELETE FROM mut_items", [], {"mutation": {"after": [], "returned": []}},
         ),
@@ -1656,6 +1662,38 @@ def verify_schema_drop(sql, bindings, expected):
         connection.close()
 
 
+OPCODE_COLUMNS = ["addr", "opcode", "p1", "p2", "p3", "p4", "p5", "comment"]
+
+
+def verify_explain(sql, bindings, expected):
+    """Check the shape of the report and that the explained statement never ran."""
+    connection = sqlite3.connect(":memory:", isolation_level=None)
+    try:
+        for option in (sqlite3.SQLITE_DBCONFIG_DQS_DML, sqlite3.SQLITE_DBCONFIG_DQS_DDL):
+            connection.setconfig(option, False)
+        connection.executescript("CREATE TABLE mut_items(id INTEGER PRIMARY KEY, label TEXT NOT NULL); INSERT INTO mut_items VALUES(1,'existing'),(5,'keep'); "
+                                 "CREATE TABLE mut_source(id INTEGER PRIMARY KEY, newlabel TEXT); CREATE INDEX explain_label ON mut_source(newlabel);")
+        changes = connection.total_changes
+        try:
+            cursor = connection.execute(sql, bindings)
+            rows = cursor.fetchall()
+        except sqlite3.Error as error:
+            if "error" not in expected or expected["error"] not in str(error):
+                raise AssertionError("unexpected native EXPLAIN error") from error
+            return
+        if "error" in expected:
+            raise AssertionError("expected native EXPLAIN error was not raised")
+        if [column[0] for column in cursor.description] != expected["columns"]:
+            raise AssertionError("EXPLAIN result columns differ")
+        if not any(isinstance(value, str) and expected["contains"] in value for row in rows for value in row):
+            raise AssertionError("EXPLAIN report lacks the expected step")
+        if (connection.total_changes != changes
+                or connection.execute("SELECT id,label FROM mut_items ORDER BY id").fetchall() != [(1, 'existing'), (5, 'keep')]):
+            raise AssertionError("EXPLAIN changed the data")
+    finally:
+        connection.close()
+
+
 def verify_mutation(sql, bindings, expected):
     """Use a fresh disposable database, compare before/after and explicit rollback."""
     connection = sqlite3.connect(":memory:")
@@ -1992,6 +2030,13 @@ def main():
                     verify_schema_drop(reference_sql, reference_bindings, expected["schema"])
                     verify_schema_drop(sql, bindings, expected["schema"])
                     outcome = "expected-native-error" if "error" in expected["schema"] else "schema-and-rollback"
+                    result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
+                    report["fixtures"].append(result)
+                    continue
+                if isinstance(expected, dict) and "explain" in expected:
+                    verify_explain(reference_sql, reference_bindings, expected["explain"])
+                    verify_explain(sql, bindings, expected["explain"])
+                    outcome = "expected-native-error" if "error" in expected["explain"] else "report-without-effect"
                     result.update(status="PASS", outcome=outcome, bindings=len(bindings), sqlUTF8Bytes=len(sql.encode("utf-8")))
                     report["fixtures"].append(result)
                     continue

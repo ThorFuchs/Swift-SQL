@@ -68,6 +68,8 @@ public enum SQLiteFeature: String, Sendable {
     case valuesQuery
     /// Structured WITH and WITH RECURSIVE queries.
     case withSelect
+    /// EXPLAIN and EXPLAIN QUERY PLAN before an admitted statement.
+    case explain
     /// FILTER clauses on the explicitly admitted aggregate-call role.
     case aggregateFilter
     /// Inline windows for the explicitly admitted analytic functions and aggregates.
@@ -232,6 +234,7 @@ public struct SQLiteProfile: Sendable {
         case .compoundSelect: f2bEnabled
         case .valuesQuery: f2bEnabled
         case .withSelect: f2bEnabled
+        case .explain: f2bEnabled
         case .aggregateFilter: f2cEnabled
         case .inlineWindows: f2cEnabled
         case .windowFrames: f2cEnabled

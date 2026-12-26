@@ -5,6 +5,7 @@ Until 1.0, a new minor version (0.2.0) can change the API. Patch versions (0.1.1
 ## Unreleased
 
 - `Insert`, `Update` and `Delete` take common table expressions with `with(_:recursive:)`.
+- `Explain` wraps a query or a change in `EXPLAIN QUERY PLAN` or `EXPLAIN`.
 - `SQLiteFeature` and `SQLClause` have new cases, so a `switch` over them without a `default` needs them.
 
 ## 0.1.0

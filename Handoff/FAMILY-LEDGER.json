@@ -2218,17 +2218,23 @@
       "form": "EXPLAIN / EXPLAIN QUERY PLAN",
       "originalStage": "F2/G",
       "workPackage": "F2B",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2B admits both forms before a structured query, INSERT, UPDATE or DELETE; the statement isn't run and the report format belongs to SQLite.",
+      "admittedSubforms": [
+        "EXPLAIN and EXPLAIN QUERY PLAN before a structured query, INSERT, UPDATE or DELETE"
+      ],
       "remainingSubforms": [
-        "EXPLAIN and EXPLAIN QUERY PLAN structured wrappers; execution policy remains consumer-owned"
+        "Schema statements"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Select.swift",
         "Sources/SQL/Syntax/Expression.swift",
-        "https://www.sqlite.org/lang_explain.html (accessed 2026-12-16; SHA256 7402f182317d9d39d9ecef373ab236dfa12665ac078317d5fd82011bcdb0adf7)"
+        "https://www.sqlite.org/lang_explain.html (accessed 2026-12-16; SHA256 7402f182317d9d39d9ecef373ab236dfa12665ac078317d5fd82011bcdb0adf7)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q18",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/ExplainTests.swift",
+        "Tools/sqlite_oracle.py:f2b-explain-plan-index,f2b-explain-program,f2b-explain-insert,f2b-explain-update,f2b-explain-delete,f2b-explain-missing-table"
       ]
     },
     {

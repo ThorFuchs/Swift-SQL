@@ -80,5 +80,14 @@
     "source": "https://www.sqlite.org/lang_select.html",
     "sourceSHA256": "770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0",
     "sourceAccessDate": "2026-12-16"
+  },
+  "explain": {
+    "feature": "explain",
+    "modes": ["EXPLAIN QUERY PLAN", "EXPLAIN"],
+    "statements": ["query", "insert", "update", "delete"],
+    "rule": "F2B-Q18",
+    "resultType": "RenderedSQL",
+    "nativeCases": ["f2b-explain-plan-index", "f2b-explain-program", "f2b-explain-insert", "f2b-explain-update", "f2b-explain-delete", "f2b-explain-missing-table"],
+    "source": "https://www.sqlite.org/lang_explain.html"
   }
 }

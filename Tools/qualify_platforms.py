@@ -18,7 +18,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONSUMER = ROOT / "Tools/ConsumerWitness"
 ADAPTER = ROOT / "Tools/AdapterWitness"
-CORE_TESTS, ADAPTER_TESTS = 129, 16
+CORE_TESTS, ADAPTER_TESTS = 131, 17
 WITNESS_TESTS = ADAPTER_TESTS + 1
 # The adapter witness pins the oldest admitted Swift-SQLite; the root package's own
 # adapter tests resolve the newest one its range admits.
