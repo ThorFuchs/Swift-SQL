@@ -146,6 +146,13 @@ private func table(_ name: String, as alias: String? = nil) -> TableReference {
     TableReference(QualifiedName(name), alias: alias.map(Identifier.init))
 }
 
+private func key(_ name: String) -> SchemaKeyColumn { SchemaKeyColumn(Identifier(name)) }
+
+private func constrained(b: SQLDeclaredType? = .text, _ constraints: [SchemaTableConstraint], withoutRowID: Bool = false, strict: Bool = false) -> SchemaTable {
+    SchemaTable(QualifiedName("tc"), columns: [SchemaColumn(Identifier("a"), type: .integer), SchemaColumn(Identifier("b"), type: b)],
+                constraints: constraints, withoutRowID: withoutRowID, strict: strict)
+}
+
 private func fixtures() throws -> [Fixture] {
     let null = SQL.Expression.literal(.null)
     let a = column("a")
@@ -373,6 +380,22 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3b-generated-only", SchemaTable(QualifiedName("st_generated"), columns: [
             SchemaColumn(Identifier("g"), type: .integer, generated: SchemaGenerated(.literal(.integer(1)), storage: .virtual))
         ])),
+        Fixture("f3b-constraint-primary-key", constrained([.primaryKey([key("a"), key("b")])])),
+        Fixture("f3b-constraint-unique", constrained([.unique([key("a"), SchemaKeyColumn(Identifier("b"), collation: Identifier("NOCASE"), direction: .descending)], name: Identifier("pair"))])),
+        Fixture("f3b-constraint-check", constrained([.check(SchemaCheck(.binary(column("a"), .lessThan, .call(.length, [column("b")])), name: Identifier("shorter")))])),
+        Fixture("f3b-constraint-check-subquery", constrained([.check(SchemaCheck(.scalarSubquery(.select(Select([item(.literal(.integer(1)))])))))])),
+        Fixture("f3b-constraint-foreign-key", constrained([.foreignKey(SchemaForeignKey([Identifier("a"), Identifier("b")], references: Identifier("tc_parent"), columns: [Identifier("x"), Identifier("y")], onDelete: .cascade, onUpdate: .cascade), name: Identifier("parent"))])),
+        Fixture("f3b-constraint-foreign-key-implicit", constrained([.foreignKey(SchemaForeignKey([Identifier("a"), Identifier("b")], references: Identifier("tc_parent")))])),
+        Fixture("f3b-constraint-foreign-key-deferred", constrained([.foreignKey(SchemaForeignKey([Identifier("a"), Identifier("b")], references: Identifier("tc_parent"), initiallyDeferred: true))])),
+        Fixture("f3b-constraint-missing-column", constrained([.primaryKey([key("missing")])])),
+        Fixture("f3b-constraint-two-primary-keys", constrained([.primaryKey([key("a")]), .primaryKey([key("b")])])),
+        Fixture("f3b-option-without-rowid", constrained([.primaryKey([key("a"), key("b")])], withoutRowID: true)),
+        Fixture("f3b-option-without-rowid-no-key", constrained([], withoutRowID: true)),
+        Fixture("f3b-option-strict", constrained(b: .any, [], strict: true)),
+        Fixture("f3b-option-strict-untyped", constrained(b: nil, [], strict: true)),
+        Fixture("f3b-option-strict-numeric", constrained(b: .numeric, [], strict: true)),
+        Fixture("f3b-option-both", constrained([.primaryKey([key("a")])], withoutRowID: true, strict: true)),
+        Fixture("f3b-option-any-not-strict", constrained(b: .any, [])),
         Fixture("f3b-check-named", SchemaTable(QualifiedName("st_checked"), columns: [
             SchemaColumn(Identifier("n"), type: .integer, check: SchemaCheck(.binary(column("n"), .greaterThan, .literal(.integer(0))), name: Identifier("positive")))
         ])),

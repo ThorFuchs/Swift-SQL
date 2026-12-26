@@ -155,8 +155,59 @@ struct SQLiteEmitter {
                 try visit(); try write(" "); try write(constraint.rawValue)
             }
         }
+        if !statement.constraints.isEmpty {
+            guard profile.admits(.schemaTableConstraints) else { throw .unsupportedFeature(.schemaTableConstraints) }
+            try listSize(statement.constraints.count)
+            for constraint in statement.constraints { try write(", "); try tableConstraint(constraint) }
+        }
         try write(")")
+        if statement.withoutRowID || statement.strict {
+            guard profile.admits(.schemaTableOptions) else { throw .unsupportedFeature(.schemaTableOptions) }
+            if statement.withoutRowID { try visit(); try write(" WITHOUT ROWID") }
+            if statement.strict { try visit(); try write(statement.withoutRowID ? ", STRICT" : " STRICT") }
+        }
         return RenderedSchema(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    private mutating func tableConstraint(_ constraint: SchemaTableConstraint) throws(SQLError) {
+        try visit()
+        switch constraint {
+        case .primaryKey(let columns, let name):
+            try constraintName(name); try write("PRIMARY KEY ("); try keyColumns(columns); try write(")")
+        case .unique(let columns, let name):
+            try constraintName(name); try write("UNIQUE ("); try keyColumns(columns); try write(")")
+        case .check(let check):
+            try constraintName(check.name); try write("CHECK ("); try expression(check.condition, depth: 1); try write(")")
+        case .foreignKey(let key, let name):
+            try constraintName(name); try write("FOREIGN KEY ("); try identifiers(key.columns)
+            try write(") REFERENCES "); try identifier(key.table)
+            if let referenced = key.referencedColumns { try write(" ("); try identifiers(referenced); try write(")") }
+            if let action = key.onDelete { try visit(); try write(" ON DELETE "); try write(action.rawValue) }
+            if let action = key.onUpdate { try visit(); try write(" ON UPDATE "); try write(action.rawValue) }
+            if key.initiallyDeferred { try visit(); try write(" DEFERRABLE INITIALLY DEFERRED") }
+        }
+    }
+
+    private mutating func constraintName(_ name: Identifier?) throws(SQLError) {
+        if let name { try write("CONSTRAINT "); try identifier(name); try write(" ") }
+    }
+
+    private mutating func keyColumns(_ columns: [SchemaKeyColumn]) throws(SQLError) {
+        try listSize(columns.count)
+        for (index, column) in columns.enumerated() {
+            if index != 0 { try write(", ") }
+            try visit(); try identifier(column.name)
+            if let collation = column.collation { try write(" COLLATE "); try identifier(collation) }
+            if let direction = column.direction { try write(" "); try write(direction.rawValue) }
+        }
+    }
+
+    private mutating func identifiers(_ names: [Identifier]) throws(SQLError) {
+        try listSize(names.count)
+        for (index, name) in names.enumerated() {
+            if index != 0 { try write(", ") }
+            try visit(); try identifier(name)
+        }
     }
 
     mutating func emit(_ statement: SchemaIndex) throws(SQLError) -> RenderedSchema {

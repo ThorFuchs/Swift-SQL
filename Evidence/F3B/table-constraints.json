@@ -1,0 +1,459 @@
+{
+  "wave": "F3B",
+  "status": "PARTIAL",
+  "scope": "D09, D10: table PRIMARY KEY, UNIQUE, CHECK and FOREIGN KEY constraints, WITHOUT ROWID and STRICT, and the declared type ANY",
+  "baselineCommit": "f4ab89f",
+  "recordedAtUTC": "2026-12-26T11:25:24.086405+00:00",
+  "ruleIDs": [
+    "F3B-D04",
+    "F3B-D11",
+    "F3B-D12"
+  ],
+  "swift": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "target": {
+    "triple": "x86_64-unknown-linux-gnu",
+    "unversionedTriple": "x86_64-unknown-linux-gnu",
+    "moduleTriple": "x86_64-unknown-linux-gnu",
+    "platform": "linux",
+    "arch": "x86_64",
+    "pointerWidthInBits": 64,
+    "pointerWidthInBytes": 8,
+    "compatibilityLibraries": [],
+    "openbsdBTCFIEnabled": false,
+    "librariesRequireRPath": false
+  },
+  "debug": "Test run with 132 tests in 0 suites passed after 0.474 seconds.",
+  "release": "Test run with 132 tests in 0 suites passed after 0.463 seconds.",
+  "negative": [
+    {
+      "file": "OrderingInProjection.swift",
+      "status": "PASS",
+      "diagnosticContains": "ProjectionContent"
+    },
+    {
+      "file": "UnknownField.swift",
+      "status": "PASS",
+      "diagnosticContains": "has no dynamic member"
+    },
+    {
+      "file": "ExpressionInOrdering.swift",
+      "status": "PASS",
+      "diagnosticContains": "OrderingContent"
+    },
+    {
+      "file": "WildcardInGrouping.swift",
+      "status": "PASS",
+      "diagnosticContains": "ExpressionContent"
+    },
+    {
+      "file": "RowValueInProjection.swift",
+      "status": "PASS",
+      "diagnosticContains": "ProjectionContent"
+    },
+    {
+      "file": "ScalarAggregateFilter.swift",
+      "status": "PASS",
+      "diagnosticContains": "AggregateCall"
+    },
+    {
+      "file": "MutationAsQuery.swift",
+      "status": "PASS",
+      "diagnosticContains": "RenderedMutation"
+    },
+    {
+      "file": "SchemaAsQuery.swift",
+      "status": "PASS",
+      "diagnosticContains": "RenderedSchema"
+    },
+    {
+      "file": "SchemaDefaultBinding.swift",
+      "status": "PASS",
+      "diagnosticContains": "has no member 'bind'"
+    }
+  ],
+  "featureLedger": {
+    "createTable": {
+      "feature": "schemaCreateTable",
+      "rule": "F3B-D04",
+      "forms": [
+        "optional TEMP",
+        "optional IF NOT EXISTS",
+        "nonempty ordered columns",
+        "optional declared type",
+        "ordered basic column constraints"
+      ],
+      "types": [
+        {
+          "case": "integer",
+          "sql": "INTEGER"
+        },
+        {
+          "case": "real",
+          "sql": "REAL"
+        },
+        {
+          "case": "text",
+          "sql": "TEXT"
+        },
+        {
+          "case": "blob",
+          "sql": "BLOB"
+        },
+        {
+          "case": "numeric",
+          "sql": "NUMERIC"
+        },
+        {
+          "case": "any",
+          "sql": "ANY"
+        }
+      ],
+      "constraints": [
+        {
+          "case": "primaryKey",
+          "sql": "PRIMARY KEY"
+        },
+        {
+          "case": "notNull",
+          "sql": "NOT NULL"
+        },
+        {
+          "case": "unique",
+          "sql": "UNIQUE"
+        }
+      ],
+      "bindings": "forbidden",
+      "resultType": "RenderedSchema",
+      "nativeCases": [
+        "f3b-table-constraints",
+        "f3b-table-types",
+        "f3b-table-temp",
+        "f3b-table-if-not-exists",
+        "f3b-table-duplicate"
+      ]
+    },
+    "tableConstraints": {
+      "feature": "schemaTableConstraints",
+      "rule": "F3B-D11",
+      "kinds": [
+        "primaryKey",
+        "unique",
+        "check",
+        "foreignKey"
+      ],
+      "forms": [
+        "ordered constraints after the columns",
+        "optional constraint name",
+        "key columns with optional collation and direction",
+        "composite foreign key with optional referenced columns, ON DELETE, ON UPDATE and DEFERRABLE INITIALLY DEFERRED"
+      ],
+      "bindings": "rejected recursively in CHECK",
+      "nativeCases": [
+        "f3b-constraint-primary-key",
+        "f3b-constraint-unique",
+        "f3b-constraint-check",
+        "f3b-constraint-check-subquery",
+        "f3b-constraint-foreign-key",
+        "f3b-constraint-foreign-key-implicit",
+        "f3b-constraint-foreign-key-deferred",
+        "f3b-constraint-missing-column",
+        "f3b-constraint-two-primary-keys"
+      ]
+    },
+    "tableOptions": {
+      "feature": "schemaTableOptions",
+      "rule": "F3B-D12",
+      "options": [
+        "WITHOUT ROWID",
+        "STRICT"
+      ],
+      "nativeCases": [
+        "f3b-option-without-rowid",
+        "f3b-option-without-rowid-no-key",
+        "f3b-option-strict",
+        "f3b-option-strict-untyped",
+        "f3b-option-strict-numeric",
+        "f3b-option-both",
+        "f3b-option-any-not-strict"
+      ]
+    }
+  },
+  "oracle": {
+    "status": "PASS",
+    "sqliteVersion": "3.54.1",
+    "consumerProfileVersionMatched": true,
+    "passed": 295,
+    "failed": 0,
+    "expectedNativeErrors": 66,
+    "likelihoodNegativeControls": "PASS: integer token and bound probability rejected natively",
+    "regexpProvider": "Python re callback registered only in disposable oracle connection; default absence verified",
+    "registeredScalarProvider": "Python fixture callback registered only on disposable connection; absence before registration verified",
+    "recursiveCTEBudgetControl": "PASS: SQLite progress handler interrupted an unbounded recursive control",
+    "fts5CompileOption": 1,
+    "fts5Capability": "PASS: disposable FTS5 table created; MATCH cases require native execution",
+    "schemaViewBindingNegativeControl": "PASS: native SQLite rejects bind parameters in main and temporary views",
+    "schemaCheckBindingNegativeControl": "PASS: native SQLite rejects bind parameters in CHECK constraints",
+    "schemaGeneratedBindingNegativeControl": "PASS: native SQLite rejects bind parameters in generated columns",
+    "schemaIndexBindingNegativeControl": "PASS: native SQLite rejects parameters in index terms and partial predicates",
+    "foreignKeySwitchControl": "PASS: explicit OFF permits a missing parent; ON action fixtures enforce references",
+    "sqliteVectorProvider": "PASS: SQLite-Vector 1.2.0 loaded only on disposable oracle connections; extension SHA-256 91ed7bf66b45db9c0f475c14a4851e4e02f2579c966b765860b096730fe38a24",
+    "engineOptions": {
+      "ENABLE_MATH_FUNCTIONS": true,
+      "ENABLE_PERCENTILE": true,
+      "ENABLE_RTREE": true
+    },
+    "fixtureSHA256": "276ca19c4eaa39c1d02cded06e33f188fbe5ff56d44ed91b2d6d62f70b59a93b"
+  },
+  "oracleLibrary": "SQLite 3.54.1 built as described in ../GEXT/engine-extensions.json, sharedLibrarySHA256 5a41d03c22f2ee9e29c39f81ea07eb7fb6f27bed9e2058c1c9620c604b14a947",
+  "documentation": "PASS symbol-graph, docc, examples-external-consumer (Tools/build_documentation.py)",
+  "consumers": {
+    "linux": "PASS release external SQLConsumerWitness including a constrained WITHOUT ROWID, STRICT table",
+    "wasi": "NOT RUN",
+    "apple": "see the Platforms workflow of the pull request"
+  },
+  "nativeSchemaCases": [
+    {
+      "id": "f3b-constraint-primary-key",
+      "status": "PASS",
+      "outcome": "schema-rows-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 65
+    },
+    {
+      "id": "f3b-constraint-unique",
+      "status": "PASS",
+      "outcome": "schema-rows-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 100
+    },
+    {
+      "id": "f3b-constraint-check",
+      "status": "PASS",
+      "outcome": "schema-rows-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 91
+    },
+    {
+      "id": "f3b-constraint-check-subquery",
+      "status": "PASS",
+      "outcome": "expected-native-error",
+      "bindings": 0,
+      "sqlUTF8Bytes": 61
+    },
+    {
+      "id": "f3b-constraint-foreign-key",
+      "status": "PASS",
+      "outcome": "schema-rows-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 155
+    },
+    {
+      "id": "f3b-constraint-foreign-key-implicit",
+      "status": "PASS",
+      "outcome": "schema-rows-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 88
+    },
+    {
+      "id": "f3b-constraint-foreign-key-deferred",
+      "status": "PASS",
+      "outcome": "schema-rows-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 118
+    },
+    {
+      "id": "f3b-constraint-missing-column",
+      "status": "PASS",
+      "outcome": "expected-native-error",
+      "bindings": 0,
+      "sqlUTF8Bytes": 66
+    },
+    {
+      "id": "f3b-constraint-two-primary-keys",
+      "status": "PASS",
+      "outcome": "expected-native-error",
+      "bindings": 0,
+      "sqlUTF8Bytes": 79
+    },
+    {
+      "id": "f3b-option-without-rowid",
+      "status": "PASS",
+      "outcome": "schema-rows-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 79
+    },
+    {
+      "id": "f3b-option-without-rowid-no-key",
+      "status": "PASS",
+      "outcome": "expected-native-error",
+      "bindings": 0,
+      "sqlUTF8Bytes": 55
+    },
+    {
+      "id": "f3b-option-strict",
+      "status": "PASS",
+      "outcome": "schema-rows-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 47
+    },
+    {
+      "id": "f3b-option-strict-untyped",
+      "status": "PASS",
+      "outcome": "expected-native-error",
+      "bindings": 0,
+      "sqlUTF8Bytes": 43
+    },
+    {
+      "id": "f3b-option-strict-numeric",
+      "status": "PASS",
+      "outcome": "expected-native-error",
+      "bindings": 0,
+      "sqlUTF8Bytes": 51
+    },
+    {
+      "id": "f3b-option-both",
+      "status": "PASS",
+      "outcome": "schema-rows-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 82
+    },
+    {
+      "id": "f3b-option-any-not-strict",
+      "status": "PASS",
+      "outcome": "schema-rows-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 40
+    },
+    {
+      "id": "f3b-table-constraints",
+      "status": "PASS",
+      "outcome": "schema-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 82
+    },
+    {
+      "id": "f3b-table-types",
+      "status": "PASS",
+      "outcome": "schema-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 85
+    },
+    {
+      "id": "f3b-table-temp",
+      "status": "PASS",
+      "outcome": "schema-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 41
+    },
+    {
+      "id": "f3b-table-if-not-exists",
+      "status": "PASS",
+      "outcome": "schema-and-rollback",
+      "bindings": 0,
+      "sqlUTF8Bytes": 57
+    },
+    {
+      "id": "f3b-table-duplicate",
+      "status": "PASS",
+      "outcome": "expected-native-error",
+      "bindings": 0,
+      "sqlUTF8Bytes": 43
+    }
+  ],
+  "nativeSchemaMethod": "Emitted and independent reference statements run in separate disposable SQLite databases. Each definition is rolled back once, then created again to check accepted and rejected rows, cascades, deferral to COMMIT, storage classes and table metadata",
+  "sourceSHA256": {
+    "Adapters/SQLite/Sources/SQLSQLiteAdapter/SQLiteQuery.swift": "b31383f2044c8be70b5b92afcffc836670e7f9b93c1f322dd6764eb48345ec7a",
+    "Adapters/SQLite/Tests/SQLSQLiteAdapterTests/SQLiteQueryTests.swift": "e1805530d365599dd56f506f66d3d83b3ff3a77be9f91f2a1c24c8028b6aceb7",
+    "Package.swift": "5bdcab163267379cef1e6603c4c281086511c7ab9e030b01e8ac18037e4b50ac",
+    "Sources/SQL/DSL/Expressions.swift": "2397b8e68593d3030d35b3bdcd64369d4ad271d460a1071a9985f4a7ea4cc240",
+    "Sources/SQL/DSL/SQLBuilder.swift": "867ddc872f00ad8271be773070431fb9b068e44d9d16da79b40816d9c2e8709c",
+    "Sources/SQL/DSL/Schema.swift": "27f3965584df3df9e7a6632aa3b187bfa6d212cd03029579c61c8075282a80fc",
+    "Sources/SQL/Dialects/SQLiteProfile.swift": "716b98e68af13fe2e40783a4961ce98bac372ea244f036d33df3eea37cfb50e0",
+    "Sources/SQL/Emission/SQLiteEmitter.swift": "a3166bd4e93d7cfcc21bd17bfb394e7bc2208ffec0ccd5c7c53c9db1ce3ba0b2",
+    "Sources/SQL/Syntax/CompoundSelect.swift": "d467ac47a9e95c925afef341248110b65dbaaa6917ab93ba7079f287fbc177ac",
+    "Sources/SQL/Syntax/Diagnostics.swift": "42be734e171d9d3aa748043a4f42635c738246f5334988a9b20b20b778dd99c4",
+    "Sources/SQL/Syntax/Expression.swift": "5a990ee0e48e35aba359cdad5f0c333c2fdc2d2a9874b332a6fa50eb18df47cf",
+    "Sources/SQL/Syntax/FTS5Function.swift": "b429a4a3f879da2a7de60ebf664b8ddc961d59f5ef08594777a3222744b40fa0",
+    "Sources/SQL/Syntax/Insert.swift": "9e2829bed42ce80ed876f42f9b516b7ef8dee0a55fa72a9d39c46d2976cd12ba",
+    "Sources/SQL/Syntax/JSONFunction.swift": "d99581bdc64350f617d45a68392768df8d76f4cb5f1e55040746caea5f2d52eb",
+    "Sources/SQL/Syntax/MathFunction.swift": "deb37f538929a14d14c9a062e2e6508f723c605e12a583f9124bae70aadb1dbb",
+    "Sources/SQL/Syntax/SQLiteVectorScan.swift": "eb17e156e8044c9bd2d15127c37d7e1911aa20a552d02b7ce1e5f480b919d3fa",
+    "Sources/SQL/Syntax/SchemaAlter.swift": "bb0c397d11b2716f49765d24ba697d0abb1985050974736aacb54579cf4d5dad",
+    "Sources/SQL/Syntax/SchemaDrop.swift": "bec6b34b2cc6b6ebe5b2267f7077dcd131628840d3e40580ba61844114cb8738",
+    "Sources/SQL/Syntax/SchemaIndex.swift": "971b251fd34cff85d658a4f99ce245132152863c2f5231d9e3236054543e3974",
+    "Sources/SQL/Syntax/SchemaTable.swift": "2da461b5b43ac5ef88b1dd6ed55310a55fd6db42dedea112701e576f3f318a31",
+    "Sources/SQL/Syntax/SchemaTableAs.swift": "10e6a375ba9dc11c958bc0694a9aa6811d8718dca97cc28222e8eedb6a0edd93",
+    "Sources/SQL/Syntax/SchemaTableConstraint.swift": "746f88cc50973aedd58b357ccc8e452db805303d6b45825140b01a7af570fb6d",
+    "Sources/SQL/Syntax/SchemaView.swift": "a3aa5f36c19b09e77d4a806ec415564f683cb3dfbf0bcd9b7734c565e424af21",
+    "Sources/SQL/Syntax/SchemaVirtualTable.swift": "0178771c825655f03a994981994fb3c597366eb42cf1d76cf9143f13c09ec486",
+    "Sources/SQL/Syntax/Select.swift": "9c42beb114350b390ecccba8d1b6f17d0dd14d0c2f4f51be472a4ad69e9c6c2c",
+    "Sources/SQL/Syntax/UpdateDelete.swift": "bd62ac436eb6804d65e36ad603d6b23b4fa5f4471b6651d6b161ad577b6fa571",
+    "Sources/SQL/Syntax/Values.swift": "e1755ea1675795bbdab0557aab1f1505c6711fe27eb9cfe0a655fef6a7775b2d",
+    "Sources/SQL/Syntax/ValuesQuery.swift": "5b62d29639edb7dbeeb810ee9547ede8da3f12edcb02f663715282596cfcc1c5",
+    "Sources/SQL/Syntax/Window.swift": "279677ca8461ade324491c49fefe1917ec97f4466d37e643c993a1e91ebc11d2",
+    "Sources/SQL/Syntax/WithSelect.swift": "17f3bc8cffebe13139697916ce79935ca1f8342786a1488497bc6fa2e6478c6b",
+    "Specification/F1-FUNCTIONS.json": "6498f3d5a7ef1efe24c3bef03310b2abb359c690990f0662746d2a1d161a4577",
+    "Specification/F2A-FEATURES.json": "c5e963fc42cc7fb12d39995f8761ed3b857737278161e14ed7ab9139e1db6e4d",
+    "Specification/F2A-FUNCTIONS.json": "c0c44e36411fbd860f9c53e533f4125c8b987aaf7acb0190b77774a146625032",
+    "Specification/F2B-FEATURES.json": "5c7fa25240f01be6f5651a75cc2a2eb86444c4b92485e0fe97a2c3bac04d3767",
+    "Specification/F2C-FEATURES.json": "2cc4e11302aca041d03d5caed072c7fb52003c644cb202503c00b05a571e9e05",
+    "Specification/F2D-FEATURES.json": "b795fd3ceae505c4ff81739e30c393ce7154edf5ab6ed982d10120e7695c6861",
+    "Specification/F3A-FEATURES.json": "e862c8447523cf90a38b605f942d1dbb4f6a0b39bd1ab73df1ef5927c2f89c45",
+    "Specification/F3B-FEATURES.json": "c5eb1f8fa111619bf123392fca9d0d93971ee73b8a6f1b28656e816ecb502c44",
+    "Specification/F3C-FEATURES.json": "7a7e6f08c9177f63a1d43aa66050355c7a110c5e85a74cb612c53a912601e67e",
+    "Specification/GEXT-FEATURES.json": "1f0a1c81f9567513304f8adcb4dae6691c15f7111c8175bcc91adb4138bb6937",
+    "Specification/Swift-SQL-F2A.html": "81a75e1fb323378008218d6610ca9c2f95795add8ae466628e5ab46c3aaf6663",
+    "Specification/Swift-SQL-F2B.html": "0816c0605054693faa2f7e6c95ccde1d7ac62f79b06c32e10f34420496c5e0e2",
+    "Specification/Swift-SQL-F2C.html": "d2a858a2c4cae16e696c22fce24fa5c703d62ec63847b416aaf33c67a6fef94d",
+    "Specification/Swift-SQL-F2D.html": "4d9915175843cb4839c5f063ae1ce1b3b0e95e83cbd618e4cb0cb7acade6105f",
+    "Specification/Swift-SQL-F3A.html": "9b860a374e3e05944df39a47e36b1e7aeb958491dc1885a022cf97621a12fe1d",
+    "Specification/Swift-SQL-F3B.html": "28d3cec7d6e8dc919584adcb65f1ced0e6f797b7a47ba80a3e8183ed7e71bc46",
+    "Specification/Swift-SQL-F3C.html": "f2c110f40fdfbc562d28648d9bad9d256f3ec0161d1306e580db4b824e278d09",
+    "Specification/Swift-SQL-GEXT.html": "bb13a9457b4e7165415df7c7b3c39b4ddbda54f3406e46b827ab3bb9d077dd99",
+    "Tests/CompileFail/ExpressionInOrdering.swift": "fdcba4aef4d2f84cea0223e5ca2949cde9dce6ed7afc0d27d898ed00606d11a3",
+    "Tests/CompileFail/MutationAsQuery.swift": "3461d6251159b6e8cfc67567c952814c6cc398279dee0fff556ef5c631b768af",
+    "Tests/CompileFail/OrderingInProjection.swift": "79ddc7a6b6d4548bce15b72ffeace0839999c0d4871f802475d54607f81d9e48",
+    "Tests/CompileFail/RowValueInProjection.swift": "798f826e64c9b5663cbc1b96e896f725ce472028f31a3455679badbba26f13e8",
+    "Tests/CompileFail/ScalarAggregateFilter.swift": "7659dc239b9c300fe3268de65c3d7d5e687dd6f9c57929e4b5d517337b43880c",
+    "Tests/CompileFail/SchemaAsQuery.swift": "5911c148b46b56578c5096c11ebe5100bdde480accc072a7027c8fc94b0d3cb7",
+    "Tests/CompileFail/SchemaDefaultBinding.swift": "d6353c01d133c463491bd6dd5bb2845fc2193bf7c94fc108b581a2559bfa391a",
+    "Tests/CompileFail/UnknownField.swift": "6001a6bdeebe81fec97cf403733f1829c5dcab80c5e1867b491fca34c51a2df2",
+    "Tests/CompileFail/WildcardInGrouping.swift": "f4e0d72622ce2a53b41243b01a6a5f2a6040ec72e14ead21c25f98e88ba1528c",
+    "Tests/CompileFail/manifest.json": "cdf77a3f5f516a1459a5f28252d7d63d694658f2e8b057f0b784c3bd1a5c5247",
+    "Tests/SQLTests/AuthoringShapesTests.swift": "9994a504656fdb7f953774db5ced46db389a6bdab0cf9e7bf9d2825d395a773f",
+    "Tests/SQLTests/BuilderComparisonTests.swift": "fea91a467d5a858bceed35777b6223399ca6a3dd5aad7ecd392b7e497430c455",
+    "Tests/SQLTests/CallStackTests.swift": "1b41489e0ae726e79f8bc003e35f17915617ab4142d3c5504880ce74311b31c6",
+    "Tests/SQLTests/ConstructionTests.swift": "8388c943bc1913ebbfa01d708125c733ae28c4d758604af8850d5ba9e43b1195",
+    "Tests/SQLTests/DSLTests.swift": "563d61b0027b22817f11781b3af3289766de66c2c410a3b5e1776ea1023a004f",
+    "Tests/SQLTests/EmitterTests.swift": "97a304249253b0503e74478de7f59e3e529ab2aa5c6c470a1c5934bb9f1a024d",
+    "Tests/SQLTests/EngineExtensionTests.swift": "d08667550ed205fa5dfe4c9a383b434c9efc3a4ba53f27b2eaf6c327edfb264f",
+    "Tests/SQLTests/FunctionSignatureTests.swift": "bd439894035279d7eab7713c5849a148a062adb041f050b6fb73554278884963",
+    "Tests/SQLTests/LimitsTests.swift": "d5052b203813b54e26f24899ac62212f071eb6447a5bdd17b2847d6824963a1d",
+    "Tests/SQLTests/ReferenceProjectionBuilders.swift": "9725b2b5e5ea5e8173de91c45ebb65232161482157755f50e65ed25e89dca14a",
+    "Tests/SQLTests/SchemaTableConstraintTests.swift": "65b49fd987fcdc7c80fc10b291c48aeb6d2ebf72599e65ed8c2625b685e4e940",
+    "Tools/AdapterWitness/Package.swift": "783463e4ae66fde0a913208109ea093b951d87d738b6fcbe960e7bd882d671ae",
+    "Tools/AdapterWitness/Sources/AdapterWitness/Engine.swift": "b9b320eaa0ae767863b2c5dd0d6991b35917f9c3c011d7d0610d900936fc4c82",
+    "Tools/AdapterWitness/Tests/AdapterWitnessTests/EngineTests.swift": "665278808962195945bda5503ddb1ca935616dc7225439c7fe8031ff52589d5b",
+    "Tools/AdapterWitness/Tests/AdapterWitnessTests/SQLiteQueryTests.swift": "e1805530d365599dd56f506f66d3d83b3ff3a77be9f91f2a1c24c8028b6aceb7",
+    "Tools/ConsumerWitness/Package.swift": "c60200ce582fbed9b0e4dbfc1d19e69342f97c7140f277a804205c089372b4e6",
+    "Tools/ConsumerWitness/Sources/SQLConsumerWitness/main.swift": "adbed4a46b5abf6a1906f624f92bd722f9807b52f58148a450782d4ffb820fc7",
+    "Tools/OracleFixtures/main.swift": "55683d22c43b9105d4d165b2abf9857baced524bce54b5a2075bf503a12d5c28",
+    "Tools/authoring_costs.py": "5104e7349055098dad264fc599bac9137bfb2e828ad686e61b4dcd6c40c79277",
+    "Tools/build_documentation.py": "e99d352cafd8ff569fef6d42fc3ba7abaec908140d69002aaaa98a8887186657",
+    "Tools/build_sqlite_vector_oracle.py": "1fba2a9e01885335e4fb7ff5db896e379dd79e97426e0c3e9a6fe10d6e99239d",
+    "Tools/builder_benchmark.py": "8be9f75dee64300fc8732eb0623ee6e610714213569e2fe3e4222a82bbcf270e",
+    "Tools/qualify.py": "9cdcec9d464d76aa1ebcec809e5a1077dab02e828df5bbb34ec5348bc26aeffc",
+    "Tools/qualify_platforms.py": "2df80ada4cf1e4d83b361c1e15b1aff33091ba00a24037c7a4e9b5e6ada809ac",
+    "Tools/sqlite_oracle.py": "78ba3a21871aa8ca051317cebcf193bd301632e9737b2817ba594ed0cca25d9e"
+  },
+  "ledgerSHA256": "c5eb1f8fa111619bf123392fca9d0d93971ee73b8a6f1b28656e816ecb502c44",
+  "reproduce": [
+    "python3 -B Tools/qualify.py --oracle-python /usr/bin/python3.12 --require-sqlite-version 3.54.1 --sqlite-library-dir <dir>/lib --sqlite-vector-extension <dir>/sqlite-vector.so --output-dir .qualification/f3b-table",
+    "python3 -B Tools/build_documentation.py --output-dir .qualification/f3b-docs",
+    "swift run -c release --package-path Tools/ConsumerWitness"
+  ],
+  "limitations": [
+    "ON CONFLICT clauses, MATCH, other deferral spellings and AUTOINCREMENT are not admitted",
+    "Foreign keys are enforced only on connections that turn them on"
+  ]
+}

@@ -1777,7 +1777,7 @@
         "CREATE TABLE with nonempty ordered basic columns and optional TEMP/IF NOT EXISTS"
       ],
       "remainingSubforms": [
-        "Table constraints, table options and broader native schema contexts"
+        "Broader native schema contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1820,9 +1820,9 @@
       "originalStage": "F3",
       "workPackage": "F3B",
       "status": "PARTIAL",
-      "note": "F3B admits five closed declared type names or no type on a structured column.",
+      "note": "F3B admits six closed declared type names or no type on a structured column.",
       "admittedSubforms": [
-        "INTEGER, REAL, TEXT, BLOB, NUMERIC or no declared type"
+        "INTEGER, REAL, TEXT, BLOB, NUMERIC, ANY or no declared type"
       ],
       "remainingSubforms": [
         "Other and multiword type names, size/precision and further affinity contexts"
@@ -1895,10 +1895,11 @@
       "status": "PARTIAL",
       "note": "F3B admits one structured named or unnamed column CHECK; binds are rejected recursively and SQLite determines expression legality and truth semantics.",
       "admittedSubforms": [
-        "Named or unnamed column CHECK with structured condition"
+        "Named or unnamed column CHECK with structured condition",
+        "Named or unnamed table CHECK (F3B-D11)"
       ],
       "remainingSubforms": [
-        "Table-level CHECK, other named constraint forms and further expression/native contexts"
+        "Names on NOT NULL, UNIQUE and other column constraints and further expression/native contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1922,7 +1923,7 @@
         "Column REFERENCES with optional single target column and five ON DELETE/UPDATE actions"
       ],
       "remainingSubforms": [
-        "Composite table-level foreign keys, MATCH, deferrability and further native contexts"
+        "MATCH, deferrability on a column reference and further native contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1964,17 +1965,25 @@
       "form": "Table PK, UNIQUE, CHECK, FK constraints",
       "originalStage": "F3",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits table PRIMARY KEY, UNIQUE, CHECK and FOREIGN KEY with optional names; SQLite determines their effects and foreign-key enforcement is a connection setting.",
+      "admittedSubforms": [
+        "PRIMARY KEY and UNIQUE over columns with optional collation and direction",
+        "CHECK with a structured condition",
+        "FOREIGN KEY over one or more columns with optional referenced columns, actions and DEFERRABLE INITIALLY DEFERRED"
+      ],
       "remainingSubforms": [
-        "Table PRIMARY KEY, UNIQUE, CHECK and FOREIGN KEY constraints"
+        "ON CONFLICT clauses, MATCH, other deferral spellings and PRIMARY KEY AUTOINCREMENT"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D11",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/SchemaTableConstraintTests.swift",
+        "Tools/sqlite_oracle.py:f3b-constraint-primary-key,f3b-constraint-unique,f3b-constraint-check,f3b-constraint-check-subquery,f3b-constraint-foreign-key,f3b-constraint-foreign-key-implicit,f3b-constraint-foreign-key-deferred,f3b-constraint-missing-column,f3b-constraint-two-primary-keys"
       ]
     },
     {
@@ -1982,17 +1991,23 @@
       "form": "WITHOUT ROWID, STRICT",
       "originalStage": "F3/G",
       "workPackage": "F3B",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax and signature vocabulary; implement and qualify in F3B. Engine availability, execution, and authority are separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3B admits both options and the declared type ANY; SQLite checks the primary key and the types a STRICT table accepts.",
+      "admittedSubforms": [
+        "WITHOUT ROWID, STRICT and both together"
+      ],
       "remainingSubforms": [
-        "WITHOUT ROWID and STRICT table options"
+        "Behavior in earlier SQLite versions"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)"
+        "https://www.sqlite.org/lang_createtable.html (accessed 2026-12-16; SHA256 76396a8a82203639387f766fbd59ef2a5b131e43cb4ebabe4516c3a39ce5074c)",
+        "Specification/Swift-SQL-F3B.html#F3B-D12",
+        "Specification/F3B-FEATURES.json",
+        "Tests/SQLTests/SchemaTableConstraintTests.swift",
+        "Tools/sqlite_oracle.py:f3b-option-without-rowid,f3b-option-without-rowid-no-key,f3b-option-strict,f3b-option-strict-untyped,f3b-option-strict-numeric,f3b-option-both,f3b-option-any-not-strict"
       ]
     },
     {

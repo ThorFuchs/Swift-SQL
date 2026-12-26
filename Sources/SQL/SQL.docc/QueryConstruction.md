@@ -502,11 +502,11 @@ precondition(result.bindings == [.integer(42)])
 ## Creating a table from columns
 
 ``SchemaTable`` creates a bounded ordered list of ``SchemaColumn`` definitions.
-The current ``SQLDeclaredType`` subset is INTEGER, REAL, TEXT, BLOB and NUMERIC;
-a column may omit its type. ``SchemaColumnConstraint`` currently supports
+The current ``SQLDeclaredType`` subset is INTEGER, REAL, TEXT, BLOB, NUMERIC
+and ANY; a column may omit its type. ``SchemaColumnConstraint`` currently supports
 PRIMARY KEY, NOT NULL and UNIQUE in source order. SQLite determines duplicate
-names, constraint interactions, indexes and native errors. More type names,
-constraint clauses and table options remain outside this subset. The emitted
+names, constraint interactions, indexes and native errors. More type names
+and constraint clauses remain outside this subset. The emitted
 ``RenderedSchema`` contains no bindings and grants no execution authority.
 
 ```swift
@@ -548,9 +548,9 @@ explicit ``SchemaReferenceAction`` values are syntax choices. SQLite foreign
 key enforcement is controlled by the consumer's connection; this API neither
 enables nor probes it. SQLite resolves the parent key and determines action
 behavior. Native SQLite fixtures cover all five ON DELETE and ON UPDATE actions
-with enforcement enabled, plus an explicit disabled control. Composite table-level
-foreign keys, MATCH and deferrability are not
-part of this form.
+with enforcement enabled, plus an explicit disabled control. For a key over
+several columns or a deferred check, use ``SchemaForeignKey``. MATCH is not
+part of either form.
 
 ```swift
 import SQL
@@ -568,8 +568,8 @@ precondition(result.bindings.isEmpty)
 condition. The condition shares the table's limits and rejects bind parameters,
 including in nested expressions. SQLite determines expression legality and
 constraint behavior; in particular, SQLite rejects subqueries in CHECK and a
-NULL result does not fail the constraint. Table-level checks and other named
-constraint forms remain outside this subset.
+NULL result does not fail the constraint. For a condition over several columns,
+use the same value as a ``SchemaTableConstraint/check(_:)``.
 
 ```swift
 import SQL
@@ -613,6 +613,36 @@ let generated = SchemaGenerated(extracted, storage: .stored)
 let table = SchemaTable(QualifiedName("documents"), columns: [SchemaColumn(Identifier("doc"), type: .text), SchemaColumn(Identifier("n"), type: .integer, generated: generated)])
 let result = try table.emit(profile: .f3b)
 precondition(result.sql == "CREATE TABLE \"documents\" (\"doc\" TEXT, \"n\" INTEGER GENERATED ALWAYS AS (json_extract(\"doc\", '$.n')) STORED)")
+precondition(result.bindings.isEmpty)
+```
+
+## Table constraints and options
+
+A ``SchemaTableConstraint`` covers what a single column can't express: a
+primary key, `UNIQUE` or foreign key over several columns, and a `CHECK` that
+compares columns. Constraints follow the columns in source order, and each can
+have a name. A foreign key without referenced columns refers to the parent's
+primary key. If it names them, both lists need the same length.
+`initiallyDeferred` moves the check to the commit, so rows that refer to each
+other can be inserted in any order.
+
+`withoutRowID` and `strict` are table options. SQLite requires a primary key
+for a table without a rowid. In a strict table it rejects values that don't fit
+the declared type, and every column needs one of INTEGER, REAL, TEXT, BLOB or
+ANY. SQLite reports both when it creates the table.
+
+```swift
+import SQL
+
+let table = SchemaTable(QualifiedName("tags"), columns: [
+    SchemaColumn(Identifier("document"), type: .integer, constraints: [.notNull]),
+    SchemaColumn(Identifier("name"), type: .text, constraints: [.notNull]),
+], constraints: [
+    .primaryKey([SchemaKeyColumn(Identifier("document")), SchemaKeyColumn(Identifier("name"))]),
+    .foreignKey(SchemaForeignKey([Identifier("document")], references: Identifier("documents"), onDelete: .cascade)),
+], withoutRowID: true, strict: true)
+let result = try table.emit(profile: .f3b)
+precondition(result.sql == "CREATE TABLE \"tags\" (\"document\" INTEGER NOT NULL, \"name\" TEXT NOT NULL, PRIMARY KEY (\"document\", \"name\"), FOREIGN KEY (\"document\") REFERENCES \"documents\" ON DELETE CASCADE) WITHOUT ROWID, STRICT")
 precondition(result.bindings.isEmpty)
 ```
 
