@@ -5,6 +5,7 @@ Until 1.0, a new minor version (0.2.0) can change the API. Patch versions (0.1.1
 ## Unreleased
 
 - `Insert`, `Update` and `Delete` take common table expressions with `with(_:recursive:)`.
+- New product `SQLSQLiteResults`, behind the trait `SQLiteAdapter`: declare the result columns once with `SQLiteResultColumns`, then read the rows as typed tuples or your own structs.
 - `SQLiteFeature` and `SQLClause` have new cases, so a `switch` over them without a `default` needs them.
 
 ## 0.1.0

@@ -42,7 +42,7 @@ def source_hashes():
 
 
 OPTIONAL_DEPENDENCY_TRAITS = {"swift-sqlite": "SQLiteAdapter"}
-OPTIONAL_DEPENDENCY_TARGETS = {"SQLSQLiteAdapter", "SQLSQLiteAdapterTests"}
+OPTIONAL_DEPENDENCY_TARGETS = {"SQLSQLiteAdapter", "SQLSQLiteAdapterTests", "SQLSQLiteResults", "SQLSQLiteResultsTests"}
 
 
 def check_trait_gated_dependencies(manifest):
