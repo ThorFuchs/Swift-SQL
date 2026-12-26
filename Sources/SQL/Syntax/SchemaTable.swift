@@ -18,16 +18,27 @@ public enum SQLDeclaredType: String, Sendable {
 public enum SchemaColumnConstraint: String, Sendable {
     /// A column primary key.
     case primaryKey = "PRIMARY KEY"
+    /// A primary key that never reuses the key of a deleted row. SQLite allows it only on an INTEGER column.
+    case autoincrementPrimaryKey = "PRIMARY KEY AUTOINCREMENT"
     /// A non-null constraint.
     case notNull = "NOT NULL"
     /// A uniqueness constraint.
     case unique = "UNIQUE"
 }
 
-/// An explicit literal default; bound parameters are not admitted in this role.
+/// An explicit column default; bound parameters are not admitted in this role.
 public enum SchemaDefault: Sendable {
     /// An explicitly authored SQL literal, subject to literal emission limits.
     case literal(SQLValue)
+    /// An expression that SQLite evaluates for every inserted row, such as the current time.
+    /// SQLite requires it to be independent of columns and subqueries.
+    case expression(Expression)
+
+    /// The first diagnostic of an expression that can't be emitted.
+    var diagnostic: SQLError? {
+        if case .expression(let expression) = self, case .invalid(let error) = expression.syntax { return error }
+        return nil
+    }
 }
 
 /// A structured foreign-key action; enforcement is a connection capability.
@@ -125,7 +136,7 @@ public struct SchemaColumn: Sendable {
     public let name: Identifier
     /// Optional declared type from the admitted subset.
     public let type: SQLDeclaredType?
-    /// Optional explicitly authored literal default.
+    /// Optional explicitly authored default.
     public let defaultValue: SchemaDefault?
     /// Optional named collation; native registration is independent.
     public let collation: Identifier?
@@ -150,13 +161,34 @@ public struct SchemaColumn: Sendable {
         if generated != nil, clauseCount <= SyntaxLimits.maximumClauseItems { clauseCount += 1 }
         if clauseCount > SyntaxLimits.maximumClauseItems {
             self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.check = nil; self.generated = nil; self.constraints = []; self.diagnostic = .limitExceeded(.clauseItems)
-        } else if let error = check?.diagnostic {
+        } else if let error = defaultValue?.diagnostic ?? check?.diagnostic {
             self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.check = nil; self.generated = nil; self.constraints = []; self.diagnostic = error
         } else if let error = generated?.diagnostic {
             self.name = Identifier(""); self.type = nil; self.defaultValue = nil; self.collation = nil; self.reference = nil; self.check = nil; self.generated = nil; self.constraints = []; self.diagnostic = error
         } else {
             self.name = name; self.type = type; self.defaultValue = defaultValue; self.collation = collation; self.reference = reference; self.check = check; self.generated = generated; self.constraints = constraints; self.diagnostic = nil
         }
+    }
+
+    /// Counts the logical nodes of a well-formed column; the clause list is already bounded.
+    func nodeCount() throws(SQLError) -> Int {
+        if let diagnostic { throw diagnostic }
+        var nodes = 1 + constraints.count
+        func add(_ count: Int) throws(SQLError) {
+            guard count <= SyntaxLimits.maximumNodes - nodes else { throw .limitExceeded(.nodes) }
+            nodes += count
+        }
+        if let defaultValue {
+            try add(1)
+            if case .expression(let expression) = defaultValue { try add(expression.nodeCount) }
+        }
+        if collation != nil { try add(1) }
+        if let reference {
+            try add(1 + (reference.onDelete == nil ? 0 : 1) + (reference.onUpdate == nil ? 0 : 1))
+        }
+        if let check { try add(1); try add(check.condition.nodeCount) }
+        if let generated { try add(1); try add(generated.expression.nodeCount) }
+        return nodes
     }
 }
 
@@ -195,31 +227,11 @@ public struct SchemaTable: Sendable {
         guard columns.count <= SyntaxLimits.maximumClauseItems, constraints.count <= SyntaxLimits.maximumClauseItems else { self.init(error: .limitExceeded(.clauseItems)); return }
         var nodes = 2 + (withoutRowID ? 1 : 0) + (strict ? 1 : 0)
         for column in columns {
-            if let error = column.diagnostic { self.init(error: error); return }
-            guard nodes < SyntaxLimits.maximumNodes else { self.init(error: .limitExceeded(.nodes)); return }
-            nodes += 1
-            var additional = column.constraints.count
-            if column.defaultValue != nil { additional += 1 }
-            if column.collation != nil { additional += 1 }
-            if let reference = column.reference {
-                additional += 1
-                if reference.onDelete != nil { additional += 1 }
-                if reference.onUpdate != nil { additional += 1 }
-            }
-            if let check = column.check {
-                additional += 1
-                guard additional <= SyntaxLimits.maximumNodes - nodes,
-                      check.condition.nodeCount <= SyntaxLimits.maximumNodes - nodes - additional else { self.init(error: .limitExceeded(.nodes)); return }
-                additional += check.condition.nodeCount
-            }
-            if let generated = column.generated {
-                additional += 1
-                guard additional <= SyntaxLimits.maximumNodes - nodes,
-                      generated.expression.nodeCount <= SyntaxLimits.maximumNodes - nodes - additional else { self.init(error: .limitExceeded(.nodes)); return }
-                additional += generated.expression.nodeCount
-            }
-            guard additional <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
-            nodes += additional
+            do throws(SQLError) {
+                let count = try column.nodeCount()
+                guard count <= SyntaxLimits.maximumNodes - nodes else { throw .limitExceeded(.nodes) }
+                nodes += count
+            } catch { self.init(error: error); return }
         }
         for constraint in constraints {
             do throws(SQLError) {

@@ -377,6 +377,12 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3b-alter-rename-table", SchemaAlter(QualifiedName([Identifier("main"), Identifier("alt_source")]), operation: .renameTable(Identifier("alt_renamed")))),
         Fixture("f3b-alter-rename-column", SchemaAlter(QualifiedName("alt_source"), operation: .renameColumn(from: Identifier("label"), to: Identifier("title")))),
         Fixture("f3b-alter-drop-column", SchemaAlter(QualifiedName("alt_source"), operation: .dropColumn(Identifier("extra")))),
+        Fixture("f3b-alter-add-column", SchemaAlter(QualifiedName("alt_source"), operation: .addColumn(
+            SchemaColumn(Identifier("state"), type: .text, defaultValue: .literal(.text("new")), constraints: [.notNull])))),
+        Fixture("f3b-alter-add-unique", SchemaAlter(QualifiedName("alt_source"), operation: .addColumn(
+            SchemaColumn(Identifier("state"), type: .text, constraints: [.unique])))),
+        Fixture("f3b-alter-add-changing-default", SchemaAlter(QualifiedName("alt_source"), operation: .addColumn(
+            SchemaColumn(Identifier("made"), type: .text, defaultValue: .expression(.keyword(.currentTimestamp)))))),
         Fixture("f3b-alter-drop-primary", SchemaAlter(QualifiedName("alt_source"), operation: .dropColumn(Identifier("id")))),
         Fixture("f3b-alter-missing-column", SchemaAlter(QualifiedName("alt_source"), operation: .renameColumn(from: Identifier("missing"), to: Identifier("x")))),
         Fixture("f3b-alter-duplicate-name", SchemaAlter(QualifiedName("alt_source"), operation: .renameTable(Identifier("alt_existing")))),
@@ -477,6 +483,21 @@ private func fixtures() throws -> [Fixture] {
             SchemaColumn(Identifier("t"), type: .text, defaultValue: .literal(.text("O'Brien")), collation: Identifier("NOCASE"), constraints: [.unique]),
             SchemaColumn(Identifier("b"), type: .blob, defaultValue: .literal(.blob([0, 255]))),
             SchemaColumn(Identifier("z"), type: .text, defaultValue: .literal(.null))
+        ])),
+        Fixture("f3b-column-default-expressions", SchemaTable(QualifiedName("st_clock"), columns: [
+            SchemaColumn(Identifier("n"), type: .integer),
+            SchemaColumn(Identifier("made"), type: .text, defaultValue: .expression(.keyword(.currentTimestamp)), constraints: [.notNull]),
+            SchemaColumn(Identifier("total"), type: .integer, defaultValue: .expression(.binary(.literal(.integer(1)), .add, .literal(.integer(2)))))
+        ])),
+        Fixture("f3b-column-default-column", SchemaTable(QualifiedName("st_refused"), columns: [
+            SchemaColumn(Identifier("a"), type: .integer),
+            SchemaColumn(Identifier("b"), type: .integer, defaultValue: .expression(.column(QualifiedName("a"))))
+        ])),
+        Fixture("f3b-column-autoincrement", SchemaTable(QualifiedName("st_sequence"), columns: [
+            SchemaColumn(Identifier("id"), type: .integer, constraints: [.autoincrementPrimaryKey])
+        ])),
+        Fixture("f3b-column-autoincrement-text", SchemaTable(QualifiedName("st_refused"), columns: [
+            SchemaColumn(Identifier("id"), type: .text, constraints: [.autoincrementPrimaryKey])
         ])),
         Fixture("f3b-column-collation-missing", SchemaTable(QualifiedName("st_unavailable"), columns: [
             SchemaColumn(Identifier("a"), type: .text, collation: Identifier("missing_collation"))

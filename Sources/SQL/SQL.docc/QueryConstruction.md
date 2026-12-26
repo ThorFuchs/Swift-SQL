@@ -566,7 +566,7 @@ precondition(result.sql == "CREATE TABLE \"people\" (\"id\" INTEGER PRIMARY KEY,
 precondition(result.bindings.isEmpty)
 ```
 
-## Literal defaults and collations
+## Defaults and collations
 
 ``SchemaColumn`` can carry an explicitly authored ``SchemaDefault/literal(_:)``
 and a named collation. Literal defaults can represent NULL, integer, finite
@@ -583,6 +583,21 @@ let label = SchemaColumn(Identifier("label"), type: .text,
 let result = try SchemaTable(QualifiedName("people"), columns: [label]).emit(profile: .f3b)
 precondition(result.sql == "CREATE TABLE \"people\" (\"label\" TEXT DEFAULT 'O''Brien' COLLATE \"NOCASE\" UNIQUE)")
 precondition(result.bindings.isEmpty)
+```
+
+``SchemaDefault/expression(_:)`` lets SQLite compute the value for every inserted
+row, for example the current time. The expression can't use other columns,
+subqueries or bindings. ``SchemaColumnConstraint/autoincrementPrimaryKey`` never
+reuses the key of a deleted row; without it, SQLite can.
+
+```swift
+import SQL
+
+let result = try SchemaTable(QualifiedName("notes"), columns: [
+    SchemaColumn(Identifier("id"), type: .integer, constraints: [.autoincrementPrimaryKey]),
+    SchemaColumn(Identifier("made"), type: .text, defaultValue: .expression(.keyword(.currentTimestamp)), constraints: [.notNull]),
+]).emit(profile: .f3b)
+precondition(result.sql == "CREATE TABLE \"notes\" (\"id\" INTEGER PRIMARY KEY AUTOINCREMENT, \"made\" TEXT DEFAULT (CURRENT_TIMESTAMP) NOT NULL)")
 ```
 
 ## Column references
@@ -714,11 +729,10 @@ precondition(result.bindings.isEmpty)
 
 ## Altering a table
 
-``SchemaAlter`` admits a structured table rename, column rename or column drop.
+``SchemaAlter`` renames a table or a column, and adds or drops a column.
 Each name is an identifier role and the emitted ``RenderedSchema`` has no
 bindings or execution authority. SQLite determines dependency rewrites,
-column eligibility, native errors and transaction effects. ADD COLUMN and
-other ALTER forms remain outside this subset.
+column eligibility, native errors and transaction effects.
 
 ```swift
 import SQL
@@ -727,6 +741,18 @@ let alter = SchemaAlter(QualifiedName("people"), operation: .renameColumn(from: 
 let result = try alter.emit(profile: .f3b)
 precondition(result.sql == "ALTER TABLE \"people\" RENAME COLUMN \"old\" TO \"name\"")
 precondition(result.bindings.isEmpty)
+```
+
+An added column takes a whole ``SchemaColumn``. Existing rows get its default. SQLite
+refuses a unique column. If the table has rows, it also refuses a required column
+without a default and a default from an expression.
+
+```swift
+import SQL
+
+let state = SchemaColumn(Identifier("state"), type: .text, defaultValue: .literal(.text("new")), constraints: [.notNull])
+let result = try SchemaAlter(QualifiedName("people"), operation: .addColumn(state)).emit(profile: .f3b)
+precondition(result.sql == "ALTER TABLE \"people\" ADD COLUMN \"state\" TEXT DEFAULT 'new' NOT NULL")
 ```
 
 ## Creating an FTS5 table

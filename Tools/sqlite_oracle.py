@@ -212,6 +212,9 @@ def reference_cases():
         "f3b-alter-rename-table": ("ALTER TABLE main.alt_source RENAME TO alt_renamed", [], {"schemaAlter": {"kind": "rename-table"}}),
         "f3b-alter-rename-column": ("ALTER TABLE alt_source RENAME COLUMN label TO title", [], {"schemaAlter": {"kind": "rename-column"}}),
         "f3b-alter-drop-column": ("ALTER TABLE alt_source DROP COLUMN extra", [], {"schemaAlter": {"kind": "drop-column"}}),
+        "f3b-alter-add-column": ("ALTER TABLE alt_source ADD COLUMN state TEXT DEFAULT 'new' NOT NULL", [], {"schemaAlter": {"kind": "add-column"}}),
+        "f3b-alter-add-unique": ("ALTER TABLE alt_source ADD COLUMN state TEXT UNIQUE", [], {"schemaAlter": {"error": "Cannot add a UNIQUE column"}}),
+        "f3b-alter-add-changing-default": ("ALTER TABLE alt_source ADD COLUMN made TEXT DEFAULT (CURRENT_TIMESTAMP)", [], {"schemaAlter": {"error": "Cannot add a column with non-constant default"}}),
         "f3b-alter-drop-primary": ("ALTER TABLE alt_source DROP COLUMN id", [], {"schemaAlter": {"error": "cannot drop PRIMARY KEY column"}}),
         "f3b-alter-missing-column": ("ALTER TABLE alt_source RENAME COLUMN missing TO x", [], {"schemaAlter": {"error": "no such column"}}),
         "f3b-alter-duplicate-name": ("ALTER TABLE alt_source RENAME TO alt_existing", [], {"schemaAlter": {"error": "already another table or index"}}),
@@ -261,6 +264,10 @@ def reference_cases():
         "f3b-reference-cascade": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent(id) ON DELETE CASCADE ON UPDATE CASCADE)", [], {"schemaReference": {"action": "CASCADE", "implicit": False, "outcome": "cascade"}}),
         "f3b-reference-implicit": ("CREATE TABLE fk_child(parent_id INTEGER DEFAULT 9 REFERENCES fk_parent ON DELETE CASCADE ON UPDATE CASCADE)", [], {"schemaReference": {"action": "CASCADE", "implicit": True, "outcome": "cascade"}}),
         "f3b-column-defaults": ("CREATE TABLE st_defaults(n INTEGER DEFAULT -7, r REAL DEFAULT 1.5, t TEXT DEFAULT 'O''Brien' COLLATE NOCASE UNIQUE, b BLOB DEFAULT X'00FF', z TEXT DEFAULT NULL)", [], {"schemaTable": {"name": "st_defaults", "schema": "main", "columns": [('n','INTEGER',0,'-7',0),('r','REAL',0,'1.5',0),('t','TEXT',0,"'O''Brien'",0),('b','BLOB',0,"X'00FF'",0),('z','TEXT',0,'NULL',0)], "created": True, "defaults": True}}),
+        "f3b-column-default-expressions": ("CREATE TABLE st_clock(n INTEGER, made TEXT DEFAULT (CURRENT_TIMESTAMP) NOT NULL, total INTEGER DEFAULT ((1 + 2)))", [], {"schemaTable": {"name": "st_clock", "schema": "main", "columns": [('n','INTEGER',0,None,0),('made','TEXT',1,'CURRENT_TIMESTAMP',0),('total','INTEGER',0,'(1 + 2)',0)], "created": True, "expressionDefaults": True}}),
+        "f3b-column-default-column": ("CREATE TABLE st_refused(a INTEGER, b INTEGER DEFAULT (a))", [], {"schemaTable": {"name": "st_refused", "schema": "main", "created": False, "error": "is not constant", "errorPrefix": "default value of column"}}),
+        "f3b-column-autoincrement": ("CREATE TABLE st_sequence(id INTEGER PRIMARY KEY AUTOINCREMENT)", [], {"schemaTable": {"name": "st_sequence", "schema": "main", "columns": [('id','INTEGER',0,None,1)], "created": True, "autoincrement": True}}),
+        "f3b-column-autoincrement-text": ("CREATE TABLE st_refused(id TEXT PRIMARY KEY AUTOINCREMENT)", [], {"schemaTable": {"name": "st_refused", "schema": "main", "created": False, "error": "AUTOINCREMENT is only allowed on an INTEGER PRIMARY KEY"}}),
         "f3b-column-collation-missing": ("CREATE TABLE st_unavailable(a TEXT COLLATE missing_collation)", [], {"schemaTable": {"name": "st_unavailable", "schema": "main", "created": False, "error": "missing_collation", "errorPrefix": "no such collation sequence:"}}),
         "f3b-table-constraints": ("CREATE TABLE st_created(id INTEGER PRIMARY KEY, label TEXT NOT NULL UNIQUE)", [], {"schemaTable": {"name": "st_created", "schema": "main", "columns": [('id','INTEGER',0,None,1),('label','TEXT',1,None,0)], "created": True, "constraints": True}}),
         "f3b-table-types": ("CREATE TABLE st_types(i INTEGER, r REAL, t TEXT, b BLOB, n NUMERIC, x)", [], {"schemaTable": {"name": "st_types", "schema": "main", "columns": [('i','INTEGER',0,None,0),('r','REAL',0,None,0),('t','TEXT',0,None,0),('b','BLOB',0,None,0),('n','NUMERIC',0,None,0),('x','',0,None,0)], "created": True}}),
@@ -1171,11 +1178,11 @@ def verify_schema_alter(sql, bindings, expected):
             kind = expected["kind"]
             table = 'alt_renamed' if kind == 'rename-table' else 'alt_source'
             columns = [row[1] for row in connection.execute(f'PRAGMA table_info("{table}")').fetchall()]
-            expected_columns = {'rename-table': ['id','label','extra'], 'rename-column': ['id','title','extra'], 'drop-column': ['id','label']}[kind]
+            expected_columns = {'rename-table': ['id','label','extra'], 'rename-column': ['id','title','extra'], 'drop-column': ['id','label'], 'add-column': ['id','label','extra','state']}[kind]
             if columns != expected_columns:
                 raise AssertionError("ALTER TABLE column metadata differs")
             rows = connection.execute(f'SELECT * FROM "{table}" ORDER BY id').fetchall()
-            expected_rows = [(1,'one')] if kind == 'drop-column' else [(1,'one','extra')]
+            expected_rows = {'drop-column': [(1,'one')], 'add-column': [(1,'one','extra','new')]}.get(kind, [(1,'one','extra')])
             if rows != expected_rows or connection.execute("SELECT * FROM alt_view").fetchall() != [('one',)]:
                 raise AssertionError("ALTER TABLE rows or dependent view differ")
             view_sql = connection.execute("SELECT sql FROM sqlite_schema WHERE type='view' AND name='alt_view'").fetchone()[0]
@@ -1562,6 +1569,17 @@ def verify_schema_table(sql, bindings, expected):
                         raise AssertionError("expected native column constraint error was not raised")
                 if connection.execute("SELECT id,label FROM st_created").fetchall() != [(1,'value')]:
                     raise AssertionError("column constraint failure changed prior row")
+            if expected.get("expressionDefaults"):
+                connection.execute("INSERT INTO st_clock(n) VALUES(1)")
+                row = connection.execute("SELECT total, made GLOB '????-??-?? ??:??:??', abs(julianday(made)-julianday('now')) < 1 FROM st_clock").fetchone()
+                if exact(row) != exact((3, 1, 1)):
+                    raise AssertionError("native expression defaults differ")
+            if expected.get("autoincrement"):
+                connection.execute("INSERT INTO st_sequence(id) VALUES(5)")
+                connection.execute("DELETE FROM st_sequence")
+                connection.execute("INSERT INTO st_sequence DEFAULT VALUES")
+                if connection.execute("SELECT id FROM st_sequence").fetchall() != [(6,)]:
+                    raise AssertionError("AUTOINCREMENT reused the key of a deleted row")
             if expected.get("defaults"):
                 connection.execute("INSERT INTO st_defaults DEFAULT VALUES")
                 row = connection.execute("SELECT n,r,t,b,z,t='o''brien' FROM st_defaults").fetchone()
