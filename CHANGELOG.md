@@ -2,6 +2,11 @@
 
 Until 1.0, a new minor version (0.2.0) can change the API. Patch versions (0.1.1) don't.
 
+## Unreleased
+
+- `Insert`, `Update` and `Delete` take common table expressions with `with(_:recursive:)`.
+- `SQLiteFeature` and `SQLClause` have new cases, so a `switch` over them without a `default` needs them.
+
 ## 0.1.0
 
 The first tagged version. SQL statements are Swift values that emit one SQL string and its bindings.

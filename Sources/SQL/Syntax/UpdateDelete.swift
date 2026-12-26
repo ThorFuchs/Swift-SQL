@@ -87,6 +87,14 @@ struct MutationState: Sendable {
     var diagnostic: SQLError?
     var predicate: Expression?
     var returningItems: [Selection]?
+    var withPrefix: WithPrefix?
+
+    mutating func addWith(_ ctes: [CommonTableExpression], recursive: Bool) {
+        guard diagnostic == nil else { return }
+        guard withPrefix == nil else { diagnostic = .duplicateClause(.with); return }
+        do throws(SQLError) { withPrefix = try WithPrefix(ctes, recursive: recursive, statementNodes: &nodes) }
+        catch { diagnostic = error }
+    }
 
     mutating func admitNode() -> Bool {
         guard nodes < SyntaxLimits.maximumNodes else { diagnostic = .limitExceeded(.nodes); return false }
@@ -153,6 +161,8 @@ public struct Update: Sendable {
     public var predicate: Expression? { state.predicate }
     /// Optional RETURNING items.
     public var returningItems: [Selection]? { state.returningItems }
+    /// Optional WITH prefix.
+    public var withPrefix: WithPrefix? { state.withPrefix }
 
     private init(error: SQLError) {
         table = QualifiedName(""); alias = nil; assignmentContributions = []; conflict = nil; source = nil
@@ -208,6 +218,8 @@ public struct Update: Sendable {
     }
     /// Adds a structured RETURNING list.
     public func returning(_ items: [Selection]) -> Self { var copy = self; copy.state.addReturning(items); return copy }
+    /// Adds one WITH prefix. SQLite resolves its names in the statement's queries and sources.
+    public func with(_ ctes: [CommonTableExpression], recursive: Bool = false) -> Self { var copy = self; copy.state.addWith(ctes, recursive: recursive); return copy }
     /// Emits mutation SQL and separate bindings without granting execution authority.
     public func emit(profile: SQLiteProfile = .baseline, limits: SQLLimits = .default) throws(SQLError) -> RenderedMutation {
         var emitter = SQLiteEmitter(profile: profile, limits: limits); return try emitter.emit(self)
@@ -227,6 +239,8 @@ public struct Delete: Sendable {
     public var predicate: Expression? { state.predicate }
     /// Optional RETURNING items.
     public var returningItems: [Selection]? { state.returningItems }
+    /// Optional WITH prefix.
+    public var withPrefix: WithPrefix? { state.withPrefix }
 
     /// Constructs DELETE from a named table.
     public init(from table: QualifiedName, alias: Identifier? = nil) {
@@ -242,6 +256,8 @@ public struct Delete: Sendable {
     public func `where`(_ condition: Expression) -> Self { var copy = self; copy.state.addPredicate(condition); return copy }
     /// Adds a structured RETURNING list.
     public func returning(_ items: [Selection]) -> Self { var copy = self; copy.state.addReturning(items); return copy }
+    /// Adds one WITH prefix. SQLite resolves its names in the statement's queries and sources.
+    public func with(_ ctes: [CommonTableExpression], recursive: Bool = false) -> Self { var copy = self; copy.state.addWith(ctes, recursive: recursive); return copy }
     /// Emits mutation SQL and separate bindings without granting execution authority.
     public func emit(profile: SQLiteProfile = .baseline, limits: SQLLimits = .default) throws(SQLError) -> RenderedMutation {
         var emitter = SQLiteEmitter(profile: profile, limits: limits); return try emitter.emit(self)
