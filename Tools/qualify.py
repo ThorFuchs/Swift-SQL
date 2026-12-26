@@ -426,7 +426,13 @@ def main():
                 or query_tuples["nativeCases"] != ["f3a-update-query-tuple", "f3a-update-query-correlated", "f3a-update-query-width", "f3a-update-query-single"]
                 or "public struct QueryTupleAssignment:" not in update_source):
             raise RuntimeError("F3A query tuple assignment ledger differs from its declared forms")
-        report["f3aFeatures"] = {"insert": insert, "update": update, "delete": delete, "scope": f3a["scope"]}
+        with_changes = f3a["with"]
+        if (with_changes["feature"] != "withChanges" or with_changes["rule"] != "F3A-C01"
+                or with_changes["forms"] != ["one WITH or WITH RECURSIVE prefix", "optional column lists and materialization hints", "INSERT, UPDATE and DELETE"] or with_changes["resultType"] != "RenderedMutation"
+                or with_changes["nativeCases"] != ["f3a-with-insert", "f3a-with-insert-nested", "f3a-with-upsert", "f3a-with-update-from", "f3a-with-delete-recursive", "f3a-with-returning", "f3a-with-target"]
+                or insert_source.count("public func with(_ ctes:") != 1 or update_source.count("public func with(_ ctes:") != 2):
+            raise RuntimeError("F3A WITH ledger differs from its declared forms")
+        report["f3aFeatures"] = {"insert": insert, "update": update, "delete": delete, "with": with_changes, "scope": f3a["scope"]}
         f3b = json.loads((ROOT / "Specification/F3B-FEATURES.json").read_text())
         drop = f3b["drop"]
         drop_source = (ROOT / "Sources/SQL/Syntax/SchemaDrop.swift").read_text()

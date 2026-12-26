@@ -104,6 +104,8 @@ public enum SQLiteFeature: String, Sendable {
     case upsertDoNothing
     /// INSERT ON CONFLICT DO UPDATE with ordered scalar and tuple assignments.
     case upsertDoUpdate
+    /// WITH and WITH RECURSIVE before INSERT, UPDATE and DELETE.
+    case withChanges
     /// Structured DROP TABLE, INDEX, VIEW and TRIGGER statements.
     case schemaDrop
     /// Structured CREATE VIEW with a query definition.
@@ -252,6 +254,7 @@ public struct SQLiteProfile: Sendable {
         case .tupleAssignments: f3aEnabled
         case .upsertDoNothing: f3aEnabled
         case .upsertDoUpdate: f3aEnabled
+        case .withChanges: f3aEnabled
         case .schemaDrop: f3bEnabled
         case .schemaView: f3bEnabled
         case .schemaTableAs: f3bEnabled

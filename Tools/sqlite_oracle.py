@@ -94,6 +94,34 @@ def reference_cases():
             "DELETE FROM mut_items AS m WHERE m.id=? RETURNING id,label", [5],
             {"mutation": {"after": [(1,'existing')], "returned": [(5,'keep')]}},
         ),
+        "f3a-with-insert": (
+            "WITH x(n,l) AS (VALUES (?,?)) INSERT INTO mut_items(id,label) SELECT n,l FROM x RETURNING id,?", [2,'a','last'],
+            {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": [(2,'last')]}},
+        ),
+        "f3a-with-insert-nested": (
+            "WITH x(n,l) AS (VALUES (?,?)) INSERT INTO mut_items(id,label) WITH y AS (SELECT * FROM x) SELECT n,l FROM y", [2,'a'],
+            {"mutation": {"after": [(1,'existing'),(2,'a'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-with-upsert": (
+            "WITH x(n,l) AS (VALUES (?,?)) INSERT INTO mut_items(id,label) SELECT n,l FROM x WHERE 1 ON CONFLICT(id) DO UPDATE SET label=excluded.label", [1,'a'],
+            {"mutation": {"after": [(1,'a'),(5,'keep')], "returned": []}},
+        ),
+        "f3a-with-update-from": (
+            "WITH x(n,l) AS (VALUES (?,?)) UPDATE mut_items SET label=l||? FROM x WHERE id=n", [5,'a','!'],
+            {"mutation": {"after": [(1,'existing'),(5,'a!')], "returned": []}},
+        ),
+        "f3a-with-delete-recursive": (
+            "WITH RECURSIVE c(n) AS (SELECT ? UNION ALL SELECT n+1 FROM c WHERE n<?) DELETE FROM mut_items WHERE id IN (SELECT n FROM c) RETURNING id", [1,4],
+            {"mutation": {"after": [(5,'keep')], "returned": [(1,)]}},
+        ),
+        "f3a-with-returning": (
+            "WITH x(n,l) AS (VALUES (?,?)) DELETE FROM mut_items WHERE id=5 RETURNING (SELECT l FROM x)", [5,'a'],
+            {"mutation": {"after": [(1,'existing')], "returned": [('a',)]}},
+        ),
+        "f3a-with-target": (
+            "WITH x(n,l) AS (VALUES (?,?)) DELETE FROM x", [5,'a'],
+            {"mutation": {"after": [(1,'existing'),(5,'keep')], "error": "no such table: x"}},
+        ),
         "f3a-delete-all": (
             "DELETE FROM mut_items", [], {"mutation": {"after": [], "returned": []}},
         ),

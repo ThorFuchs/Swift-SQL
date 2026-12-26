@@ -63,12 +63,12 @@ to distinguish it from `Foundation.Expression`.
 | Combined queries | `WITH` and `WITH RECURSIVE`, UNION and the other compound operators, scalar, `EXISTS` and `IN` subqueries |
 | Expressions | Columns, bindings, literals, operators, CASE, CAST, LIKE, GLOB, MATCH, row values, NULL tests, IN, BETWEEN, COLLATE |
 | Functions | Scalar, math, date and time, aggregates with FILTER and ORDER BY, window functions with frames, JSON, FTS5 auxiliary functions, SQLite-Vector's full scan |
-| Changes | INSERT from values or a query, upsert, UPDATE with FROM, DELETE, RETURNING |
+| Changes | INSERT from values or a query, upsert, UPDATE with FROM, DELETE, RETURNING, each after an optional `WITH` |
 | Schema | CREATE TABLE with column and table constraints, generated columns, STRICT and WITHOUT ROWID, CREATE TABLE AS, ALTER TABLE, indexes, views, FTS5 tables, DROP |
 | Authoring | Typed descriptors, KeyPath lookup, role-checked builder, host if/else/for and immutable modifiers |
 | Output | One SQL string plus separate, numbered, occurrence-ordered bindings |
 
-Not there yet: `WITH` before a change, triggers, EXPLAIN, result decoding and
+Not there yet: triggers, EXPLAIN, result decoding and
 schema macros. Transactions, PRAGMA and maintenance commands stay with the consumer. The
 [family ledger](Handoff/FAMILY-LEDGER.json) lists the admitted and missing forms
 of every statement, and [Evidence](Evidence) what was checked against SQLite.

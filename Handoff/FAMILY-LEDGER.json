@@ -1300,7 +1300,7 @@
         "WITH prefix with structured compound or VALUES main query; directly consecutive WITH main prefixes diagnose"
       ],
       "remainingSubforms": [
-        "WITH before DML and additional name/scope/materialization cases"
+        "Additional name/scope/materialization cases"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1333,7 +1333,7 @@
         "WITH prefix with structured compound or VALUES main query; directly consecutive WITH main prefixes diagnose"
       ],
       "remainingSubforms": [
-        "Other recursive shapes, native limits, CTE scope cases and DML contexts"
+        "Other recursive shapes, native limits and CTE scope cases"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1364,7 +1364,7 @@
         "AS MATERIALIZED and AS NOT MATERIALIZED on structured CTEs in the fixed 3.54.1 F2B/F2C profiles"
       ],
       "remainingSubforms": [
-        "WITH before DML and admission for other SQLite versions remain unqualified"
+        "Admission for other SQLite versions remains unqualified"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1612,7 +1612,7 @@
         "UPDATE table with optional alias and OR conflict action, nonempty single-column assignments, optional WHERE and RETURNING"
       ],
       "remainingSubforms": [
-        "UPDATE FROM joins and derived sources, build-gated ORDER/LIMIT and WITH prefix"
+        "UPDATE FROM joins and derived sources, build-gated ORDER/LIMIT"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1690,7 +1690,7 @@
         "DELETE FROM table with optional alias, WHERE and RETURNING"
       ],
       "remainingSubforms": [
-        "Build-gated ORDER/LIMIT, WITH prefix and further native context probes"
+        "Build-gated ORDER/LIMIT and further native context probes"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1753,17 +1753,23 @@
       "form": "WITH before INSERT/UPDATE/DELETE",
       "originalStage": "F3",
       "workPackage": "F3A",
-      "status": "HOLD",
-      "note": "Absent from F1 syntax; implement and qualify in F3A. Native capabilities, side effects and execution policy remain separate.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F3A admits one WITH prefix on INSERT, UPDATE and DELETE; SQLite resolves its names and rejects a CTE as the target.",
+      "admittedSubforms": [
+        "WITH and WITH RECURSIVE before INSERT, UPDATE and DELETE, with column lists and materialization hints"
+      ],
       "remainingSubforms": [
-        "WITH and WITH RECURSIVE before INSERT, UPDATE and DELETE"
+        "Other recursive shapes and native limits"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Expression.swift",
         "Sources/SQL/Syntax/Select.swift",
-        "https://www.sqlite.org/lang_with.html (accessed 2026-12-16; SHA256 d3d4c329bb80bc53adb30334af712a4b5583e4c548ab401b2887bb43728792f7)"
+        "https://www.sqlite.org/lang_with.html (accessed 2026-12-16; SHA256 d3d4c329bb80bc53adb30334af712a4b5583e4c548ab401b2887bb43728792f7)",
+        "Specification/Swift-SQL-F3A.html#F3A-C01",
+        "Specification/F3A-FEATURES.json",
+        "Tests/SQLTests/WithChangesTests.swift",
+        "Tools/sqlite_oracle.py:f3a-with-insert,f3a-with-insert-nested,f3a-with-upsert,f3a-with-update-from,f3a-with-delete-recursive,f3a-with-returning,f3a-with-target"
       ]
     },
     {

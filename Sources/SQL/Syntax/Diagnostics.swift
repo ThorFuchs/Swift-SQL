@@ -52,6 +52,8 @@ public enum SQLClause: String, Sendable {
     case limit
     /// The DISTINCT clause.
     case distinct
+    /// The WITH prefix of a change.
+    case with
 }
 
 /// The qualification role used to validate a compound SQL name.

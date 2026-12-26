@@ -153,6 +153,10 @@ private func constrained(b: SQLDeclaredType? = .text, _ constraints: [SchemaTabl
                 constraints: constraints, withoutRowID: withoutRowID, strict: strict)
 }
 
+private func labelled(_ n: Int64, _ label: String) -> CommonTableExpression {
+    CommonTableExpression(Identifier("x"), columns: [Identifier("n"), Identifier("l")], body: .values(ValuesQuery([[.bind(.integer(n)), .bind(.text(label))]])))
+}
+
 private func fixtures() throws -> [Fixture] {
     let null = SQL.Expression.literal(.null)
     let a = column("a")
@@ -247,6 +251,23 @@ private func fixtures() throws -> [Fixture] {
         Fixture("f3a-delete-returning", Delete(from: QualifiedName("mut_items"), alias: Identifier("m"))
             .where(.binary(column("m", "id"), .equal, .bind(.integer(5))))
             .returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),
+        Fixture("f3a-with-insert", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .select(Select([item(column("n")), item(column("l"))]).from(table("x"))))
+            .returning([.expression(column("id"), alias: nil), .expression(.bind(.text("last")), alias: nil)]).with([labelled(2, "a")])),
+        Fixture("f3a-with-insert-nested", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .withSelect(WithSelect([
+            CommonTableExpression(Identifier("y"), body: .select(Select([.wildcard(table: nil)]).from(table("x")))),
+        ], body: Select([item(column("n")), item(column("l"))]).from(table("y"))))).with([labelled(2, "a")])),
+        Fixture("f3a-with-upsert", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .select(Select([item(column("n")), item(column("l"))]).from(table("x")).where(.literal(.integer(1)))))
+            .onConflictDoUpdate(target: [Identifier("id")], assignments: [Assignment(Identifier("label"), value: column("excluded", "label"))]).with([labelled(1, "a")])),
+        Fixture("f3a-with-update-from", Update(QualifiedName("mut_items"), assignments: [Assignment(Identifier("label"), value: .binary(column("l"), .concatenate, .bind(.text("!"))))])
+            .from(table("x")).where(.binary(column("id"), .equal, column("n"))).with([labelled(5, "a")])),
+        Fixture("f3a-with-delete-recursive", Delete(from: QualifiedName("mut_items")).where(.inSubquery(column("id"), Select([item(column("n"))]).from(table("c"))))
+            .returning([.expression(column("id"), alias: nil)]).with([
+                CommonTableExpression(Identifier("c"), columns: [Identifier("n")], body: .compound(CompoundSelect(Select([item(.bind(.integer(1)))]))
+                    .appending(.unionAll, Select([item(.binary(column("n"), .add, .literal(.integer(1))))]).from(table("c")).where(.binary(column("n"), .lessThan, .bind(.integer(4))))))),
+            ], recursive: true)),
+        Fixture("f3a-with-returning", Delete(from: QualifiedName("mut_items")).where(.binary(column("id"), .equal, .literal(.integer(5))))
+            .returning([.expression(.scalarSubquery(Select([item(column("l"))]).from(table("x"))), alias: nil)]).with([labelled(5, "a")])),
+        Fixture("f3a-with-target", Delete(from: QualifiedName("x")).with([labelled(5, "a")])),
         Fixture("f3a-delete-all", Delete(from: QualifiedName("mut_items"))),
         Fixture("f3a-insert-select", Insert(into: QualifiedName("mut_items"), columns: [Identifier("id"), Identifier("label")], query: .select(Select([item(.bind(.integer(2))), item(.bind(.text("a")))])))
             .returning([.expression(column("id"), alias: nil), .expression(column("label"), alias: nil)])),

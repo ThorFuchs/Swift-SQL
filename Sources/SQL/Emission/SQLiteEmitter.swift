@@ -373,7 +373,7 @@ struct SQLiteEmitter {
         try validateLimits()
         if let error = statement.diagnostic { throw error }
         guard profile.admits(.insertStatement) else { throw .unsupportedFeature(.insertStatement) }
-        try visit(); try write("INSERT ")
+        try prefix(statement.withPrefix); try visit(); try write("INSERT ")
         if let conflict = statement.conflict { try write("OR "); try write(conflict.rawValue); try write(" ") }
         try write("INTO "); try visit(); try qualified(statement.table, role: .table)
         if let columns = statement.columns {
@@ -451,7 +451,7 @@ struct SQLiteEmitter {
         try validateLimits()
         if let error = statement.diagnostic { throw error }
         guard profile.admits(.updateStatement) else { throw .unsupportedFeature(.updateStatement) }
-        try visit(); try write("UPDATE ")
+        try prefix(statement.withPrefix); try visit(); try write("UPDATE ")
         if let conflict = statement.conflict { try write("OR "); try write(conflict.rawValue); try write(" ") }
         try visit(); try qualified(statement.table, role: .table)
         if let alias = statement.alias { try write(" AS "); try identifier(alias) }
@@ -496,11 +496,17 @@ struct SQLiteEmitter {
         try validateLimits()
         if let error = statement.diagnostic { throw error }
         guard profile.admits(.deleteStatement) else { throw .unsupportedFeature(.deleteStatement) }
-        try visit(); try write("DELETE FROM "); try visit(); try qualified(statement.table, role: .table)
+        try prefix(statement.withPrefix); try visit(); try write("DELETE FROM "); try visit(); try qualified(statement.table, role: .table)
         if let alias = statement.alias { try write(" AS "); try identifier(alias) }
         if let predicate = statement.predicate { try write(" WHERE "); try expression(predicate, depth: 1) }
         try returning(statement.returningItems)
         return RenderedMutation(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
+    private mutating func prefix(_ prefix: WithPrefix?) throws(SQLError) {
+        guard let prefix else { return }
+        guard profile.admits(.withChanges) else { throw .unsupportedFeature(.withChanges) }
+        try run(.prefix(prefix))
     }
 
     private mutating func returning(_ items: [Selection]?) throws(SQLError) {
@@ -556,6 +562,7 @@ struct SQLiteEmitter {
         case expression(Expression, Int), row(RowValue, Int), query(Query, Int)
         indirect case table(TableReference), window(WindowSpec, Int)
         indirect case select(Select, Int), compound(CompoundSelect, Int), with(WithSelect, Int), values(ValuesQuery, Int)
+        indirect case prefix(WithPrefix)
     }
 
     /// Runs `step` and everything it plans, in source order. The first error wins.
@@ -581,6 +588,7 @@ struct SQLiteEmitter {
         case .compound(let statement, let depth): plan(statement, expressionDepth: depth)
         case .with(let statement, let depth): plan(statement, expressionDepth: depth)
         case .values(let values, let depth): plan(values, expressionDepth: depth)
+        case .prefix(let prefix): planPrefix(prefix.ctes, recursive: prefix.recursive, expressionDepth: 1)
         default: do throws(SQLError) { try leaf(step) } catch { failure = error }
         }
     }
@@ -619,7 +627,7 @@ struct SQLiteEmitter {
         case .table(let reference): try table(reference)
         case .bind(let value): try bind(value)
         case .literal(let value): try literal(value)
-        case .expression, .row, .query, .window, .select, .compound, .with, .values:
+        case .expression, .row, .query, .window, .select, .compound, .with, .values, .prefix:
             preconditionFailure("nested output is planned, not written")
         }
     }
@@ -883,9 +891,15 @@ struct SQLiteEmitter {
         if let error = statement.diagnostic { return then(.fail(error)) }
         guard profile.admits(.withSelect) else { return then(.fail(.unsupportedFeature(.withSelect))) }
         guard statement.body != nil || statement.queryBody != nil else { return then(.fail(.emptyCTEList)) }
-        then(.visit); planListSize(statement.ctes.count)
-        then(.write(statement.recursive ? "WITH RECURSIVE " : "WITH "))
-        for (index, cte) in statement.ctes.enumerated() {
+        planPrefix(statement.ctes, recursive: statement.recursive, expressionDepth: expressionDepth)
+        if let body = statement.body { then(.select(body, expressionDepth)) }
+        else if let body = statement.queryBody { then(.query(body, expressionDepth)) }
+    }
+
+    private mutating func planPrefix(_ ctes: [CommonTableExpression], recursive: Bool, expressionDepth: Int) {
+        then(.visit); planListSize(ctes.count)
+        then(.write(recursive ? "WITH RECURSIVE " : "WITH "))
+        for (index, cte) in ctes.enumerated() {
             if index != 0 { then(.write(", ")) }
             then(.visit); then(.identifier(cte.name))
             if let columns = cte.columns {
@@ -905,8 +919,6 @@ struct SQLiteEmitter {
             then(.write(")"))
         }
         then(.write(" "))
-        if let body = statement.body { then(.select(body, expressionDepth)) }
-        else if let body = statement.queryBody { then(.query(body, expressionDepth)) }
     }
 
     private mutating func plan(_ values: ValuesQuery, expressionDepth: Int) {

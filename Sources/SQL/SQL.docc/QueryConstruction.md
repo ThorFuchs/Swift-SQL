@@ -118,6 +118,28 @@ precondition(result.sql == "UPDATE \"people\" SET (\"id\", \"name\") = (?1, ?2)"
 precondition(result.bindings == [.integer(2), .text("Lin")])
 ```
 
+## WITH before a change
+
+``Insert/with(_:recursive:)``, ``Update/with(_:recursive:)`` and
+``Delete/with(_:recursive:)`` put common table expressions in front of the
+change. Its queries, an UPDATE source and RETURNING can read them by name. SQLite
+rejects a common table expression as the table to change. The prefix comes first
+in the SQL, so its bindings come first too, wherever you call the method.
+
+```swift
+import SQL
+
+let old = CommonTableExpression(Identifier("old"), columns: [Identifier("id")],
+    body: .select(Select([.expression(.column(QualifiedName("id")), alias: nil)])
+        .from(TableReference(QualifiedName("people")))
+        .where(Expression.column(QualifiedName("age")).greaterThan(Bind(.integer(90))))))
+let result = try Delete(from: QualifiedName("visits"))
+    .where(.inSubquery(.column(QualifiedName("person")), Select([.expression(.column(QualifiedName("id")), alias: nil)]).from(TableReference(QualifiedName("old")))))
+    .with([old]).emit(profile: .f3a)
+precondition(result.sql == "WITH \"old\" (\"id\") AS (SELECT \"id\" FROM \"people\" WHERE (\"age\" > ?1)) DELETE FROM \"visits\" WHERE (\"person\" IN (SELECT \"id\" FROM \"old\"))")
+precondition(result.bindings == [.integer(90)])
+```
+
 ## FTS5 table-valued queries
 
 An FTS5 table can be used as an explicitly aliased FROM source or JOIN with

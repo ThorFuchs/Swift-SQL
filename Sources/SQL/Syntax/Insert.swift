@@ -65,6 +65,8 @@ public struct Insert: Sendable {
     public private(set) var upsertDoNothing: UpsertDoNothing?
     /// Optional ON CONFLICT DO UPDATE clause.
     public private(set) var upsertDoUpdate: UpsertDoUpdate?
+    /// Optional WITH prefix.
+    public private(set) var withPrefix: WithPrefix?
     /// The first construction diagnostic, if any.
     public private(set) var diagnostic: SQLError?
     private var retainedNodes: Int
@@ -211,6 +213,16 @@ public struct Insert: Sendable {
             }
         }
         copy.returningItems = items
+        return copy
+    }
+
+    /// Adds one WITH prefix. SQLite resolves its names in the statement's queries and sources.
+    public func with(_ ctes: [CommonTableExpression], recursive: Bool = false) -> Self {
+        guard diagnostic == nil else { return self }
+        var copy = self
+        guard copy.withPrefix == nil else { copy.diagnostic = .duplicateClause(.with); return copy }
+        do throws(SQLError) { copy.withPrefix = try WithPrefix(ctes, recursive: recursive, statementNodes: &copy.retainedNodes) }
+        catch { copy.diagnostic = error }
         return copy
     }
 
