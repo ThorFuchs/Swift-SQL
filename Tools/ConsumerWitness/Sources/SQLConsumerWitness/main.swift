@@ -72,6 +72,8 @@ let constrainedTableWitness = try SchemaTable(QualifiedName("t"), columns: [Sche
     constraints: [.primaryKey([SchemaKeyColumn(Identifier("a")), SchemaKeyColumn(Identifier("b"))]), .foreignKey(SchemaForeignKey([Identifier("a")], references: Identifier("p")))],
     withoutRowID: true, strict: true).emit(profile: .f3b)
 precondition(constrainedTableWitness.sql == "CREATE TABLE \"t\" (\"a\" INTEGER, \"b\" ANY, PRIMARY KEY (\"a\", \"b\"), FOREIGN KEY (\"a\") REFERENCES \"p\") WITHOUT ROWID, STRICT" && constrainedTableWitness.bindings.isEmpty)
+let addedColumnWitness = try SchemaAlter(QualifiedName("t"), operation: .addColumn(SchemaColumn(Identifier("made"), type: .text, defaultValue: .expression(.keyword(.currentTimestamp))))).emit(profile: .f3b)
+precondition(addedColumnWitness.sql == "ALTER TABLE \"t\" ADD COLUMN \"made\" TEXT DEFAULT (CURRENT_TIMESTAMP)" && addedColumnWitness.bindings.isEmpty)
 let checkWitness = SchemaCheck(.binary(.column(QualifiedName("n")), .greaterThan, .literal(.integer(0))), name: Identifier("positive"))
 let checkedTableWitness = try SchemaTable(QualifiedName("items"), columns: [SchemaColumn(Identifier("n"), type: .integer, check: checkWitness)]).emit(profile: .f3b)
 precondition(checkedTableWitness.sql == "CREATE TABLE \"items\" (\"n\" INTEGER CONSTRAINT \"positive\" CHECK ((\"n\" > 0)))" && checkedTableWitness.bindings.isEmpty)

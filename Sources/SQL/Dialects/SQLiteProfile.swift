@@ -132,7 +132,7 @@ public enum SQLiteFeature: String, Sendable {
     case schemaTableOptions
     /// Structured CREATE INDEX with expression terms and an optional predicate.
     case schemaCreateIndex
-    /// Structured ALTER TABLE rename and drop-column operations.
+    /// Structured ALTER TABLE rename, add-column and drop-column operations.
     case schemaAlter
     /// Structured CREATE VIRTUAL TABLE USING fts5 with typed columns and options.
     case schemaVirtualTableFTS5

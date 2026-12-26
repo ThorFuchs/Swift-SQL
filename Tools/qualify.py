@@ -474,25 +474,27 @@ def main():
         create_table = f3b["createTable"]
         table_source = (ROOT / "Sources/SQL/Syntax/SchemaTable.swift").read_text()
         declared_source = table_source.split("public enum SQLDeclaredType:", 1)[1].split("/// A basic", 1)[0]
-        constraints_source = table_source.split("public enum SchemaColumnConstraint:", 1)[1].split("/// An explicit literal default", 1)[0]
+        constraints_source = table_source.split("public enum SchemaColumnConstraint:", 1)[1].split("/// An explicit column default", 1)[0]
         declared_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', declared_source, re.M)]
         constraint_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', constraints_source, re.M)]
         if (create_table["feature"] != "schemaCreateTable" or create_table["rule"] != "F3B-D04"
                 or create_table["forms"] != ["optional TEMP", "optional IF NOT EXISTS", "nonempty ordered columns", "optional declared type", "ordered basic column constraints"]
                 or create_table["types"] != [{"case": "integer", "sql": "INTEGER"}, {"case": "real", "sql": "REAL"}, {"case": "text", "sql": "TEXT"}, {"case": "blob", "sql": "BLOB"}, {"case": "numeric", "sql": "NUMERIC"}, {"case": "any", "sql": "ANY"}]
-                or create_table["constraints"] != [{"case": "primaryKey", "sql": "PRIMARY KEY"}, {"case": "notNull", "sql": "NOT NULL"}, {"case": "unique", "sql": "UNIQUE"}]
+                or create_table["constraints"] != [{"case": "primaryKey", "sql": "PRIMARY KEY"}, {"case": "autoincrementPrimaryKey", "sql": "PRIMARY KEY AUTOINCREMENT"}, {"case": "notNull", "sql": "NOT NULL"}, {"case": "unique", "sql": "UNIQUE"}]
                 or declared_cases != create_table["types"] or constraint_cases != create_table["constraints"]
                 or create_table["bindings"] != "forbidden" or create_table["resultType"] != "RenderedSchema"
-                or create_table["nativeCases"] != ["f3b-table-constraints", "f3b-table-types", "f3b-table-temp", "f3b-table-if-not-exists", "f3b-table-duplicate"]):
+                or create_table["nativeCases"] != ["f3b-table-constraints", "f3b-table-types", "f3b-table-temp", "f3b-table-if-not-exists", "f3b-table-duplicate", "f3b-column-autoincrement", "f3b-column-autoincrement-text"]):
             raise RuntimeError("F3B CREATE TABLE ledger differs from its declared forms")
         column_defaults = f3b["columnDefaultsAndCollation"]
         if (column_defaults["features"] != ["schemaColumnDefaults", "schemaColumnCollation"] or column_defaults["rule"] != "F3B-D05"
                 or column_defaults["literalKinds"] != ["null", "integer", "finite real", "text", "blob"]
-                or column_defaults["order"] != ["DEFAULT", "COLLATE", "REFERENCES", "CHECK", "GENERATED", "basic constraints"] or column_defaults["bindings"] != "forbidden"
+                or column_defaults["order"] != ["DEFAULT", "COLLATE", "REFERENCES", "CHECK", "GENERATED", "basic constraints"] or column_defaults["bindings"] != "rejected recursively in expression defaults; no literal bind form"
+                or column_defaults["expressionDefault"] != "parenthesized structured expression"
                 or column_defaults["collation"] != "named identifier; provider independent"
-                or column_defaults["nativeCases"] != ["f3b-column-defaults", "f3b-column-collation-missing"]
+                or column_defaults["nativeCases"] != ["f3b-column-defaults", "f3b-column-default-expressions", "f3b-column-default-column", "f3b-column-collation-missing"]
                 or column_defaults["negativeControl"] != "Tests/CompileFail/SchemaDefaultBinding.swift"
-                or "public enum SchemaDefault:" not in table_source or "case literal(SQLValue)" not in table_source):
+                or "public enum SchemaDefault:" not in table_source or "case literal(SQLValue)" not in table_source
+                or "case expression(Expression)" not in table_source):
             raise RuntimeError("F3B column default and collation ledger differs from its declared forms")
         references = f3b["columnReferences"]
         references_source = table_source.split("public enum SchemaReferenceAction:", 1)[1].split("/// A column REFERENCES", 1)[0]
@@ -555,9 +557,9 @@ def main():
         alter_cases_source = alter_source.split("public enum SchemaAlterOperation:", 1)[1].split("/// An immutable", 1)[0]
         alter_cases = re.findall(r'^\s*case\s+(\w+)\(', alter_cases_source, re.M)
         if (alter["feature"] != "schemaAlter" or alter["rule"] != "F3B-D10"
-                or alter["forms"] != ["rename table", "rename column", "drop column"] or alter_cases != ["renameTable", "renameColumn", "dropColumn"] or alter["targetComponents"] != "1..2"
-                or alter["operationNames"] != "unqualified identifiers" or alter["bindings"] != "forbidden" or alter["resultType"] != "RenderedSchema"
-                or alter["nativeCases"] != ["f3b-alter-rename-table", "f3b-alter-rename-column", "f3b-alter-drop-column", "f3b-alter-drop-primary", "f3b-alter-missing-column", "f3b-alter-duplicate-name"]
+                or alter["forms"] != ["rename table", "rename column", "drop column", "add column"] or alter_cases != ["renameTable", "renameColumn", "dropColumn", "addColumn"] or alter["targetComponents"] != "1..2"
+                or alter["operationNames"] != "unqualified identifiers" or alter["bindings"] != "rejected recursively" or alter["resultType"] != "RenderedSchema"
+                or alter["nativeCases"] != ["f3b-alter-rename-table", "f3b-alter-rename-column", "f3b-alter-drop-column", "f3b-alter-add-column", "f3b-alter-add-unique", "f3b-alter-add-changing-default", "f3b-alter-drop-primary", "f3b-alter-missing-column", "f3b-alter-duplicate-name"]
                 or "case renameTable(Identifier)" not in alter_source or "case renameColumn(from: Identifier, to: Identifier)" not in alter_source
                 or "case dropColumn(Identifier)" not in alter_source or "public struct SchemaAlter:" not in alter_source):
             raise RuntimeError("F3B ALTER TABLE ledger differs from its declared forms")

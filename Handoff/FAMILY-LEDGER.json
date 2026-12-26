@@ -1850,12 +1850,12 @@
       "originalStage": "F3",
       "workPackage": "F3B",
       "status": "PARTIAL",
-      "note": "F3B admits ordered PRIMARY KEY, NOT NULL and UNIQUE column constraints; SQLite determines their effects.",
+      "note": "F3B admits ordered PRIMARY KEY, PRIMARY KEY AUTOINCREMENT, NOT NULL and UNIQUE column constraints; SQLite determines their effects.",
       "admittedSubforms": [
-        "Basic column PRIMARY KEY, NOT NULL and UNIQUE constraints"
+        "Basic column PRIMARY KEY, PRIMARY KEY AUTOINCREMENT, NOT NULL and UNIQUE constraints"
       ],
       "remainingSubforms": [
-        "PK ordering and AUTOINCREMENT, conflict clauses, named constraints and further native contexts"
+        "PK ordering, conflict clauses, named constraints and further native contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1865,7 +1865,9 @@
         "Specification/Swift-SQL-F3B.html#F3B-D04",
         "Specification/F3B-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:schemaTablePreservesColumnRolesAndBudgets",
-        "Tools/sqlite_oracle.py:f3b-table-constraints,f3b-table-types,f3b-table-temp,f3b-table-if-not-exists,f3b-table-duplicate"
+        "Tools/sqlite_oracle.py:f3b-table-constraints,f3b-table-types,f3b-table-temp,f3b-table-if-not-exists,f3b-table-duplicate",
+        "Tests/SQLTests/SchemaColumnTests.swift",
+        "Tools/sqlite_oracle.py:f3b-column-autoincrement,f3b-column-autoincrement-text"
       ]
     },
     {
@@ -1874,12 +1876,13 @@
       "originalStage": "F3",
       "workPackage": "F3B",
       "status": "PARTIAL",
-      "note": "F3B admits explicit literal column defaults and named collations; SQLite determines collation availability and effects.",
+      "note": "F3B admits explicit literal and expression column defaults and named collations; SQLite determines default eligibility, collation availability and effects.",
       "admittedSubforms": [
-        "Literal NULL, integer, finite real, text and blob DEFAULT and named COLLATE"
+        "Literal NULL, integer, finite real, text and blob DEFAULT and named COLLATE",
+        "Structured expression DEFAULT, including the current-time keywords"
       ],
       "remainingSubforms": [
-        "Current-time and expression defaults, further native default contexts and named constraint clauses"
+        "Further native default contexts and named constraint clauses"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -1890,7 +1893,9 @@
         "Specification/F3B-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:schemaColumnDefaultsAndCollationAreBoundedLiterals",
         "Tests/CompileFail/SchemaDefaultBinding.swift",
-        "Tools/sqlite_oracle.py:f3b-column-defaults,f3b-column-collation-missing"
+        "Tools/sqlite_oracle.py:f3b-column-defaults,f3b-column-collation-missing",
+        "Tests/SQLTests/SchemaColumnTests.swift",
+        "Tools/sqlite_oracle.py:f3b-column-default-expressions,f3b-column-default-column"
       ]
     },
     {
@@ -1979,7 +1984,7 @@
         "FOREIGN KEY over one or more columns with optional referenced columns, actions and DEFERRABLE INITIALLY DEFERRED"
       ],
       "remainingSubforms": [
-        "ON CONFLICT clauses, MATCH, other deferral spellings and PRIMARY KEY AUTOINCREMENT"
+        "ON CONFLICT clauses, MATCH and other deferral spellings"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -2115,12 +2120,12 @@
       "originalStage": "F3/G",
       "workPackage": "F3B",
       "status": "PARTIAL",
-      "note": "F3B admits structured ALTER TABLE rename table, rename column and drop column; SQLite determines dependency rewrites and eligibility.",
+      "note": "F3B admits structured ALTER TABLE rename table, rename column, add column and drop column; SQLite determines dependency rewrites and eligibility.",
       "admittedSubforms": [
-        "ALTER TABLE RENAME TO, RENAME COLUMN and DROP COLUMN"
+        "ALTER TABLE RENAME TO, RENAME COLUMN, ADD COLUMN and DROP COLUMN"
       ],
       "remainingSubforms": [
-        "ADD COLUMN and further dependency, foreign-key and schema contexts"
+        "Further dependency, foreign-key and schema contexts"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
@@ -2130,7 +2135,9 @@
         "Specification/Swift-SQL-F3B.html#F3B-D10",
         "Specification/F3B-FEATURES.json",
         "Tests/SQLTests/EmitterTests.swift:schemaAlterPreservesRolesAndBudgets",
-        "Tools/sqlite_oracle.py:f3b-alter-rename-table,f3b-alter-rename-column,f3b-alter-drop-column,f3b-alter-drop-primary,f3b-alter-missing-column,f3b-alter-duplicate-name"
+        "Tools/sqlite_oracle.py:f3b-alter-rename-table,f3b-alter-rename-column,f3b-alter-drop-column,f3b-alter-drop-primary,f3b-alter-missing-column,f3b-alter-duplicate-name",
+        "Tests/SQLTests/SchemaColumnTests.swift",
+        "Tools/sqlite_oracle.py:f3b-alter-add-column,f3b-alter-add-unique,f3b-alter-add-changing-default"
       ]
     },
     {

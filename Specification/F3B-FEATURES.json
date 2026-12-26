@@ -39,7 +39,7 @@
     ],
     "negativeControl": "Tests/CompileFail/SchemaAsQuery.swift"
   },
-  "scope": "DROP, CREATE VIEW, CREATE TABLE AS, CREATE TABLE with column and table constraints and options, CREATE INDEX and ALTER rename/drop subsets; no full DDL or trigger-definition claim",
+  "scope": "DROP, CREATE VIEW, CREATE TABLE AS, CREATE TABLE with column and table constraints and options, CREATE INDEX and ALTER rename/add/drop subsets; no full DDL or trigger-definition claim",
   "view": {
     "feature": "schemaView",
     "rule": "F3B-D02",
@@ -120,6 +120,10 @@
         "sql": "PRIMARY KEY"
       },
       {
+        "case": "autoincrementPrimaryKey",
+        "sql": "PRIMARY KEY AUTOINCREMENT"
+      },
+      {
         "case": "notNull",
         "sql": "NOT NULL"
       },
@@ -135,7 +139,9 @@
       "f3b-table-types",
       "f3b-table-temp",
       "f3b-table-if-not-exists",
-      "f3b-table-duplicate"
+      "f3b-table-duplicate",
+      "f3b-column-autoincrement",
+      "f3b-column-autoincrement-text"
     ]
   },
   "columnDefaultsAndCollation": {
@@ -159,13 +165,16 @@
       "GENERATED",
       "basic constraints"
     ],
-    "bindings": "forbidden",
+    "bindings": "rejected recursively in expression defaults; no literal bind form",
     "collation": "named identifier; provider independent",
     "nativeCases": [
       "f3b-column-defaults",
+      "f3b-column-default-expressions",
+      "f3b-column-default-column",
       "f3b-column-collation-missing"
     ],
-    "negativeControl": "Tests/CompileFail/SchemaDefaultBinding.swift"
+    "negativeControl": "Tests/CompileFail/SchemaDefaultBinding.swift",
+    "expressionDefault": "parenthesized structured expression"
   },
   "columnReferences": {
     "feature": "schemaColumnReferences",
@@ -306,16 +315,20 @@
     "forms": [
       "rename table",
       "rename column",
-      "drop column"
+      "drop column",
+      "add column"
     ],
     "targetComponents": "1..2",
     "operationNames": "unqualified identifiers",
-    "bindings": "forbidden",
+    "bindings": "rejected recursively",
     "resultType": "RenderedSchema",
     "nativeCases": [
       "f3b-alter-rename-table",
       "f3b-alter-rename-column",
       "f3b-alter-drop-column",
+      "f3b-alter-add-column",
+      "f3b-alter-add-unique",
+      "f3b-alter-add-changing-default",
       "f3b-alter-drop-primary",
       "f3b-alter-missing-column",
       "f3b-alter-duplicate-name"

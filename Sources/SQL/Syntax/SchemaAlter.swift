@@ -6,6 +6,9 @@ public enum SchemaAlterOperation: Sendable {
     case renameColumn(from: Identifier, to: Identifier)
     /// Drop one unqualified column.
     case dropColumn(Identifier)
+    /// Add one column at the end. SQLite refuses some columns, for example a unique one,
+    /// or a default from an expression when the table has rows.
+    case addColumn(SchemaColumn)
 }
 
 /// An immutable structured ALTER TABLE statement. Construction never executes SQL.
@@ -22,9 +25,18 @@ public struct SchemaAlter: Sendable {
         if table.parts.isEmpty || table.parts.count > 2 {
             self.table = QualifiedName(""); self.operation = .renameTable(Identifier(""))
             self.diagnostic = .invalidQualification(.schemaObject, components: table.parts.count)
+        } else if case .addColumn(let column) = operation, let error = Self.diagnostic(of: column) {
+            self.table = QualifiedName(""); self.operation = .renameTable(Identifier("")); self.diagnostic = error
         } else {
             self.table = table; self.operation = operation; self.diagnostic = nil
         }
+    }
+
+    private static func diagnostic(of column: SchemaColumn) -> SQLError? {
+        do throws(SQLError) {
+            // The statement, its table and the operation take three nodes.
+            return try column.nodeCount() > SyntaxLimits.maximumNodes - 3 ? .limitExceeded(.nodes) : nil
+        } catch { return error }
     }
 
     /// Emits schema SQL without granting execution authority.
