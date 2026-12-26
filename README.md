@@ -143,6 +143,7 @@ for the 132 original grammar-family scope and coverage register.
 - [Architecture](Documentation/ARCHITECTURE.md)
 - [Modern Swift design audit R2](Documentation/DSL-AUDIT-R2.md)
 - [F1 implementation and qualification](Documentation/F1-IMPLEMENTATION.md)
+- [What statements cost](Documentation/AUTHORING-COSTS.md)
 - [Roadmap](ROADMAP.md)
 - [R0/R1 grammar mapping in Swift-SQLite](https://github.com/ThorFuchs/Swift-SQLite/tree/c25516d9309b808c970104890510c871a9a89904/Experiments/SQLSyntax)
 - [Original compiler design witnesses](Experiments/BuilderWitness/README.md)

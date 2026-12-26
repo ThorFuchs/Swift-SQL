@@ -47,6 +47,9 @@ statement. The ordinary native Linux SwiftPM consumer emitted two safeExec
 signal-reset warnings from the toolchain; exit and witness assertions passed.
 No full Apple or native SQLite-on-WASI validation is implied.
 
+- [authoring-costs-linux.json](authoring-costs-linux.json) (added 26 December 2026): heap
+  requests, time and compile cost, explained in [Authoring costs](../../Documentation/AUTHORING-COSTS.md).
+
 ## Reproduce
 
 See the [documentation driver](../../Tools/build_documentation.py),

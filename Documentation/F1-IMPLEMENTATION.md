@@ -122,7 +122,8 @@ is retained as historical evidence and does not substitute for these tests.
   external consumer and pinned Linux SQLiteSwift public API tests are recorded
   separately in [F1b evidence](../Evidence/F1b/README.md).
 - Native extension/provider functions, collations, schema and execution policy.
-- Full F1b runtime allocations/code size/IDE diagnostics over representative queries.
+- Diagnostics in a graphical IDE. Heap requests, time and compile cost over representative
+  statements are in [Authoring costs](AUTHORING-COSTS.md).
 - Rich grammar F2/F3 and separately qualified typed result packs/macros F4.
 
 No release or merge follows automatically from a passing local receipt.
