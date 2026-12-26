@@ -36,6 +36,8 @@ precondition(insertWitness.sql == "INSERT INTO \"items\" (\"id\") VALUES (?1)" &
 let insertQueryWitness = try Insert(into: QualifiedName("items"), columns: [Identifier("id")], query: .select(Select { Bind(.integer(2)) })).emit(profile: .f3a)
 precondition(insertQueryWitness.sql == "INSERT INTO \"items\" (\"id\") SELECT ?1" && insertQueryWitness.bindings == [.integer(2)])
 let updateWitness = try Update(QualifiedName("items"), assignments: [Assignment(Identifier("name"), value: .bind(.text("x")))]).emit(profile: .f3a)
+let withDeleteWitness = try Delete(from: QualifiedName("items")).with([CommonTableExpression(Identifier("x"), body: .values(ValuesQuery([[.bind(.integer(1))]])))]).emit(profile: .f3a)
+precondition(withDeleteWitness.sql == "WITH \"x\" AS (VALUES (?1)) DELETE FROM \"items\"" && withDeleteWitness.bindings == [.integer(1)])
 let deleteWitness = try Delete(from: QualifiedName("items")).where(Expression.column(QualifiedName("id")).eq(Bind(.integer(1)))).emit(profile: .f3a)
 precondition(updateWitness.sql == "UPDATE \"items\" SET \"name\" = ?1" && updateWitness.bindings == [.text("x")])
 let updateFromWitness = try Update(QualifiedName("items"), assignments: [Assignment(Identifier("name"), value: .bind(.text("x")))]).from(TableReference(QualifiedName("other"))).emit(profile: .f3a)

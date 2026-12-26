@@ -2,7 +2,7 @@
   "format": "swift-sql-f3a-feature-v1",
   "profile": "SQLiteProfile.f3a",
   "sqliteProfileVersion": "3.54.1",
-  "scope": "INSERT VALUES, DEFAULT VALUES and query sources; UPDATE and DELETE with optional WHERE and RETURNING; no full DML claim",
+  "scope": "INSERT VALUES, DEFAULT VALUES and query sources; UPDATE and DELETE with optional WHERE and RETURNING, each with an optional WITH prefix; no full DML claim",
   "insert": {
     "feature": "insertStatement",
     "rule": "F3A-I01",
@@ -210,6 +210,25 @@
     "nativeCases": [
       "f3a-delete-returning",
       "f3a-delete-all"
+    ]
+  },
+  "with": {
+    "feature": "withChanges",
+    "rule": "F3A-C01",
+    "forms": [
+      "one WITH or WITH RECURSIVE prefix",
+      "optional column lists and materialization hints",
+      "INSERT, UPDATE and DELETE"
+    ],
+    "resultType": "RenderedMutation",
+    "nativeCases": [
+      "f3a-with-insert",
+      "f3a-with-insert-nested",
+      "f3a-with-upsert",
+      "f3a-with-update-from",
+      "f3a-with-delete-recursive",
+      "f3a-with-returning",
+      "f3a-with-target"
     ]
   }
 }
