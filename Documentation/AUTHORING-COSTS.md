@@ -9,7 +9,7 @@ python3 -B Tools/authoring_costs.py --output .qualification/authoring-costs.json
 
 [Experiments/AuthoringCosts](../Experiments/AuthoringCosts) counts every heap request of its
 process and checks each statement against an equal one or its number of bindings. The numbers
-below are from one shared Linux x86_64 virtual machine with Swift 6.4.2 in release mode
+up to the section on macOS are from one shared Linux x86_64 virtual machine with Swift 6.4.2 in release mode
 ([receipt](../Evidence/F1b/authoring-costs-linux.json)). They are samples, not a promise.
 Times vary with the load; heap requests don't, except that an array can grow once more or less.
 
@@ -54,6 +54,22 @@ only as references in the tests. All three emit the same SQL.
 | Optimized compile, 500 columns | 28 s | 14 s | over 60 s |
 
 There is no reason to change the builder: B needs the fewest heap requests and compiles fastest.
+
+## On macOS
+
+On a hosted Mac (virtual Apple M1, macOS 27.0.1, Swift 6.4.2;
+[receipt](../Evidence/F1b/authoring-costs-macos.json)) every shape needs the same number of heap
+requests as on Linux, give or take one. Only C with 20 columns differs more, 129 instead of 137.
+
+| | Build | Emit |
+| --- | --- | --- |
+| Two columns by id | 1.7 µs | 1.6 µs |
+| Filter, order and limit | 3.8 µs | 2.9 µs |
+| CTE, grouping and window | 4.7 µs | 5.5 µs |
+| Loop with 500 columns | 264 µs | 190 µs |
+
+B compiles fastest there too: 0.6 s for 100 columns, next to 1.2 s for A and 1.5 s for C.
+500 columns weren't compiled, and the memory held by a value is only known for Linux.
 
 ## Limits
 

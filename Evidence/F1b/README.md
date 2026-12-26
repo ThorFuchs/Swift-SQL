@@ -47,8 +47,12 @@ statement. The ordinary native Linux SwiftPM consumer emitted two safeExec
 signal-reset warnings from the toolchain; exit and witness assertions passed.
 No full Apple or native SQLite-on-WASI validation is implied.
 
-- [authoring-costs-linux.json](authoring-costs-linux.json) (added 26 December 2026): heap
+- [authoring-costs-linux.json](authoring-costs-linux.json) and
+  [authoring-costs-macos.json](authoring-costs-macos.json) (added 26 December 2026): heap
   requests, time and compile cost, explained in [Authoring costs](../../Documentation/AUTHORING-COSTS.md).
+  Their source hashes are those of commit `bcab432`. The macOS receipt comes from a
+  [hosted run](https://github.com/ThorFuchs/Swift-SQL/actions/runs/51912631509/job/160501211170); its
+  `held` values were removed, because the allocator's statistics there leave out most small blocks.
 
 ## Reproduce
 

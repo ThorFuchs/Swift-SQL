@@ -10,8 +10,6 @@ static inline void count(size_t size) {
 }
 
 #if defined(__APPLE__)
-#include <malloc/malloc.h>
-
 // libmalloc calls this hook for every request. The low bits of `type` tell what happened.
 typedef void (*logger)(uint32_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint32_t);
 extern logger malloc_logger;
@@ -24,11 +22,8 @@ static void record(uint32_t type, uintptr_t zone, uintptr_t a, uintptr_t b, uint
 
 void allocations_start(void) { malloc_logger = record; }
 
-static uint64_t in_use(void) {
-    malloc_statistics_t statistics;
-    malloc_zone_statistics(NULL, &statistics);
-    return statistics.size_in_use;
-}
+// The allocator's statistics leave out most small blocks, so there is no usable number.
+static uint64_t in_use(void) { return 0; }
 #elif defined(__GLIBC__)
 #include <errno.h>
 #include <malloc.h>
