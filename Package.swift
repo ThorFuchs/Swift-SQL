@@ -1,8 +1,8 @@
 // swift-tools-version: 6.4
 import PackageDescription
 
-// The SQL core has no dependencies. The optional SQLSQLiteAdapter product is
-// empty unless a consumer enables the SQLiteAdapter trait; only then does
+// The SQL core has no dependencies. The optional SQLSQLiteAdapter and
+// SQLSQLiteResults products are empty unless a consumer enables the SQLiteAdapter trait; only then does
 // SwiftPM resolve Swift-SQLite. The default resolved graph stays empty.
 let package = Package(
     name: "Swift-SQL",
@@ -10,11 +10,12 @@ let package = Package(
     products: [
         .library(name: "SQL", targets: ["SQL"]),
         .library(name: "SQLSQLiteAdapter", targets: ["SQLSQLiteAdapter"]),
+        .library(name: "SQLSQLiteResults", targets: ["SQLSQLiteResults"]),
     ],
     traits: [
         .trait(
             name: "SQLiteAdapter",
-            description: "SQLSQLiteAdapter: hand RenderedSQL to a caller-owned SQLiteSwift transaction."
+            description: "SQLSQLiteAdapter and SQLSQLiteResults: run RenderedSQL in a caller-owned SQLiteSwift transaction and read typed rows."
         ),
         .default(enabledTraits: []),
     ],
@@ -31,6 +32,16 @@ let package = Package(
             ],
             path: "Adapters/SQLite/Sources/SQLSQLiteAdapter"
         ),
+        .target(
+            name: "SQLSQLiteResults",
+            dependencies: [
+                "SQL",
+                "SQLSQLiteAdapter",
+                .product(name: "SQLiteSwift", package: "Swift-SQLite", condition: .when(traits: ["SQLiteAdapter"])),
+                .product(name: "SQLiteSwiftModels", package: "Swift-SQLite", condition: .when(traits: ["SQLiteAdapter"])),
+            ],
+            path: "Adapters/SQLite/Sources/SQLSQLiteResults"
+        ),
         .testTarget(name: "SQLTests", dependencies: ["SQL"]),
         .testTarget(
             name: "SQLSQLiteAdapterTests",
@@ -40,6 +51,17 @@ let package = Package(
                 .product(name: "SQLiteSwift", package: "Swift-SQLite", condition: .when(traits: ["SQLiteAdapter"])),
             ],
             path: "Adapters/SQLite/Tests/SQLSQLiteAdapterTests"
+        ),
+        .testTarget(
+            name: "SQLSQLiteResultsTests",
+            dependencies: [
+                "SQL",
+                "SQLSQLiteAdapter",
+                "SQLSQLiteResults",
+                .product(name: "SQLiteSwift", package: "Swift-SQLite", condition: .when(traits: ["SQLiteAdapter"])),
+                .product(name: "SQLiteSwiftModels", package: "Swift-SQLite", condition: .when(traits: ["SQLiteAdapter"])),
+            ],
+            path: "Adapters/SQLite/Tests/SQLSQLiteResultsTests"
         ),
         .executableTarget(
             name: "SQLOracleFixtures",

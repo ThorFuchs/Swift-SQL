@@ -3,7 +3,7 @@ import PackageDescription
 
 // An external consumer of the opt-in adapter. xcodebuild can't enable a trait of the
 // package it builds, so this package enables it and runs the adapter's own tests, which
-// it shares through a symlink.
+// it shares through symlinks.
 let package = Package(
     name: "AdapterWitness",
     platforms: [.macOS(.v15), .iOS(.v18)],
@@ -22,7 +22,9 @@ let package = Package(
             "AdapterWitness",
             .product(name: "SQL", package: "Swift-SQL"),
             .product(name: "SQLSQLiteAdapter", package: "Swift-SQL"),
+            .product(name: "SQLSQLiteResults", package: "Swift-SQL"),
             .product(name: "SQLiteSwift", package: "Swift-SQLite"),
+            .product(name: "SQLiteSwiftModels", package: "Swift-SQLite"),
         ], swiftSettings: [.define("SQLiteAdapter")]),
     ],
     swiftLanguageModes: [.v6]
