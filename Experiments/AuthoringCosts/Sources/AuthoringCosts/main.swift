@@ -59,11 +59,16 @@ var reference: [String: String] = [:]
     func times(_ value: (median: Double, fastest: Double, slowest: Double)) -> String {
         "{\"median\": \(tenths(value.median)), \"fastest\": \(tenths(value.fastest)), \"slowest\": \(tenths(value.slowest))}"
     }
+    #if os(macOS)
+        let held = "null"
+    #else
+        let held = String(built.inUse)
+    #endif
     print(first ? "" : ",", terminator: "\n")
     first = false
     print("""
           {"shape": "\(name)", "size": \(size), "sqlBytes": \(output.sql.utf8.count), "bindings": \(bindings),
-           "build": {"allocations": \(built.requests), "bytes": \(built.bytes), "held": \(built.inUse), "nanoseconds": \(times(build))},
+           "build": {"allocations": \(built.requests), "bytes": \(built.bytes), "held": \(held), "nanoseconds": \(times(build))},
            "emit": {"allocations": \(emitted.requests), "bytes": \(emitted.bytes), "nanoseconds": \(times(emit))}}
         """, terminator: "")
 }

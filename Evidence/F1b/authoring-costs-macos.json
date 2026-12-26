@@ -1,0 +1,1013 @@
+{
+ "format": "swift-sql-authoring-costs-v1",
+ "recordedAtUTC": "2026-12-26T09:26:45+00:00",
+ "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.0.0",
+ "system": "Darwin arm64",
+ "processor": "Apple M1 (Virtual)",
+ "sourceSHA256": {
+  "Experiments/AuthoringCosts/Sources/AuthoringCosts/ReferenceProjectionBuilders.swift": "9725b2b5e5ea5e8173de91c45ebb65232161482157755f50e65ed25e89dca14a",
+  "Experiments/AuthoringCosts/Sources/AuthoringCosts/Shapes.swift": "c249046008d13758c03c8770afe9709bdaf102bfbf36889dea2c0aec161c4a51",
+  "Experiments/AuthoringCosts/Sources/AuthoringCosts/StaticProjections.swift": "e91f1876c1ff334dbe79b46ac4b42e77e84f813a1fbe6960d97796c8b1622aa4",
+  "Experiments/AuthoringCosts/Sources/AuthoringCosts/main.swift": "c1c6cf99c1ff2f5f28601c92f349bd46d5e9a4239287ac2b573ca1b1717b6650",
+  "Experiments/AuthoringCosts/Sources/CAllocations/CAllocations.c": "1ffd6a319ae6f15b12fe50adf0a7dcc4deccb6eced21de31c4e86b6e35e527ff",
+  "Experiments/AuthoringCosts/Sources/CAllocations/include/CAllocations.h": "ec96387e03f7e4bdea9d2aa94cddc075618609a5e59062da6a30d8a7588f9ab0",
+  "Sources/SQL/DSL/Expressions.swift": "2397b8e68593d3030d35b3bdcd64369d4ad271d460a1071a9985f4a7ea4cc240",
+  "Sources/SQL/DSL/SQLBuilder.swift": "867ddc872f00ad8271be773070431fb9b068e44d9d16da79b40816d9c2e8709c",
+  "Sources/SQL/DSL/Schema.swift": "27f3965584df3df9e7a6632aa3b187bfa6d212cd03029579c61c8075282a80fc",
+  "Sources/SQL/Dialects/SQLiteProfile.swift": "81aae8cc1f951e520c3d7252a73fdc14e48901ac025975cbb105ffcad9d84bb7",
+  "Sources/SQL/Emission/SQLiteEmitter.swift": "7cb0e536e75c5d6a25ced0d12e3516a83c6fb85b44e6b51e9e607be6de19999b",
+  "Sources/SQL/Syntax/CompoundSelect.swift": "d467ac47a9e95c925afef341248110b65dbaaa6917ab93ba7079f287fbc177ac",
+  "Sources/SQL/Syntax/Diagnostics.swift": "c4fcaeeeeb53ad242602b5be20885d714ca85ca3c7807dcec53b44533f4dbc4e",
+  "Sources/SQL/Syntax/Expression.swift": "5a990ee0e48e35aba359cdad5f0c333c2fdc2d2a9874b332a6fa50eb18df47cf",
+  "Sources/SQL/Syntax/FTS5Function.swift": "b429a4a3f879da2a7de60ebf664b8ddc961d59f5ef08594777a3222744b40fa0",
+  "Sources/SQL/Syntax/Insert.swift": "9e2829bed42ce80ed876f42f9b516b7ef8dee0a55fa72a9d39c46d2976cd12ba",
+  "Sources/SQL/Syntax/JSONFunction.swift": "d99581bdc64350f617d45a68392768df8d76f4cb5f1e55040746caea5f2d52eb",
+  "Sources/SQL/Syntax/MathFunction.swift": "deb37f538929a14d14c9a062e2e6508f723c605e12a583f9124bae70aadb1dbb",
+  "Sources/SQL/Syntax/SQLiteVectorScan.swift": "eb17e156e8044c9bd2d15127c37d7e1911aa20a552d02b7ce1e5f480b919d3fa",
+  "Sources/SQL/Syntax/SchemaAlter.swift": "bb0c397d11b2716f49765d24ba697d0abb1985050974736aacb54579cf4d5dad",
+  "Sources/SQL/Syntax/SchemaDrop.swift": "bec6b34b2cc6b6ebe5b2267f7077dcd131628840d3e40580ba61844114cb8738",
+  "Sources/SQL/Syntax/SchemaIndex.swift": "971b251fd34cff85d658a4f99ce245132152863c2f5231d9e3236054543e3974",
+  "Sources/SQL/Syntax/SchemaTable.swift": "05fa3b01853df3fd7a177f207a8f9bda51fff50ddede0c552a86b23b9a786c92",
+  "Sources/SQL/Syntax/SchemaTableAs.swift": "10e6a375ba9dc11c958bc0694a9aa6811d8718dca97cc28222e8eedb6a0edd93",
+  "Sources/SQL/Syntax/SchemaView.swift": "a3aa5f36c19b09e77d4a806ec415564f683cb3dfbf0bcd9b7734c565e424af21",
+  "Sources/SQL/Syntax/SchemaVirtualTable.swift": "0178771c825655f03a994981994fb3c597366eb42cf1d76cf9143f13c09ec486",
+  "Sources/SQL/Syntax/Select.swift": "9c42beb114350b390ecccba8d1b6f17d0dd14d0c2f4f51be472a4ad69e9c6c2c",
+  "Sources/SQL/Syntax/UpdateDelete.swift": "bd62ac436eb6804d65e36ad603d6b23b4fa5f4471b6651d6b161ad577b6fa571",
+  "Sources/SQL/Syntax/Values.swift": "e1755ea1675795bbdab0557aab1f1505c6711fe27eb9cfe0a655fef6a7775b2d",
+  "Sources/SQL/Syntax/ValuesQuery.swift": "5b62d29639edb7dbeeb810ee9547ede8da3f12edcb02f663715282596cfcc1c5",
+  "Sources/SQL/Syntax/Window.swift": "279677ca8461ade324491c49fefe1917ec97f4466d37e643c993a1e91ebc11d2",
+  "Sources/SQL/Syntax/WithSelect.swift": "17f3bc8cffebe13139697916ce79935ca1f8342786a1488497bc6fa2e6478c6b",
+  "Tests/SQLTests/ReferenceProjectionBuilders.swift": "9725b2b5e5ea5e8173de91c45ebb65232161482157755f50e65ed25e89dca14a",
+  "Tools/authoring_costs.py": "5104e7349055098dad264fc599bac9137bfb2e828ad686e61b4dcd6c40c79277"
+ },
+ "statements": [
+  {
+   "shape": "lookup by id",
+   "size": 1,
+   "sqlBytes": 74,
+   "bindings": 1,
+   "build": {
+    "allocations": 13,
+    "bytes": 721,
+    "held": null,
+    "nanoseconds": {
+     "median": 1749.7,
+     "fastest": 1694.6,
+     "slowest": 1769.6
+    }
+   },
+   "emit": {
+    "allocations": 9,
+    "bytes": 935,
+    "nanoseconds": {
+     "median": 1629.5,
+     "fastest": 1387.6,
+     "slowest": 2032.9
+    }
+   }
+  },
+  {
+   "shape": "filtered list",
+   "size": 1,
+   "sqlBytes": 179,
+   "bindings": 3,
+   "build": {
+    "allocations": 32,
+    "bytes": 1859,
+    "held": null,
+    "nanoseconds": {
+     "median": 3758.5,
+     "fastest": 3642.9,
+     "slowest": 4269.3
+    }
+   },
+   "emit": {
+    "allocations": 12,
+    "bytes": 1527,
+    "nanoseconds": {
+     "median": 2873.8,
+     "fastest": 2663.5,
+     "slowest": 6238.5
+    }
+   }
+  },
+  {
+   "shape": "report with CTE and window",
+   "size": 1,
+   "sqlBytes": 359,
+   "bindings": 1,
+   "build": {
+    "allocations": 34,
+    "bytes": 2483,
+    "held": null,
+    "nanoseconds": {
+     "median": 4747.1,
+     "fastest": 4652.9,
+     "slowest": 6601.2
+    }
+   },
+   "emit": {
+    "allocations": 20,
+    "bytes": 5469,
+    "nanoseconds": {
+     "median": 5504.5,
+     "fastest": 5172.7,
+     "slowest": 6734.9
+    }
+   }
+  },
+  {
+   "shape": "static columns, B pack",
+   "size": 20,
+   "sqlBytes": 342,
+   "bindings": 5,
+   "build": {
+    "allocations": 66,
+    "bytes": 6138,
+    "held": null,
+    "nanoseconds": {
+     "median": 8489.9,
+     "fastest": 7712.5,
+     "slowest": 10822.4
+    }
+   },
+   "emit": {
+    "allocations": 14,
+    "bytes": 2519,
+    "nanoseconds": {
+     "median": 4533.2,
+     "fastest": 4347.2,
+     "slowest": 4834.3
+    }
+   }
+  },
+  {
+   "shape": "static columns, A list",
+   "size": 20,
+   "sqlBytes": 342,
+   "bindings": 5,
+   "build": {
+    "allocations": 87,
+    "bytes": 8250,
+    "held": null,
+    "nanoseconds": {
+     "median": 8317.5,
+     "fastest": 7594.8,
+     "slowest": 9387.1
+    }
+   },
+   "emit": {
+    "allocations": 14,
+    "bytes": 2519,
+    "nanoseconds": {
+     "median": 4849.5,
+     "fastest": 4583.7,
+     "slowest": 5359.6
+    }
+   }
+  },
+  {
+   "shape": "static columns, C partial",
+   "size": 20,
+   "sqlBytes": 342,
+   "bindings": 5,
+   "build": {
+    "allocations": 129,
+    "bytes": 24186,
+    "held": null,
+    "nanoseconds": {
+     "median": 19523.1,
+     "fastest": 15071.9,
+     "slowest": 25556.9
+    }
+   },
+   "emit": {
+    "allocations": 14,
+    "bytes": 2519,
+    "nanoseconds": {
+     "median": 5075.5,
+     "fastest": 4538.7,
+     "slowest": 11837.9
+    }
+   }
+  },
+  {
+   "shape": "loop, B pack",
+   "size": 20,
+   "sqlBytes": 420,
+   "bindings": 20,
+   "build": {
+    "allocations": 112,
+    "bytes": 9980,
+    "held": null,
+    "nanoseconds": {
+     "median": 11676.4,
+     "fastest": 10948.4,
+     "slowest": 12829.4
+    }
+   },
+   "emit": {
+    "allocations": 16,
+    "bytes": 3863,
+    "nanoseconds": {
+     "median": 10137.0,
+     "fastest": 6981.0,
+     "slowest": 11893.9
+    }
+   }
+  },
+  {
+   "shape": "loop, A list",
+   "size": 20,
+   "sqlBytes": 420,
+   "bindings": 20,
+   "build": {
+    "allocations": 133,
+    "bytes": 12572,
+    "held": null,
+    "nanoseconds": {
+     "median": 17859.5,
+     "fastest": 13914.3,
+     "slowest": 38790.9
+    }
+   },
+   "emit": {
+    "allocations": 16,
+    "bytes": 3863,
+    "nanoseconds": {
+     "median": 8649.2,
+     "fastest": 6906.5,
+     "slowest": 12449.0
+    }
+   }
+  },
+  {
+   "shape": "loop, C partial",
+   "size": 20,
+   "sqlBytes": 420,
+   "bindings": 20,
+   "build": {
+    "allocations": 132,
+    "bytes": 11580,
+    "held": null,
+    "nanoseconds": {
+     "median": 11516.8,
+     "fastest": 11130.9,
+     "slowest": 15995.4
+    }
+   },
+   "emit": {
+    "allocations": 16,
+    "bytes": 3863,
+    "nanoseconds": {
+     "median": 7432.9,
+     "fastest": 7101.9,
+     "slowest": 11071.9
+    }
+   }
+  },
+  {
+   "shape": "array without a builder",
+   "size": 20,
+   "sqlBytes": 420,
+   "bindings": 20,
+   "build": {
+    "allocations": 101,
+    "bytes": 5812,
+    "held": null,
+    "nanoseconds": {
+     "median": 13435.5,
+     "fastest": 9429.3,
+     "slowest": 17726.5
+    }
+   },
+   "emit": {
+    "allocations": 16,
+    "bytes": 3863,
+    "nanoseconds": {
+     "median": 6862.6,
+     "fastest": 6754.8,
+     "slowest": 8230.6
+    }
+   }
+  },
+  {
+   "shape": "IN list",
+   "size": 20,
+   "sqlBytes": 151,
+   "bindings": 20,
+   "build": {
+    "allocations": 30,
+    "bytes": 2109,
+    "held": null,
+    "nanoseconds": {
+     "median": 2999.0,
+     "fastest": 2301.8,
+     "slowest": 5524.1
+    }
+   },
+   "emit": {
+    "allocations": 15,
+    "bytes": 2983,
+    "nanoseconds": {
+     "median": 4147.4,
+     "fastest": 3533.9,
+     "slowest": 6089.3
+    }
+   }
+  },
+  {
+   "shape": "shared expression",
+   "size": 10,
+   "sqlBytes": 510,
+   "bindings": 20,
+   "build": {
+    "allocations": 21,
+    "bytes": 3106,
+    "held": null,
+    "nanoseconds": {
+     "median": 3581.1,
+     "fastest": 3109.5,
+     "slowest": 6558.1
+    }
+   },
+   "emit": {
+    "allocations": 16,
+    "bytes": 3959,
+    "nanoseconds": {
+     "median": 8214.9,
+     "fastest": 8028.5,
+     "slowest": 13584.3
+    }
+   }
+  },
+  {
+   "shape": "rebuilt expression",
+   "size": 10,
+   "sqlBytes": 510,
+   "bindings": 20,
+   "build": {
+    "allocations": 120,
+    "bytes": 8092,
+    "held": null,
+    "nanoseconds": {
+     "median": 11419.9,
+     "fastest": 10411.9,
+     "slowest": 16291.3
+    }
+   },
+   "emit": {
+    "allocations": 16,
+    "bytes": 3959,
+    "nanoseconds": {
+     "median": 11079.8,
+     "fastest": 8621.9,
+     "slowest": 13460.3
+    }
+   }
+  },
+  {
+   "shape": "loop, B pack",
+   "size": 100,
+   "sqlBytes": 2021,
+   "bindings": 100,
+   "build": {
+    "allocations": 516,
+    "bytes": 45180,
+    "held": null,
+    "nanoseconds": {
+     "median": 67742.8,
+     "fastest": 54137.0,
+     "slowest": 88802.7
+    }
+   },
+   "emit": {
+    "allocations": 20,
+    "bytes": 14535,
+    "nanoseconds": {
+     "median": 35486.8,
+     "fastest": 32075.5,
+     "slowest": 54873.9
+    }
+   }
+  },
+  {
+   "shape": "loop, A list",
+   "size": 100,
+   "sqlBytes": 2021,
+   "bindings": 100,
+   "build": {
+    "allocations": 617,
+    "bytes": 58012,
+    "held": null,
+    "nanoseconds": {
+     "median": 63794.6,
+     "fastest": 59219.1,
+     "slowest": 106252.3
+    }
+   },
+   "emit": {
+    "allocations": 20,
+    "bytes": 14535,
+    "nanoseconds": {
+     "median": 28943.4,
+     "fastest": 27691.4,
+     "slowest": 47349.6
+    }
+   }
+  },
+  {
+   "shape": "loop, C partial",
+   "size": 100,
+   "sqlBytes": 2021,
+   "bindings": 100,
+   "build": {
+    "allocations": 616,
+    "bytes": 53180,
+    "held": null,
+    "nanoseconds": {
+     "median": 50065.4,
+     "fastest": 48556.3,
+     "slowest": 51575.5
+    }
+   },
+   "emit": {
+    "allocations": 20,
+    "bytes": 14535,
+    "nanoseconds": {
+     "median": 28253.3,
+     "fastest": 27966.5,
+     "slowest": 29963.9
+    }
+   }
+  },
+  {
+   "shape": "array without a builder",
+   "size": 100,
+   "sqlBytes": 2021,
+   "bindings": 100,
+   "build": {
+    "allocations": 501,
+    "bytes": 28932,
+    "held": null,
+    "nanoseconds": {
+     "median": 38157.7,
+     "fastest": 37700.5,
+     "slowest": 40404.6
+    }
+   },
+   "emit": {
+    "allocations": 20,
+    "bytes": 14535,
+    "nanoseconds": {
+     "median": 27909.5,
+     "fastest": 27625.3,
+     "slowest": 29703.8
+    }
+   }
+  },
+  {
+   "shape": "IN list",
+   "size": 100,
+   "sqlBytes": 552,
+   "bindings": 100,
+   "build": {
+    "allocations": 110,
+    "bytes": 8589,
+    "held": null,
+    "nanoseconds": {
+     "median": 7255.5,
+     "fastest": 6645.1,
+     "slowest": 12060.5
+    }
+   },
+   "emit": {
+    "allocations": 18,
+    "bytes": 9303,
+    "nanoseconds": {
+     "median": 10510.2,
+     "fastest": 10067.5,
+     "slowest": 11852.5
+    }
+   }
+  },
+  {
+   "shape": "shared expression",
+   "size": 50,
+   "sqlBytes": 2471,
+   "bindings": 100,
+   "build": {
+    "allocations": 25,
+    "bytes": 10962,
+    "held": null,
+    "nanoseconds": {
+     "median": 8880.9,
+     "fastest": 7704.4,
+     "slowest": 14237.0
+    }
+   },
+   "emit": {
+    "allocations": 20,
+    "bytes": 14983,
+    "nanoseconds": {
+     "median": 33620.4,
+     "fastest": 33361.2,
+     "slowest": 35758.6
+    }
+   }
+  },
+  {
+   "shape": "rebuilt expression",
+   "size": 50,
+   "sqlBytes": 2471,
+   "bindings": 100,
+   "build": {
+    "allocations": 564,
+    "bytes": 38108,
+    "held": null,
+    "nanoseconds": {
+     "median": 62281.3,
+     "fastest": 48927.7,
+     "slowest": 85264.3
+    }
+   },
+   "emit": {
+    "allocations": 20,
+    "bytes": 14983,
+    "nanoseconds": {
+     "median": 36974.9,
+     "fastest": 33885.4,
+     "slowest": 68319.3
+    }
+   }
+  },
+  {
+   "shape": "loop, B pack",
+   "size": 500,
+   "sqlBytes": 10421,
+   "bindings": 500,
+   "build": {
+    "allocations": 2520,
+    "bytes": 205884,
+    "held": null,
+    "nanoseconds": {
+     "median": 264315.1,
+     "fastest": 246652.3,
+     "slowest": 411899.7
+    }
+   },
+   "emit": {
+    "allocations": 25,
+    "bytes": 80103,
+    "nanoseconds": {
+     "median": 189740.9,
+     "fastest": 159559.9,
+     "slowest": 258553.4
+    }
+   }
+  },
+  {
+   "shape": "loop, A list",
+   "size": 500,
+   "sqlBytes": 10421,
+   "bindings": 500,
+   "build": {
+    "allocations": 3021,
+    "bytes": 269916,
+    "held": null,
+    "nanoseconds": {
+     "median": 373947.9,
+     "fastest": 322476.6,
+     "slowest": 555489.6
+    }
+   },
+   "emit": {
+    "allocations": 25,
+    "bytes": 80103,
+    "nanoseconds": {
+     "median": 144405.0,
+     "fastest": 137197.9,
+     "slowest": 217693.4
+    }
+   }
+  },
+  {
+   "shape": "loop, C partial",
+   "size": 500,
+   "sqlBytes": 10421,
+   "bindings": 500,
+   "build": {
+    "allocations": 3020,
+    "bytes": 245884,
+    "held": null,
+    "nanoseconds": {
+     "median": 262975.3,
+     "fastest": 249884.1,
+     "slowest": 297218.8
+    }
+   },
+   "emit": {
+    "allocations": 25,
+    "bytes": 80103,
+    "nanoseconds": {
+     "median": 159475.9,
+     "fastest": 138339.8,
+     "slowest": 167601.6
+    }
+   }
+  },
+  {
+   "shape": "array without a builder",
+   "size": 500,
+   "sqlBytes": 10421,
+   "bindings": 500,
+   "build": {
+    "allocations": 2501,
+    "bytes": 144532,
+    "held": null,
+    "nanoseconds": {
+     "median": 230399.8,
+     "fastest": 196751.3,
+     "slowest": 359764.3
+    }
+   },
+   "emit": {
+    "allocations": 25,
+    "bytes": 80103,
+    "nanoseconds": {
+     "median": 170244.8,
+     "fastest": 138544.3,
+     "slowest": 297856.8
+    }
+   }
+  },
+  {
+   "shape": "IN list",
+   "size": 500,
+   "sqlBytes": 2952,
+   "bindings": 500,
+   "build": {
+    "allocations": 510,
+    "bytes": 40989,
+    "held": null,
+    "nanoseconds": {
+     "median": 44567.5,
+     "fastest": 28807.1,
+     "slowest": 60853.4
+    }
+   },
+   "emit": {
+    "allocations": 23,
+    "bytes": 41991,
+    "nanoseconds": {
+     "median": 46389.3,
+     "fastest": 43902.7,
+     "slowest": 74178.1
+    }
+   }
+  },
+  {
+   "shape": "shared expression",
+   "size": 250,
+   "sqlBytes": 12671,
+   "bindings": 500,
+   "build": {
+    "allocations": 29,
+    "bytes": 43010,
+    "held": null,
+    "nanoseconds": {
+     "median": 29958.8,
+     "fastest": 29037.8,
+     "slowest": 68003.4
+    }
+   },
+   "emit": {
+    "allocations": 25,
+    "bytes": 82359,
+    "nanoseconds": {
+     "median": 216005.3,
+     "fastest": 163348.9,
+     "slowest": 419075.5
+    }
+   }
+  },
+  {
+   "shape": "rebuilt expression",
+   "size": 250,
+   "sqlBytes": 12671,
+   "bindings": 500,
+   "build": {
+    "allocations": 2768,
+    "bytes": 180956,
+    "held": null,
+    "nanoseconds": {
+     "median": 264747.4,
+     "fastest": 240705.8,
+     "slowest": 463520.8
+    }
+   },
+   "emit": {
+    "allocations": 25,
+    "bytes": 82359,
+    "nanoseconds": {
+     "median": 267958.3,
+     "fastest": 164532.6,
+     "slowest": 311178.4
+    }
+   }
+  },
+  {
+   "shape": "insert rows",
+   "size": 10,
+   "sqlBytes": 214,
+   "bindings": 30,
+   "build": {
+    "allocations": 42,
+    "bytes": 2190,
+    "held": null,
+    "nanoseconds": {
+     "median": 2439.6,
+     "fastest": 2363.7,
+     "slowest": 4292.3
+    }
+   },
+   "emit": {
+    "allocations": 14,
+    "bytes": 2815,
+    "nanoseconds": {
+     "median": 6690.0,
+     "fastest": 4292.5,
+     "slowest": 12881.6
+    }
+   }
+  },
+  {
+   "shape": "insert rows",
+   "size": 100,
+   "sqlBytes": 1945,
+   "bindings": 300,
+   "build": {
+    "allocations": 402,
+    "bytes": 21180,
+    "held": null,
+    "nanoseconds": {
+     "median": 45598.8,
+     "fastest": 22885.9,
+     "slowest": 74529.6
+    }
+   },
+   "emit": {
+    "allocations": 21,
+    "bytes": 35663,
+    "nanoseconds": {
+     "median": 46037.4,
+     "fastest": 33302.1,
+     "slowest": 74821.9
+    }
+   }
+  },
+  {
+   "shape": "insert rows",
+   "size": 300,
+   "sqlBytes": 5945,
+   "bindings": 900,
+   "build": {
+    "allocations": 1202,
+    "bytes": 63380,
+    "held": null,
+    "nanoseconds": {
+     "median": 83630.2,
+     "fastest": 69775.4,
+     "slowest": 153018.9
+    }
+   },
+   "emit": {
+    "allocations": 24,
+    "bytes": 83599,
+    "nanoseconds": {
+     "median": 114018.9,
+     "fastest": 97441.4,
+     "slowest": 154197.3
+    }
+   }
+  },
+  {
+   "shape": "nested expression",
+   "size": 10,
+   "sqlBytes": 95,
+   "bindings": 0,
+   "build": {
+    "allocations": 22,
+    "bytes": 1161,
+    "held": null,
+    "nanoseconds": {
+     "median": 2316.0,
+     "fastest": 1663.2,
+     "slowest": 3132.0
+    }
+   },
+   "emit": {
+    "allocations": 16,
+    "bytes": 10951,
+    "nanoseconds": {
+     "median": 7185.4,
+     "fastest": 4966.3,
+     "slowest": 28900.7
+    }
+   }
+  },
+  {
+   "shape": "nested expression",
+   "size": 50,
+   "sqlBytes": 335,
+   "bindings": 0,
+   "build": {
+    "allocations": 102,
+    "bytes": 5361,
+    "held": null,
+    "nanoseconds": {
+     "median": 7990.0,
+     "fastest": 7802.4,
+     "slowest": 13909.6
+    }
+   },
+   "emit": {
+    "allocations": 30,
+    "bytes": 48535,
+    "nanoseconds": {
+     "median": 33541.8,
+     "fastest": 21712.4,
+     "slowest": 42106.6
+    }
+   }
+  },
+  {
+   "shape": "nested expression",
+   "size": 100,
+   "sqlBytes": 635,
+   "bindings": 0,
+   "build": {
+    "allocations": 202,
+    "bytes": 10611,
+    "held": null,
+    "nanoseconds": {
+     "median": 23328.0,
+     "fastest": 13939.6,
+     "slowest": 34141.6
+    }
+   },
+   "emit": {
+    "allocations": 45,
+    "bytes": 98527,
+    "nanoseconds": {
+     "median": 54090.8,
+     "fastest": 43394.5,
+     "slowest": 97203.8
+    }
+   }
+  },
+  {
+   "shape": "too many bindings",
+   "size": 1000,
+   "refused": "SQL limit exceeded: bindings",
+   "total": {
+    "allocations": 5048,
+    "bytes": 551479,
+    "nanoseconds": {
+     "median": 916088.6
+    }
+   }
+  },
+  {
+   "shape": "too many bindings, limit 10",
+   "size": 1000,
+   "refused": "SQL limit exceeded: bindings",
+   "total": {
+    "allocations": 5035,
+    "bytes": 414215,
+    "nanoseconds": {
+     "median": 641054.7
+    }
+   }
+  }
+ ],
+ "optimizedCompile": {
+  "limitSeconds": 60,
+  "projections": [
+   {
+    "builder": "A list",
+    "columns": 20,
+    "runs": [
+     {
+      "seconds": 5.81,
+      "peakMiB": 106
+     },
+     {
+      "seconds": 0.51,
+      "peakMiB": 90
+     },
+     {
+      "seconds": 0.42,
+      "peakMiB": 89
+     }
+    ],
+    "codeBytes": 6108
+   },
+   {
+    "builder": "B pack",
+    "columns": 20,
+    "runs": [
+     {
+      "seconds": 0.37,
+      "peakMiB": 83
+     },
+     {
+      "seconds": 0.35,
+      "peakMiB": 72
+     },
+     {
+      "seconds": 0.29,
+      "peakMiB": 72
+     }
+    ],
+    "codeBytes": 4884
+   },
+   {
+    "builder": "C partial",
+    "columns": 20,
+    "runs": [
+     {
+      "seconds": 0.61,
+      "peakMiB": 102
+     },
+     {
+      "seconds": 0.67,
+      "peakMiB": 91
+     },
+     {
+      "seconds": 0.58,
+      "peakMiB": 91
+     }
+    ],
+    "codeBytes": 8384
+   },
+   {
+    "builder": "A list",
+    "columns": 100,
+    "runs": [
+     {
+      "seconds": 1.21,
+      "peakMiB": 118
+     },
+     {
+      "seconds": 1.11,
+      "peakMiB": 103
+     },
+     {
+      "seconds": 1.77,
+      "peakMiB": 104
+     }
+    ],
+    "codeBytes": 22632
+   },
+   {
+    "builder": "B pack",
+    "columns": 100,
+    "runs": [
+     {
+      "seconds": 0.86,
+      "peakMiB": 98
+     },
+     {
+      "seconds": 0.55,
+      "peakMiB": 85
+     },
+     {
+      "seconds": 0.52,
+      "peakMiB": 85
+     }
+    ],
+    "codeBytes": 22644
+   },
+   {
+    "builder": "C partial",
+    "columns": 100,
+    "runs": [
+     {
+      "seconds": 1.93,
+      "peakMiB": 119
+     },
+     {
+      "seconds": 1.47,
+      "peakMiB": 109
+     },
+     {
+      "seconds": 1.21,
+      "peakMiB": 110
+     }
+    ],
+    "codeBytes": 35896
+   }
+  ]
+ }
+}
