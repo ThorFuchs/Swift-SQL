@@ -26,9 +26,46 @@ semantics. Existing raw SQL usage remains unchanged. The value carries no
 execution authority: a consumer decides which transaction (read or write) it
 passes, so DML/DDL authority stays with the consumer.
 
+## Reading rows into Swift types
+
+`SQLSQLiteResults` is a second product behind the same trait. It uses the codecs of
+`SQLiteSwiftModels`, so it stays separate from `SQLSQLiteAdapter`. You declare the
+result columns once, put them into the statement and read the rows with them:
+
+```swift
+let columns = SQLiteResultColumns(
+    .column(articles.id, as: .integer),
+    .column(articles.title, as: .text),
+    .optional(authors.column(\.name), as: .text)   // NULL without a matching author
+)
+let query = SQLiteQuery(try Select { columns }.from(articles)
+    .join(Join(.left, authors.reference, constraint: .on(articles.authorID.eq(authors.id))))
+    .emit())
+
+let rows = try columns.rows(of: query, in: transaction)       // [(Int64, String, String?)]
+let list = try columns.rows(of: query, in: transaction, as: Article.init)
+```
+
+- The compiler checks that a codec produces the type the column declares.
+- SQLite decides what a row really holds. Reading refuses NULL without `optional`,
+  another storage class, invalid UTF-8 and a different number of columns. A value
+  that doesn't fit throws an error that names its column.
+- Expressions such as aggregates have no Swift type. `.expression(_:named:as:)` states
+  the expected one, and SQLite's value is checked when it is read.
+- Swift can't see that a column becomes nullable through a LEFT JOIN. Use `.optional`
+  there; otherwise the first NULL throws.
+- For RETURNING, pass `columns.selections` to `returning(_:)` and read each row with
+  `columns.decode(_:)`.
+- Queries whose columns are only known at run time keep using `SQLiteQuery.query`.
+
+There is no macro. One would need swift-syntax, and it could only repeat the declared
+column types, because it can't see the database.
+
+## Tests
+
 Run from the root checkout with Swift 6.4.2:
 
-    swift test --traits SQLiteAdapter --filter SQLSQLiteAdapterTests
+    swift test --traits SQLiteAdapter --filter SQLSQLite
 
 Tests exercise the actual SQLiteSwift public API and native engine, including
 NFC/NFD text, NUL, empty text and blob, integer extrema, raw SQL setup, row and

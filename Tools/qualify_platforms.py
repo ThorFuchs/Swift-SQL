@@ -18,8 +18,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONSUMER = ROOT / "Tools/ConsumerWitness"
 ADAPTER = ROOT / "Tools/AdapterWitness"
-CORE_TESTS, ADAPTER_TESTS = 137, 17
-WITNESS_TESTS = ADAPTER_TESTS + 1
+CORE_TESTS, ADAPTER_TESTS, RESULT_TESTS = 137, 17, 4
+WITNESS_TESTS = ADAPTER_TESTS + RESULT_TESTS + 1
 # The adapter witness pins the oldest admitted Swift-SQLite; the root package's own
 # adapter tests resolve the newest one its range admits.
 SQLITE = ("1.7.0", "290b00d50041cbb4c7679a2eac36f07dce13e185")
@@ -168,7 +168,7 @@ def main():
             require(not graph["dependencies"], "the default graph isn't empty")
             for mode in ("debug", "release"):
                 tests("core-" + mode, ROOT, [CORE_TESTS], "--scratch-path", out / "core", "-c", mode)
-                tests("adapter-" + mode, ROOT, [CORE_TESTS, ADAPTER_TESTS], "--scratch-path", out / "adapter",
+                tests("adapter-" + mode, ROOT, [CORE_TESTS, ADAPTER_TESTS, RESULT_TESTS], "--scratch-path", out / "adapter",
                       "--traits", "SQLiteAdapter", "-c", mode)
             report["newestSwiftSQLite"] = sqlite_revision("adapter-newest", out / "adapter/checkouts")
             log = run("consumer", [*swift, "run", "--package-path", CONSUMER, "--scratch-path", out / "consumer",

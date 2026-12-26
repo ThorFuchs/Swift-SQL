@@ -69,7 +69,7 @@ to distinguish it from `Foundation.Expression`.
 | Authoring | Typed descriptors, KeyPath lookup, role-checked builder, host if/else/for and immutable modifiers |
 | Output | One SQL string plus separate, numbered, occurrence-ordered bindings |
 
-Not there yet: triggers, result decoding and schema macros.
+Not there yet: triggers and schema macros.
 Transactions, PRAGMA and maintenance commands stay with the consumer. The
 [family ledger](Handoff/FAMILY-LEDGER.json) lists the admitted and missing forms
 of every statement, and [Evidence](Evidence) what was checked against SQLite.
@@ -116,7 +116,7 @@ consumers per platform; [Evidence/Platforms](Evidence/Platforms/README.md) has t
   standalone project Editor's Draft in W3C-style HTML, with stable rule IDs,
   grammar and linked conformance witnesses. Not a W3C publication.
 - [External consumer witness](Tools/ConsumerWitness/README.md): Linux and WASI.
-- [SQLite adapter](Adapters/SQLite/README.md): optional `SQLSQLiteAdapter` product
+- [SQLite adapter](Adapters/SQLite/README.md): optional `SQLSQLiteAdapter` and `SQLSQLiteResults` products
   behind the `SQLiteAdapter` package trait; the default dependency graph stays empty.
 
 Generate the DocC archive and compile and execute every Swift tutorial and
