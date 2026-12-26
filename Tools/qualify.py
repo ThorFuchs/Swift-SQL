@@ -192,6 +192,13 @@ def main():
                 or common["roles"] != ["scalar", "EXISTS", "IN", "row IN", "FROM", "JOIN", "CTE body"]
                 or common["nativeCases"] != ["f2b-query-compound-in", "f2b-query-compound-scalar", "f2b-query-compound-from", "f2b-query-compound-join", "f2b-nested-with-scalar", "f2b-nested-with-from"]):
             raise RuntimeError("F2B common-query ledger differs from its admitted scope")
+        explain = f2b["explain"]
+        explain_source = (ROOT / "Sources/SQL/Syntax/Explain.swift").read_text()
+        if (explain["feature"] != "explain" or explain["rule"] != "F2B-Q18" or explain["resultType"] != "RenderedSQL"
+                or explain["modes"] != ["EXPLAIN QUERY PLAN", "EXPLAIN"] or re.findall(r'^\s*case\s+\w+\s*=\s*"([^"]+)"', explain_source, re.M) != explain["modes"]
+                or explain["statements"] != ["query", "insert", "update", "delete"] or re.findall(r"^\s*case\s+(\w+)\(\w+\)$", explain_source, re.M) != explain["statements"]
+                or explain["nativeCases"] != ["f2b-explain-plan-index", "f2b-explain-program", "f2b-explain-insert", "f2b-explain-update", "f2b-explain-delete", "f2b-explain-missing-table"]):
+            raise RuntimeError("F2B EXPLAIN ledger differs from its admitted scope")
         report["f2bFeatures"] = {"tableIndexForms": f2b["tableIndex"]["forms"], "extendedJoinForms": expected_joins,
                                  "expressionSubqueries": subqueries["forms"],
                                  "derivedSources": derived["forms"],
@@ -199,6 +206,7 @@ def main():
                                  "valuesShape": values["shape"],
                                  "withForms": with_select["forms"],
                                  "commonQueryRoles": common["roles"],
+                                 "explain": explain,
                                  "scope": f2b["scope"]}
         f2c = json.loads((ROOT / "Specification/F2C-FEATURES.json").read_text())
         aggregate = f2c["aggregateFilter"]

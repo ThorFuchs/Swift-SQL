@@ -140,6 +140,29 @@ precondition(result.sql == "WITH \"old\" (\"id\") AS (SELECT \"id\" FROM \"peopl
 precondition(result.bindings == [.integer(90)])
 ```
 
+## Explaining a statement
+
+``Explain`` shows how SQLite would run a query or a change, for example whether
+it uses an index. SQLite only compiles the statement, so explaining a DELETE
+deletes nothing. The result is a ``RenderedSQL``. Its rows are meant for people:
+their format can change with every SQLite version, so don't parse them in an app.
+
+```swift
+import SQL
+
+let query = Select([.expression(.column(QualifiedName("name")), alias: nil)])
+    .from(TableReference(QualifiedName("people")))
+    .where(Expression.column(QualifiedName("id")).eq(Bind(.integer(7))))
+let plan = try Explain(.query(.select(query))).emit(profile: .f2b)
+precondition(plan.sql == "EXPLAIN QUERY PLAN SELECT \"name\" FROM \"people\" WHERE (\"id\" = ?1)")
+precondition(plan.bindings == [.integer(7)])
+```
+
+``ExplainMode/program`` lists the instructions of SQLite's virtual machine instead.
+Before a change, choose a profile that admits it, such as ``SQLiteProfile/f3a``.
+Some connections refuse an explained change in a read transaction, because SQLite
+reports it as a writing statement.
+
 ## FTS5 table-valued queries
 
 An FTS5 table can be used as an explicitly aliased FROM source or JOIN with

@@ -61,6 +61,21 @@ struct SQLiteEmitter {
         return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
+    mutating func emit(_ statement: Explain) throws(SQLError) -> RenderedSQL {
+        try validateLimits()
+        if let error = statement.diagnostic { throw error }
+        guard profile.admits(.explain) else { throw .unsupportedFeature(.explain) }
+        try visit(); try write(statement.mode.rawValue); try write(" ")
+        // The statement appends to the same buffers and budgets.
+        switch statement.statement {
+        case .query(let query): try queryBody(query, expressionDepth: 1)
+        case .insert(let insert): _ = try emit(insert)
+        case .update(let update): _ = try emit(update)
+        case .delete(let delete): _ = try emit(delete)
+        }
+        return RenderedSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
+    }
+
     mutating func emit(_ statement: SchemaDrop) throws(SQLError) -> RenderedSchema {
         try validateLimits()
         if let error = statement.diagnostic { throw error }
