@@ -4,9 +4,12 @@ Until 1.0, a new minor version (0.2.0) can change the API. Patch versions (0.1.1
 
 ## Unreleased
 
+- `SchemaTable` takes table constraints: `PRIMARY KEY`, `UNIQUE` and `FOREIGN KEY` over several columns, and `CHECK`, each with an optional name. Foreign keys can be deferred to the commit.
+- `SchemaTable` takes the options `withoutRowID` and `strict`, and columns can have the type `ANY`.
 - `Insert`, `Update` and `Delete` take common table expressions with `with(_:recursive:)`.
+- `Explain` wraps a query or a change in `EXPLAIN QUERY PLAN` or `EXPLAIN`.
 - New product `SQLSQLiteResults`, behind the trait `SQLiteAdapter`: declare the result columns once with `SQLiteResultColumns`, then read the rows as typed tuples or your own structs.
-- `SQLiteFeature` and `SQLClause` have new cases, so a `switch` over them without a `default` needs them.
+- `SQLDeclaredType`, `SQLiteFeature`, `SQLClause` and `SQLError` have new cases, so a `switch` over them without a `default` needs them.
 
 ## 0.1.0
 

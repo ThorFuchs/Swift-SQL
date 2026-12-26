@@ -34,6 +34,8 @@ public enum SQLClause: String, Sendable {
     case viewColumns
     /// A CREATE TABLE column list.
     case tableColumns
+    /// The column list of a table-level key constraint.
+    case keyColumns
     /// A CREATE INDEX term list.
     case indexTerms
     /// A CREATE VIRTUAL TABLE module argument list.
@@ -128,6 +130,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case invalidUpsertSource
     /// A bound parameter cannot be stored in a schema definition.
     case schemaBindingForbidden
+    /// A foreign key names a different number of referencing and referenced columns.
+    case mismatchedForeignKeyWidth
     /// Aggregate argument ordering cannot be attached to count(*).
     case invalidAggregateOrdering
     /// SQLite does not admit aggregate argument ordering in a window call.
@@ -182,6 +186,7 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .invalidReturningWildcard: "RETURNING does not admit a qualified wildcard"
         case .invalidUpsertSource: "UPSERT is not admitted after DEFAULT VALUES"
         case .schemaBindingForbidden: "Bind parameters are not permitted in schema definitions"
+        case .mismatchedForeignKeyWidth: "Foreign key column lists differ in width"
         case .invalidAggregateOrdering: "Aggregate ordering is not admitted for count(*)"
         case .orderedWindowAggregate: "Aggregate argument ordering is not admitted in a window call"
         case .invalidRegisteredFunctionSignature: "Invalid registered scalar function argument bounds"

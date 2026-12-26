@@ -192,6 +192,13 @@ def main():
                 or common["roles"] != ["scalar", "EXISTS", "IN", "row IN", "FROM", "JOIN", "CTE body"]
                 or common["nativeCases"] != ["f2b-query-compound-in", "f2b-query-compound-scalar", "f2b-query-compound-from", "f2b-query-compound-join", "f2b-nested-with-scalar", "f2b-nested-with-from"]):
             raise RuntimeError("F2B common-query ledger differs from its admitted scope")
+        explain = f2b["explain"]
+        explain_source = (ROOT / "Sources/SQL/Syntax/Explain.swift").read_text()
+        if (explain["feature"] != "explain" or explain["rule"] != "F2B-Q18" or explain["resultType"] != "RenderedSQL"
+                or explain["modes"] != ["EXPLAIN QUERY PLAN", "EXPLAIN"] or re.findall(r'^\s*case\s+\w+\s*=\s*"([^"]+)"', explain_source, re.M) != explain["modes"]
+                or explain["statements"] != ["query", "insert", "update", "delete"] or re.findall(r"^\s*case\s+(\w+)\(\w+\)$", explain_source, re.M) != explain["statements"]
+                or explain["nativeCases"] != ["f2b-explain-plan-index", "f2b-explain-program", "f2b-explain-insert", "f2b-explain-update", "f2b-explain-delete", "f2b-explain-missing-table"]):
+            raise RuntimeError("F2B EXPLAIN ledger differs from its admitted scope")
         report["f2bFeatures"] = {"tableIndexForms": f2b["tableIndex"]["forms"], "extendedJoinForms": expected_joins,
                                  "expressionSubqueries": subqueries["forms"],
                                  "derivedSources": derived["forms"],
@@ -199,6 +206,7 @@ def main():
                                  "valuesShape": values["shape"],
                                  "withForms": with_select["forms"],
                                  "commonQueryRoles": common["roles"],
+                                 "explain": explain,
                                  "scope": f2b["scope"]}
         f2c = json.loads((ROOT / "Specification/F2C-FEATURES.json").read_text())
         aggregate = f2c["aggregateFilter"]
@@ -471,7 +479,7 @@ def main():
         constraint_cases = [{"case": name, "sql": sql} for name, sql in re.findall(r'^\s*case\s+(\w+)\s*=\s*"([^"]+)"', constraints_source, re.M)]
         if (create_table["feature"] != "schemaCreateTable" or create_table["rule"] != "F3B-D04"
                 or create_table["forms"] != ["optional TEMP", "optional IF NOT EXISTS", "nonempty ordered columns", "optional declared type", "ordered basic column constraints"]
-                or create_table["types"] != [{"case": "integer", "sql": "INTEGER"}, {"case": "real", "sql": "REAL"}, {"case": "text", "sql": "TEXT"}, {"case": "blob", "sql": "BLOB"}, {"case": "numeric", "sql": "NUMERIC"}]
+                or create_table["types"] != [{"case": "integer", "sql": "INTEGER"}, {"case": "real", "sql": "REAL"}, {"case": "text", "sql": "TEXT"}, {"case": "blob", "sql": "BLOB"}, {"case": "numeric", "sql": "NUMERIC"}, {"case": "any", "sql": "ANY"}]
                 or create_table["constraints"] != [{"case": "primaryKey", "sql": "PRIMARY KEY"}, {"case": "notNull", "sql": "NOT NULL"}, {"case": "unique", "sql": "UNIQUE"}]
                 or declared_cases != create_table["types"] or constraint_cases != create_table["constraints"]
                 or create_table["bindings"] != "forbidden" or create_table["resultType"] != "RenderedSchema"
@@ -516,6 +524,19 @@ def main():
                 or generated["nativeCases"] != ["f3b-generated-virtual", "f3b-generated-stored", "f3b-generated-subquery", "f3b-generated-nondeterministic", "f3b-generated-default", "f3b-generated-only"]
                 or "public struct SchemaGenerated:" not in table_source):
             raise RuntimeError("F3B generated-column ledger differs from its declared forms")
+        table_constraints = f3b["tableConstraints"]
+        constraint_source = (ROOT / "Sources/SQL/Syntax/SchemaTableConstraint.swift").read_text()
+        kinds_source = constraint_source.split("public enum SchemaTableConstraint:", 1)[1].split("\n}", 1)[0]
+        table_options = f3b["tableOptions"]
+        emitter = (ROOT / "Sources/SQL/Emission/SQLiteEmitter.swift").read_text()
+        if (table_constraints["feature"] != "schemaTableConstraints" or table_constraints["rule"] != "F3B-D11"
+                or re.findall(r"^\s*case\s+(\w+)\(", kinds_source, re.M) != table_constraints["kinds"]
+                or table_constraints["kinds"] != ["primaryKey", "unique", "check", "foreignKey"]
+                or table_constraints["nativeCases"] != ["f3b-constraint-primary-key", "f3b-constraint-unique", "f3b-constraint-check", "f3b-constraint-check-subquery", "f3b-constraint-foreign-key", "f3b-constraint-foreign-key-implicit", "f3b-constraint-foreign-key-deferred", "f3b-constraint-missing-column", "f3b-constraint-two-primary-keys"]
+                or table_options["feature"] != "schemaTableOptions" or table_options["rule"] != "F3B-D12"
+                or table_options["options"] != ["WITHOUT ROWID", "STRICT"] or '" WITHOUT ROWID"' not in emitter or '" STRICT"' not in emitter
+                or table_options["nativeCases"] != ["f3b-option-without-rowid", "f3b-option-without-rowid-no-key", "f3b-option-strict", "f3b-option-strict-untyped", "f3b-option-strict-numeric", "f3b-option-both", "f3b-option-any-not-strict"]):
+            raise RuntimeError("F3B table constraint and option ledger differs from its declared forms")
         create_index = f3b["createIndex"]
         index_source = (ROOT / "Sources/SQL/Syntax/SchemaIndex.swift").read_text()
         direction_source = select_source.split("public enum SortDirection:", 1)[1].split("}", 1)[0]

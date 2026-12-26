@@ -68,6 +68,10 @@ precondition(renderedIndexWitness.sql == "CREATE UNIQUE INDEX \"idx\" ON \"peopl
 let generatedWitness = SchemaGenerated(.binary(.column(QualifiedName("n")), .multiply, .literal(.integer(2))), storage: .virtual)
 let generatedTableWitness = try SchemaTable(QualifiedName("items"), columns: [SchemaColumn(Identifier("n")), SchemaColumn(Identifier("g"), generated: generatedWitness)]).emit(profile: .f3b)
 precondition(generatedTableWitness.sql == "CREATE TABLE \"items\" (\"n\", \"g\" GENERATED ALWAYS AS ((\"n\" * 2)) VIRTUAL)" && generatedTableWitness.bindings.isEmpty)
+let constrainedTableWitness = try SchemaTable(QualifiedName("t"), columns: [SchemaColumn(Identifier("a"), type: .integer), SchemaColumn(Identifier("b"), type: .any)],
+    constraints: [.primaryKey([SchemaKeyColumn(Identifier("a")), SchemaKeyColumn(Identifier("b"))]), .foreignKey(SchemaForeignKey([Identifier("a")], references: Identifier("p")))],
+    withoutRowID: true, strict: true).emit(profile: .f3b)
+precondition(constrainedTableWitness.sql == "CREATE TABLE \"t\" (\"a\" INTEGER, \"b\" ANY, PRIMARY KEY (\"a\", \"b\"), FOREIGN KEY (\"a\") REFERENCES \"p\") WITHOUT ROWID, STRICT" && constrainedTableWitness.bindings.isEmpty)
 let checkWitness = SchemaCheck(.binary(.column(QualifiedName("n")), .greaterThan, .literal(.integer(0))), name: Identifier("positive"))
 let checkedTableWitness = try SchemaTable(QualifiedName("items"), columns: [SchemaColumn(Identifier("n"), type: .integer, check: checkWitness)]).emit(profile: .f3b)
 precondition(checkedTableWitness.sql == "CREATE TABLE \"items\" (\"n\" INTEGER CONSTRAINT \"positive\" CHECK ((\"n\" > 0)))" && checkedTableWitness.bindings.isEmpty)

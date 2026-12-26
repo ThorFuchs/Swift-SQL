@@ -10,6 +10,8 @@ public enum SQLDeclaredType: String, Sendable {
     case blob = "BLOB"
     /// NUMERIC declared type.
     case numeric = "NUMERIC"
+    /// ANY declared type. STRICT tables store such values unchanged; other tables apply NUMERIC affinity.
+    case any = "ANY"
 }
 
 /// A basic structured column constraint. SQLite determines its native effects.
@@ -158,33 +160,40 @@ public struct SchemaColumn: Sendable {
     }
 }
 
-/// An immutable CREATE TABLE statement with structured column definitions.
+/// An immutable CREATE TABLE statement with structured columns, table constraints and options.
 public struct SchemaTable: Sendable {
     /// A one- or two-component table name.
     public let name: QualifiedName
     /// Nonempty bounded column definitions in source order.
     public let columns: [SchemaColumn]
+    /// Table constraints in source order.
+    public let constraints: [SchemaTableConstraint]
     /// Whether SQLite should create a temporary table.
     public let temporary: Bool
     /// Whether SQLite should apply IF NOT EXISTS.
     public let ifNotExists: Bool
+    /// Whether the table omits the rowid. SQLite then requires a primary key.
+    public let withoutRowID: Bool
+    /// Whether SQLite should enforce declared types. Every column then needs a type other than NUMERIC.
+    public let strict: Bool
     /// The first construction diagnostic, if any.
     public let diagnostic: SQLError?
 
     private init(error: SQLError) {
-        name = QualifiedName(""); columns = []; temporary = false; ifNotExists = false; diagnostic = error
+        name = QualifiedName(""); columns = []; constraints = []; temporary = false; ifNotExists = false; withoutRowID = false; strict = false; diagnostic = error
     }
 
-    private init(name: QualifiedName, columns: [SchemaColumn], temporary: Bool, ifNotExists: Bool) {
-        self.name = name; self.columns = columns; self.temporary = temporary; self.ifNotExists = ifNotExists; diagnostic = nil
+    private init(name: QualifiedName, columns: [SchemaColumn], constraints: [SchemaTableConstraint], temporary: Bool, ifNotExists: Bool, withoutRowID: Bool, strict: Bool) {
+        self.name = name; self.columns = columns; self.constraints = constraints; self.temporary = temporary; self.ifNotExists = ifNotExists
+        self.withoutRowID = withoutRowID; self.strict = strict; diagnostic = nil
     }
 
-    /// Constructs CREATE TABLE with a nonempty bounded list of columns.
-    public init(_ name: QualifiedName, columns: [SchemaColumn], temporary: Bool = false, ifNotExists: Bool = false) {
+    /// Constructs CREATE TABLE with a nonempty bounded list of columns and optional table constraints.
+    public init(_ name: QualifiedName, columns: [SchemaColumn], constraints: [SchemaTableConstraint] = [], temporary: Bool = false, ifNotExists: Bool = false, withoutRowID: Bool = false, strict: Bool = false) {
         guard !name.parts.isEmpty, name.parts.count <= 2 else { self.init(error: .invalidQualification(.schemaObject, components: name.parts.count)); return }
         guard !columns.isEmpty else { self.init(error: .emptyClause(.tableColumns)); return }
-        guard columns.count <= SyntaxLimits.maximumClauseItems else { self.init(error: .limitExceeded(.clauseItems)); return }
-        var nodes = 2
+        guard columns.count <= SyntaxLimits.maximumClauseItems, constraints.count <= SyntaxLimits.maximumClauseItems else { self.init(error: .limitExceeded(.clauseItems)); return }
+        var nodes = 2 + (withoutRowID ? 1 : 0) + (strict ? 1 : 0)
         for column in columns {
             if let error = column.diagnostic { self.init(error: error); return }
             guard nodes < SyntaxLimits.maximumNodes else { self.init(error: .limitExceeded(.nodes)); return }
@@ -212,7 +221,14 @@ public struct SchemaTable: Sendable {
             guard additional <= SyntaxLimits.maximumNodes - nodes else { self.init(error: .limitExceeded(.nodes)); return }
             nodes += additional
         }
-        self.init(name: name, columns: columns, temporary: temporary, ifNotExists: ifNotExists)
+        for constraint in constraints {
+            do throws(SQLError) {
+                let count = try constraint.nodeCount()
+                guard count <= SyntaxLimits.maximumNodes - nodes else { throw .limitExceeded(.nodes) }
+                nodes += count
+            } catch { self.init(error: error); return }
+        }
+        self.init(name: name, columns: columns, constraints: constraints, temporary: temporary, ifNotExists: ifNotExists, withoutRowID: withoutRowID, strict: strict)
     }
 
     /// Emits schema SQL without granting execution authority.
