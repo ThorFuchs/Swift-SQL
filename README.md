@@ -65,13 +65,12 @@ to distinguish it from `Foundation.Expression`.
 | Functions | Scalar, math, date and time, aggregates with FILTER and ORDER BY, window functions with frames, JSON, FTS5 auxiliary functions, SQLite-Vector's full scan |
 | Changes | INSERT from values or a query, upsert, UPDATE with FROM, DELETE, RETURNING, each after an optional `WITH` |
 | Inspection | EXPLAIN and EXPLAIN QUERY PLAN for queries and changes |
-| Schema | CREATE TABLE with column constraints and generated columns, CREATE TABLE AS, ALTER TABLE, indexes, views, FTS5 tables, DROP |
+| Schema | CREATE TABLE with column and table constraints, generated columns, STRICT and WITHOUT ROWID, CREATE TABLE AS, ALTER TABLE, indexes, views, FTS5 tables, DROP |
 | Authoring | Typed descriptors, KeyPath lookup, role-checked builder, host if/else/for and immutable modifiers |
 | Output | One SQL string plus separate, numbered, occurrence-ordered bindings |
 
-Not there yet: table constraints, STRICT and WITHOUT
-ROWID tables, triggers, result decoding and schema macros. Transactions,
-PRAGMA and maintenance commands stay with the consumer. The
+Not there yet: triggers, result decoding and schema macros.
+Transactions, PRAGMA and maintenance commands stay with the consumer. The
 [family ledger](Handoff/FAMILY-LEDGER.json) lists the admitted and missing forms
 of every statement, and [Evidence](Evidence) what was checked against SQLite.
 
