@@ -1,0 +1,47 @@
+{
+  "wave": "F5",
+  "status": "PARTIAL",
+  "scope": "Release-candidate checks that no other receipt covers",
+  "sourceCommit": "687b9661a2ced1b2b83d15f691d3d35e4ddb3172",
+  "recordedOn": "2026-12-27",
+  "swift": "6.4.2",
+  "wasiConsumer": {
+    "status": "PASS",
+    "configuration": "release",
+    "target": "wasm32 WASI",
+    "runtime": "WasmKit 0.3.1",
+    "sdkID": "swift-6.4.2-RELEASE_wasm",
+    "sdkArchiveSHA256": "83baca83553f8c443cda7b84800912e6e709c3acd2e7ebf277794ca5836c0da5",
+    "exitCode": 0,
+    "wasmBytes": 9151319,
+    "wasmSHA256": "7933e37a7cacb08f3150a53d2f341cc992a2f9de6b47e88756a3accd3e79a6e1",
+    "witness": "Tools/ConsumerWitness; not a native database test"
+  },
+  "emissionSince010": {
+    "status": "PASS",
+    "method": "Tools/OracleFixtures built and run at tag 0.1.0 and at the source commit; every fixture compared by ID",
+    "fixturesAt010": 279,
+    "fixturesNow": 315,
+    "missing": 0,
+    "changed": 0
+  },
+  "apiSince010": {
+    "command": "swift package diagnose-api-breaking-changes 0.1.0 --targets SQL",
+    "removedDeclarations": [
+      "SchemaTable.init(_:columns:temporary:ifNotExists:), replaced by one with more defaulted parameters"
+    ],
+    "newEnumCases": [
+      "SQLiteFeature.explain",
+      "SQLiteFeature.withChanges",
+      "SQLiteFeature.schemaTableConstraints",
+      "SQLiteFeature.schemaTableOptions",
+      "SQLClause.keyColumns",
+      "SQLClause.with",
+      "SQLError.mismatchedForeignKeyWidth",
+      "SchemaAlterOperation.addColumn",
+      "SQLDeclaredType.any",
+      "SchemaColumnConstraint.autoincrementPrimaryKey",
+      "SchemaDefault.expression"
+    ]
+  }
+}

@@ -11,12 +11,12 @@
     "native SQL oracle on this lane",
     "release"
   ],
-  "recordedAtUTC": "2026-12-24T18:13:53.946352+00:00",
+  "recordedAtUTC": "2026-12-27T03:51:53.041896+00:00",
   "simulator": {
     "name": "iPhone 18 Pro Max",
     "runtime": "27.2"
   },
-  "sourceCommit": "13b791e2852ac6bd4e96e23d0d328956b87de9b2",
+  "sourceCommit": "687b9661a2ced1b2b83d15f691d3d35e4ddb3172",
   "sqlite": {
     "compileOptions": [
       "ATOMIC_INTRINSICS=1",
@@ -101,7 +101,7 @@
   "steps": [
     {
       "exitCode": 0,
-      "logSHA256": "72e02e0bf156b6abc2ffbdcee296457f093cf8e78f7febed85206845a7673517",
+      "logSHA256": "d3e23269d1476be8364341f86c8862c99acdb26ef3d2319d312bf8eb53cf5874",
       "name": "commit"
     },
     {
@@ -136,62 +136,62 @@
     },
     {
       "exitCode": 0,
-      "logSHA256": "52a34d853efc6ce85923715f6c1db77ab8da1aace7a74a71ea2cba0f0eca1bb0",
+      "logSHA256": "39d9b5048addecb285f1bf64c80870dc3f715d707bac1b919ea7109c883243b0",
       "name": "core-schemes"
     },
     {
       "exitCode": 0,
-      "logSHA256": "ccbeca34f158d8bb3743b26bdea48326f14835f7af8ef192fb62d1738f6ff9cd",
+      "logSHA256": "352b13e04e39cf31435869b138b548821b29f86537a2005f124ea225ba0c2da4",
       "name": "core-simulator-debug"
     },
     {
       "exitCode": 0,
-      "logSHA256": "baa0dbfdb696dfc1be530d87613e8c8fcc9179e63f7f6a6abcb23a4a4698e9d8",
+      "logSHA256": "9f803c1c521d757e28168a34cc72c80ba245036f307f4abed48209878cd24b98",
       "name": "core-simulator-debug-summary"
     },
     {
       "exitCode": 0,
-      "logSHA256": "373048c6ae8d9b0039e568631d138b2947bd37ed69df17c5f00ea3364cfa253a",
+      "logSHA256": "cd01e77b1b2bed9a5a438603f333537aeb97c5f78f59dc6a9844a6934b22eae2",
       "name": "core-simulator-release"
     },
     {
       "exitCode": 0,
-      "logSHA256": "7bc1ceba45b0f3c73815001ebbef0071f2b92748ed93785922b0ddd87a7a815d",
+      "logSHA256": "a96a6816e9504daf5c066bed430b02e869f7de22f5a23e2f4c80da72fa4734cd",
       "name": "core-simulator-release-summary"
     },
     {
       "exitCode": 0,
-      "logSHA256": "56061a77d227884e437f640f9af9662732661e8917c33498e18e2d83b9f629d2",
+      "logSHA256": "4901e95e35bbefa0e268c0372f67a09e14797613f3bd09d353dd5245b80c1efe",
       "name": "core-device-release"
     },
     {
       "exitCode": 0,
-      "logSHA256": "aef8e62a063cbc0308128814fe28982986db32a6db1e0a3e54e9e1e3e5c88e32",
+      "logSHA256": "0c84a5094b79db0872e04e6dbb2caba2f1338b0c6985f0cac0c5795ec9dfb3ab",
       "name": "adapter-schemes"
     },
     {
       "exitCode": 0,
-      "logSHA256": "733bb9d5b0a091f42783fa90cfd500c2fe1c7e72a44ea0f6cd3d707e40676dd7",
+      "logSHA256": "56041ece546b34d983e90c9220cb6d1cf127ffd865bebac7169363872a5cfb5f",
       "name": "adapter-simulator-debug"
     },
     {
       "exitCode": 0,
-      "logSHA256": "9623fa5cffff348248fe2ac086b467c34da9c7baab764c7b84ac96299e5187c2",
+      "logSHA256": "7826a26d60ceab15005091215678bfdd38c0a73958dcc780d53e72cb2ed97fb9",
       "name": "adapter-simulator-debug-summary"
     },
     {
       "exitCode": 0,
-      "logSHA256": "0cfb79e861cf36016cd608c6e6dfb15f7019cbbc98490a5656c486c780ac38dc",
+      "logSHA256": "1d48210796ee14abcc031d23614612f2ee96b876c63f391affb9e806c43344c9",
       "name": "adapter-simulator-release"
     },
     {
       "exitCode": 0,
-      "logSHA256": "ff173f8473235a1bfc3c21da185a7f2580fcfe9ac6f3278d29edd803d4abffb1",
+      "logSHA256": "94ef12bc9de9fc3666e411d372643cf8238f35bce4eabc8e8e004a22c9d298b9",
       "name": "adapter-simulator-release-summary"
     },
     {
       "exitCode": 0,
-      "logSHA256": "8fed7d7b6dfe43d7a88675c213702bfc1607877c314aa6e54c02ac18604912ae",
+      "logSHA256": "fe540449c6b54fd38159ed4f0d7b733d2948af66f9e205b3f37bb3ad0eabb6ae",
       "name": "adapter-device-release"
     },
     {
@@ -207,10 +207,10 @@
   ],
   "swift": "swift-driver version: 1.168.6 Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.0.0",
   "tests": {
-    "adapter-simulator-debug": 17,
-    "adapter-simulator-release": 17,
-    "core-simulator-debug": 118,
-    "core-simulator-release": 118
+    "adapter-simulator-debug": 22,
+    "adapter-simulator-release": 22,
+    "core-simulator-debug": 140,
+    "core-simulator-release": 140
   },
   "xcode": "Xcode 27.2\nBuild version 27B52"
 }
