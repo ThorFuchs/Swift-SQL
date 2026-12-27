@@ -3142,7 +3142,7 @@
       "originalStage": "Deferred",
       "workPackage": "LATER",
       "status": "DEFERRED",
-      "note": "DataFusion was checked for feasibility in F5 (Documentation/DATAFUSION-FEASIBILITY.md): possible for a common subset with its own profile, not built. Alternative kernels remain separate.",
+      "note": "DataFusion was checked for feasibility in F5 (Documentation/DATAFUSION-FEASIBILITY.md): possible for a common subset with its own profile, not planned. Alternative kernels remain separate.",
       "admittedSubforms": [],
       "remainingSubforms": [],
       "profileEvidence": []

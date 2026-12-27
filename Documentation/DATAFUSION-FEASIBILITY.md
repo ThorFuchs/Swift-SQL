@@ -7,8 +7,10 @@ Swift-SQL doesn't support DataFusion, and this document doesn't change that.
 SQLite must not simply be sent to DataFusion: some statements run there without an error and
 return other results.
 
-**Recommendation:** don't build it now. Start when a consumer needs it, with the small
-subset below.
+**Recommendation:** don't build it. DataFusion is written in Rust and would need its own
+bridge to Swift. For analytics on Apple platforms an engine in C or C++, such as DuckDB, is
+the closer candidate, because Xcode can build it directly. Whether Swift-SQL should write SQL
+for DuckDB is a separate question with its own comparison.
 
 ## What was measured
 
@@ -65,7 +67,7 @@ These matter most, because nothing fails:
   the same name, every selected column must be grouped, and a bound value sometimes needs a
   `CAST` because its type isn't known. Dividing by zero is an error instead of NULL.
 
-## What support would take
+## What support would still take
 
 1. A separate profile that admits only the forms above and refuses the rest. It must not
    reuse the SQLite profiles.
