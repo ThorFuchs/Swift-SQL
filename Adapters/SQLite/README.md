@@ -8,7 +8,7 @@ the default graph of the SQL core stays empty. Swift-SQLite is required
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ThorFuchs/Swift-SQL.git", from: "0.1.0",
+    .package(url: "https://github.com/ThorFuchs/Swift-SQL.git", from: "0.2.0",
              traits: ["SQLiteAdapter"]),
 ],
 targets: [
