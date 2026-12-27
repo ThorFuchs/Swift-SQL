@@ -7,7 +7,7 @@ SQLite emitter. SQL semantics stay explicit; execution belongs to the consumer.
 **Before 1.0.** A new minor version can change the API, see the [changelog](CHANGELOG.md).
 
 ```swift
-.package(url: "https://github.com/ThorFuchs/Swift-SQL.git", from: "0.1.0")
+.package(url: "https://github.com/ThorFuchs/Swift-SQL.git", from: "0.2.0")
 ```
 
 Swift tools 6.4, Swift 6 language mode. Library product and module: `SQL`.
