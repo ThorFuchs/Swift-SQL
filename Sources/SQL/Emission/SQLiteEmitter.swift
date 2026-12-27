@@ -753,10 +753,10 @@ struct SQLiteEmitter {
             case (.leftOuter, .on), (.leftOuter, .using), (.right, .on), (.right, .using),
                  (.rightOuter, .on), (.rightOuter, .using), (.full, .on), (.full, .using),
                  (.fullOuter, .on), (.fullOuter, .using), (.natural, .none), (.naturalLeft, .none),
-                 (.naturalRight, .none), (.naturalFull, .none): break
+                 (.naturalRight, .none), (.naturalFull, .none), (.comma, .none): break
             default: return then(.fail(.invalidJoinConstraint))
             }
-            then(.write(" "))
+            if kind != .comma { then(.write(" ")) }
             then(.write(kind.rawValue))
             then(.write(" "))
             switch contribution {

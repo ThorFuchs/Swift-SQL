@@ -356,6 +356,9 @@ do {
     _ = try Select { AggregateCall.countAll().filter(Bind(.integer(1))) }.emit(profile: .f2b)
     fatalError("Expected F2B aggregate FILTER rejection")
 } catch SQLError.unsupportedFeature(.aggregateFilter) {}
+let commaSources = try Select { AllColumns() }.from(TableReference(QualifiedName("a")))
+    .join(Join(.comma, TableReference(QualifiedName("b")), constraint: .none)).emit(profile: .f2b)
+precondition(commaSources.sql == "SELECT * FROM \"a\", \"b\"")
 let commonQuery: Query = .compound(CompoundSelect(Select { Bind(.integer(1)) })
     .appending(.unionAll, Select { Bind(.integer(2)) }))
 let nestedCompound = try Select { Bind(.integer(2)).inSubquery(commonQuery) }.emit(profile: .f2b)
