@@ -634,6 +634,25 @@ def reference_cases():
             "SELECT n FROM sort_numbers NATURAL FULL JOIN join_numbers ORDER BY n",
             [], [(1,), (2,), (3,)],
         ),
+        "f2b-comma-from": (
+            "SELECT l.n, r.n FROM sort_numbers l, join_numbers r WHERE l.n<r.n ORDER BY l.n, r.n",
+            [], [(1, 2), (1, 3), (2, 3)],
+        ),
+        "f2b-comma-left-join": (
+            "SELECT l.n, r.n, x.n FROM sort_numbers l, join_numbers r LEFT JOIN join_numbers x ON x.n=l.n ORDER BY l.n, r.n",
+            [], [(1, 2, None), (1, 3, None), (2, 2, 2), (2, 3, 2)],
+        ),
+        "f2b-comma-right-join": (
+            "SELECT l.n, r.n, x.n FROM sort_numbers l, join_numbers r RIGHT JOIN join_numbers x ON x.n=l.n ORDER BY x.n, r.n",
+            [], [(2, 2, 2), (2, 3, 2), (None, None, 3)],
+        ),
+        "f2b-comma-derived": (
+            "SELECT t.n, q.m FROM sort_numbers t, (SELECT ? AS m) q WHERE t.n=?", [9, 2], [(2, 9)],
+        ),
+        "f2b-comma-json-each": (
+            "SELECT t.n, j.value FROM sort_numbers t, json_each(json_array(t.n, t.n+?)) j ORDER BY t.n, j.key",
+            [10], [(1, 1), (1, 11), (2, 2), (2, 12)],
+        ),
         "f2b-indexed-by": (
             "SELECT e.x FROM expression_data AS e INDEXED BY expression_xy WHERE e.x+e.y=? ORDER BY e.x",
             [3], [(1,), (2,)],

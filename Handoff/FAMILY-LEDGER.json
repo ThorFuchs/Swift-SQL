@@ -942,17 +942,23 @@
       "form": "Comma-separated FROM",
       "originalStage": "F2",
       "workPackage": "F2B",
-      "status": "HOLD",
-      "note": "Absent from the F1 closed query or expression vocabulary; implement and qualify in F2B before admission. No native support or execution authority is claimed.",
-      "admittedSubforms": [],
+      "status": "PARTIAL",
+      "note": "F2B admits a comma between admitted sources; SQLite reads it with the precedence of a join keyword and plans the source order.",
+      "admittedSubforms": [
+        "Comma between named, derived, VALUES and table-function sources, mixed with other joins"
+      ],
       "remainingSubforms": [
-        "Multiple comma-separated FROM relations and their precedence relative to joins"
+        "A comma with ON or USING, and parenthesized join groups"
       ],
       "profileEvidence": [
         "Specification/Swift-SQL-F1.html#F1-G01",
         "Sources/SQL/Syntax/Select.swift",
         "Sources/SQL/Syntax/Expression.swift",
-        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)"
+        "https://www.sqlite.org/lang_select.html (accessed 2026-12-16; SHA256 770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0)",
+        "Specification/Swift-SQL-F2B.html#F2B-Q19",
+        "Specification/F2B-FEATURES.json",
+        "Tests/SQLTests/EmitterTests.swift:f2bCommaSeparatesSourcesInOrder",
+        "Tools/sqlite_oracle.py:f2b-comma-from,f2b-comma-left-join,f2b-comma-right-join,f2b-comma-derived,f2b-comma-json-each"
       ]
     },
     {

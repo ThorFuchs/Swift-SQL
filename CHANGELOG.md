@@ -2,6 +2,10 @@
 
 Until 1.0, a new minor version (0.2.0) can change the API. Patch versions (0.1.1) don't.
 
+## Unreleased
+
+- Sources in `FROM` can be separated by a comma, with the join kind `.comma`. `JoinKind` has this new case, so a `switch` over it without a `default` needs it.
+
 ## 0.2.0
 
 More schema statements, `EXPLAIN` and typed query results. Statements written for 0.1.0 emit the same SQL as before.

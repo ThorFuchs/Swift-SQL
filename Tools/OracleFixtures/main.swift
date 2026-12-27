@@ -980,6 +980,31 @@ private func fixtures() throws -> [Fixture] {
             .from(table("sort_numbers"))
             .join(Join(.naturalFull, table("join_numbers"), constraint: .none))
             .orderBy([OrderingTerm(.expression(column("n")))]), profile: .f2b),
+        Fixture("f2b-comma-from", Select([item(column("l", "n")), item(column("r", "n"))])
+            .from(table("sort_numbers", as: "l"))
+            .join(Join(.comma, table("join_numbers", as: "r"), constraint: .none))
+            .where(.binary(column("l", "n"), .lessThan, column("r", "n")))
+            .orderBy([OrderingTerm(.expression(column("l", "n"))), OrderingTerm(.expression(column("r", "n")))]), profile: .f2b),
+        Fixture("f2b-comma-left-join", Select([item(column("l", "n")), item(column("r", "n")), item(column("x", "n"))])
+            .from(table("sort_numbers", as: "l"))
+            .join(Join(.comma, table("join_numbers", as: "r"), constraint: .none))
+            .join(Join(.left, table("join_numbers", as: "x"),
+                       constraint: .on(.binary(column("x", "n"), .equal, column("l", "n")))))
+            .orderBy([OrderingTerm(.expression(column("l", "n"))), OrderingTerm(.expression(column("r", "n")))]), profile: .f2b),
+        Fixture("f2b-comma-right-join", Select([item(column("l", "n")), item(column("r", "n")), item(column("x", "n"))])
+            .from(table("sort_numbers", as: "l"))
+            .join(Join(.comma, table("join_numbers", as: "r"), constraint: .none))
+            .join(Join(.right, table("join_numbers", as: "x"),
+                       constraint: .on(.binary(column("x", "n"), .equal, column("l", "n")))))
+            .orderBy([OrderingTerm(.expression(column("x", "n"))), OrderingTerm(.expression(column("r", "n")))]), profile: .f2b),
+        Fixture("f2b-comma-derived", Select([item(column("t", "n")), item(column("q", "m"))])
+            .from(table("sort_numbers", as: "t"))
+            .join(.comma, Select([item(.bind(.integer(9)), as: "m")]), as: Identifier("q"), constraint: .none)
+            .where(.binary(column("t", "n"), .equal, .bind(.integer(2)))), profile: .f2b),
+        Fixture("f2b-comma-json-each", Select([item(column("t", "n")), item(column("j", "value"))])
+            .from(table("sort_numbers", as: "t"))
+            .join(.comma, JSONTableFunction.each, arguments: [.call(JSONFunction.array, [column("t", "n"), .binary(column("t", "n"), .add, .bind(.integer(10)))])], as: Identifier("j"), constraint: .none)
+            .orderBy([OrderingTerm(.expression(column("t", "n"))), OrderingTerm(.expression(column("j", "key")))]), profile: .f2d),
         Fixture("f2b-indexed-by", Select([item(column("e", "x"))])
             .from(TableReference(QualifiedName("expression_data"), alias: Identifier("e"), index: .indexedBy(Identifier("expression_xy"))))
             .where(.binary(.binary(column("e", "x"), .add, column("e", "y")), .equal, .bind(.integer(3))))

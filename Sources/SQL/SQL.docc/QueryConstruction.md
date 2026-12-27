@@ -253,6 +253,23 @@ precondition(result.sql == "SELECT * FROM \"a\" FULL JOIN \"b\" USING (\"id\")")
 precondition(result.bindings.isEmpty)
 ```
 
+The same profile separates sources with a comma: use ``JoinKind/comma`` and
+put the condition into WHERE. SQLite reads commas and join keywords from left
+to right, so the ON of a later join can name every earlier source.
+
+```swift
+import SQL
+
+let left = Expression.column(QualifiedName([Identifier("a"), Identifier("id")]))
+let right = Expression.column(QualifiedName([Identifier("b"), Identifier("id")]))
+let query = Select { AllColumns() }
+    .from(TableReference(QualifiedName("a")))
+    .join(Join(.comma, TableReference(QualifiedName("b")), constraint: .none))
+    .where(left.eq(right))
+let result = try query.emit(profile: .f2b)
+precondition(result.sql == "SELECT * FROM \"a\", \"b\" WHERE (\"a\".\"id\" = \"b\".\"id\")")
+```
+
 ## Explicit table index requirements
 
 The experimental F2B syntax profile adds a named index requirement or

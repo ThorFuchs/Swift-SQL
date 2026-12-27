@@ -1137,6 +1137,43 @@ func f2bExtendedJoinsEnforceKindsAndConstraints() throws {
 }
 
 @Test
+func f2bCommaSeparatesSourcesInOrder() throws {
+    let a = TableReference(QualifiedName("a"))
+    let b = TableReference(QualifiedName("b"), alias: Identifier("x"))
+    let values = ValuesQuery([[.bind(.integer(1))]])
+    let condition = Expression.binary(.column(QualifiedName("n")), .equal, .bind(.integer(2)))
+    let query = Select { AllColumns() }.from(a)
+        .join(Join(.comma, b, constraint: .none))
+        .join(.comma, values, as: Identifier("v"), constraint: .none)
+        .join(Join(.left, a, constraint: .on(condition)))
+        .where(.binary(.column(QualifiedName("m")), .equal, .bind(.integer(3))))
+    let result = try query.emit(profile: .f2b)
+    #expect(result.sql == "SELECT * FROM \"a\", \"b\" AS \"x\", (VALUES (?1)) AS \"v\" LEFT JOIN \"a\" ON (\"n\" = ?2) WHERE (\"m\" = ?3)")
+    #expect(result.bindings == [.integer(1), .integer(2), .integer(3)])
+    #expect(try query.emit(profile: .f2b, limits: SQLLimits(sqlBytes: result.sql.utf8.count)).sql == result.sql)
+    #expect(throws: SQLError.limitExceeded(.sqlBytes)) {
+        try query.emit(profile: .f2b, limits: SQLLimits(sqlBytes: result.sql.utf8.count - 1))
+    }
+}
+
+@Test
+func f2bCommaRejectsConstraintsAndOtherProfiles() throws {
+    let a = TableReference(QualifiedName("a"))
+    let base = Select { AllColumns() }.from(a)
+    #expect(throws: SQLError.unsupportedFeature(.extendedJoins)) {
+        try base.join(Join(.comma, a, constraint: .none)).emit()
+    }
+    for constraint in [JoinConstraint.on(.bind(.integer(1))), .using([Identifier("n")])] {
+        #expect(throws: SQLError.invalidJoinConstraint) {
+            try base.join(Join(.comma, a, constraint: constraint)).emit(profile: .f2b)
+        }
+    }
+    #expect(throws: SQLError.joinWithoutFrom) {
+        try Select { AllColumns() }.join(Join(.comma, a, constraint: .none)).emit(profile: .f2b)
+    }
+}
+
+@Test
 func f2bTableIndexPreservesQuotingAliasAndProfile() throws {
     let source = TableReference(QualifiedName([Identifier("main"), Identifier("expression_data")]),
                                 alias: Identifier("e"), index: .indexedBy(Identifier("index\"name")))
