@@ -5,15 +5,15 @@
   "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
   "lane": "macos",
   "macOS": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434",
-  "newestSwiftSQLite": "bf4401e491a0c50d6109c6033e9eb8519f54b07a",
+  "newestSwiftSQLite": "621dac8c14b22851e10bd6dd3e9a7ee6d3746868",
   "notAdmitted": [
     "physical iOS devices",
     "minimum OS runtimes unless observed",
     "native SQL oracle on this lane",
     "release"
   ],
-  "recordedAtUTC": "2026-12-24T19:15:37.240478+00:00",
-  "sourceCommit": "13b791e2852ac6bd4e96e23d0d328956b87de9b2",
+  "recordedAtUTC": "2026-12-27T03:53:19.633308+00:00",
+  "sourceCommit": "687b9661a2ced1b2b83d15f691d3d35e4ddb3172",
   "sqlite": {
     "compileOptions": [
       "ATOMIC_INTRINSICS=1",
@@ -97,7 +97,7 @@
   "steps": [
     {
       "exitCode": 0,
-      "logSHA256": "72e02e0bf156b6abc2ffbdcee296457f093cf8e78f7febed85206845a7673517",
+      "logSHA256": "d3e23269d1476be8364341f86c8862c99acdb26ef3d2319d312bf8eb53cf5874",
       "name": "commit"
     },
     {
@@ -127,37 +127,37 @@
     },
     {
       "exitCode": 0,
-      "logSHA256": "02400c5a8f3f1b80df4e24af75ee04e48b247fdcd97705d243be4ec16a5e7a9d",
+      "logSHA256": "b6bb128767b0dc27d3ff73605d7cca6ca7d066a84870599e494049e415a6a5b3",
       "name": "core-debug"
     },
     {
       "exitCode": 0,
-      "logSHA256": "65c96e7fcfd59720631f0f958d51bad5592780d12fcbdd020df75b31c31d3cc5",
+      "logSHA256": "48b24631067ca9d405ad035cc1dfb23d9dc785f09c20e95ffe8c0a8da7962785",
       "name": "adapter-debug"
     },
     {
       "exitCode": 0,
-      "logSHA256": "f03c0b526d3ffe1627d9a61b0672f444de4d637616a14cdbedb6943fc99bd7da",
+      "logSHA256": "c9640189597362605de5247c37ad6fbfb4a4724ba7d056e78f03f02d23302bc5",
       "name": "core-release"
     },
     {
       "exitCode": 0,
-      "logSHA256": "22727d00308a9640972b45156ed7185a8ff300be005a0fbf98d0a0c40a73bc9f",
+      "logSHA256": "f340f4a066f1bd3f20467383f52a2d19eb8afdd8c3f220d387741c3f251db76d",
       "name": "adapter-release"
     },
     {
       "exitCode": 0,
-      "logSHA256": "efb3f9db7a414a252b66ba0b2d53e2d1e95ff47e513a6ccac6499b845f443b2b",
+      "logSHA256": "f194b4f50166fa46a2800ebfb3d5bf23072e77d75b725903ed6085ced1507ef0",
       "name": "adapter-newest"
     },
     {
       "exitCode": 0,
-      "logSHA256": "5ade9dbf26472cbf2da80eb177239d7cdbaabc6b71bd758303a85a93ec124b65",
+      "logSHA256": "3cfbeffd19f3c7a1c2b0f6084a521aa367f197637d1eee2d12a0871fcaa38a1d",
       "name": "consumer"
     },
     {
       "exitCode": 0,
-      "logSHA256": "eed75f460291531e18585275c219e9dd75cba56aa11e37a47dc8a8a32ad98096",
+      "logSHA256": "1a7021ed1c81f4686020d69641a247ec647da26d97868c6d0c708a9cbcc3e379",
       "name": "adapter-consumer"
     },
     {
@@ -173,11 +173,11 @@
   ],
   "swift": "swift-driver version: 1.168.6 Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.0.0",
   "tests": {
-    "adapter-consumer": 17,
-    "adapter-debug": 134,
-    "adapter-release": 134,
-    "core-debug": 118,
-    "core-release": 118
+    "adapter-consumer": 22,
+    "adapter-debug": 161,
+    "adapter-release": 161,
+    "core-debug": 140,
+    "core-release": 140
   },
   "xcode": "Xcode 27.2\nBuild version 27B52"
 }

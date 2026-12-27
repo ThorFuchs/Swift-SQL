@@ -3,15 +3,15 @@
   "format": "swift-sql-platforms-v1",
   "host": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
   "lane": "linux",
-  "newestSwiftSQLite": "bf4401e491a0c50d6109c6033e9eb8519f54b07a",
+  "newestSwiftSQLite": "621dac8c14b22851e10bd6dd3e9a7ee6d3746868",
   "notAdmitted": [
     "physical iOS devices",
     "minimum OS runtimes unless observed",
     "native SQL oracle on this lane",
     "release"
   ],
-  "recordedAtUTC": "2026-12-24T18:06:17.621431+00:00",
-  "sourceCommit": "13b791e2852ac6bd4e96e23d0d328956b87de9b2",
+  "recordedAtUTC": "2026-12-26T19:04:40.654214+00:00",
+  "sourceCommit": "687b9661a2ced1b2b83d15f691d3d35e4ddb3172",
   "sqlite": {
     "compileOptions": [
       "ATOMIC_INTRINSICS=1",
@@ -66,7 +66,7 @@
   "steps": [
     {
       "exitCode": 0,
-      "logSHA256": "72e02e0bf156b6abc2ffbdcee296457f093cf8e78f7febed85206845a7673517",
+      "logSHA256": "d3e23269d1476be8364341f86c8862c99acdb26ef3d2319d312bf8eb53cf5874",
       "name": "commit"
     },
     {
@@ -86,37 +86,37 @@
     },
     {
       "exitCode": 0,
-      "logSHA256": "c65bcc9777922a731969413b68dc546469f487846f06dc7ba2cedc44dd927fab",
+      "logSHA256": "5b32b963fe5a1128565d8f5dcb750b486c1e830965c28cdf20551eb074accb66",
       "name": "core-debug"
     },
     {
       "exitCode": 0,
-      "logSHA256": "1ad102d679d4824a58a404108e9c7c4d74b9561dba35cd7c62ca6661c94d3550",
+      "logSHA256": "bfd85ab404fdfc305b31a81402999816006fcb40288e344956c1528e82d6c1c1",
       "name": "adapter-debug"
     },
     {
       "exitCode": 0,
-      "logSHA256": "01b66f2ab4dacf6c74aaff1b22ea512208d1b4a98161de576b57af5d92168db6",
+      "logSHA256": "a473fce96cbb5516d89b1aef5b1186843bc79c5db688284f8849d0aca8d783e5",
       "name": "core-release"
     },
     {
       "exitCode": 0,
-      "logSHA256": "e52c7af143f73d89040fc63ac5da1e861de49e241924cc3418441671fca4d31b",
+      "logSHA256": "0dc6000d0a8cb562c7a8823bf5dd4c89e71d2ed295d9fc7f0d9c220e175b3081",
       "name": "adapter-release"
     },
     {
       "exitCode": 0,
-      "logSHA256": "efb3f9db7a414a252b66ba0b2d53e2d1e95ff47e513a6ccac6499b845f443b2b",
+      "logSHA256": "f194b4f50166fa46a2800ebfb3d5bf23072e77d75b725903ed6085ced1507ef0",
       "name": "adapter-newest"
     },
     {
       "exitCode": 0,
-      "logSHA256": "7a777f394ab15783cf832dfe3aa94a138efe31627ba670fe9272ecac7a537fc2",
+      "logSHA256": "e059735153f4f0bcf0f22aab6cc15618768e99368907442367d2978d3c917cdf",
       "name": "consumer"
     },
     {
       "exitCode": 0,
-      "logSHA256": "a3cc7612ed6979393145a4784507a3327c6353840f751d7f749ede8e11119285",
+      "logSHA256": "f2e2c7e0f6d1fc9d77310f5d690133deeddc1a424600d7d913897319f913bf49",
       "name": "adapter-consumer"
     },
     {
@@ -132,10 +132,10 @@
   ],
   "swift": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
   "tests": {
-    "adapter-consumer": 17,
-    "adapter-debug": 134,
-    "adapter-release": 134,
-    "core-debug": 118,
-    "core-release": 118
+    "adapter-consumer": 22,
+    "adapter-debug": 161,
+    "adapter-release": 161,
+    "core-debug": 140,
+    "core-release": 140
   }
 }
