@@ -1,0 +1,915 @@
+{
+  "format": "swift-sql-datafusion-feasibility-v1",
+  "datafusion": "56.0.0",
+  "pyarrow": "27.0.0",
+  "sqlite": "3.54.1",
+  "settings": {
+    "dialect": "generic",
+    "default_null_ordering": "nulls_min"
+  },
+  "platform": "Linux x86_64",
+  "fixtureSHA256": "0311d7ddff5498197e9cafab7a4ab9e579d64629cbbce10e23604820b8b4ca1f",
+  "fixturesNotRun": 188,
+  "summary": {
+    "different": 8,
+    "refused": 72,
+    "same": 44,
+    "sameValuesOtherType": 3
+  },
+  "refusals": {
+    "function or table function missing": 40,
+    "syntax not parsed": 12,
+    "number used as a condition": 4,
+    "equal column names in one result": 4,
+    "operator or expression not implemented": 4,
+    "other rule": 3,
+    "table or schema not provided by this comparison": 2,
+    "type of a value or NULL not known": 2,
+    "SQLite rowid": 1
+  },
+  "probes": [
+    {
+      "id": "probe-like-case",
+      "sql": "SELECT (?1 LIKE ?2)",
+      "outcome": "different",
+      "sqlite": "[(1,)]",
+      "datafusion": "[(False,)]"
+    },
+    {
+      "id": "probe-division-by-zero",
+      "sql": "SELECT (?1 / ?2)",
+      "outcome": "refused",
+      "reason": "other rule",
+      "error": "Exception: DataFusion error: Arrow error: Divide by zero error"
+    },
+    {
+      "id": "probe-integer-division",
+      "sql": "SELECT (?1 / ?2)",
+      "outcome": "same"
+    },
+    {
+      "id": "probe-integer-overflow",
+      "sql": "SELECT (?1 + ?2)",
+      "outcome": "different",
+      "sqlite": "[(9.223372036854776e+18,)]",
+      "datafusion": "[(-9223372036854775808,)]"
+    },
+    {
+      "id": "probe-average",
+      "sql": "SELECT avg(\"n\") FROM \"sort_numbers\"",
+      "outcome": "same"
+    },
+    {
+      "id": "probe-sum-without-rows",
+      "sql": "SELECT sum(\"n\") FROM \"sort_numbers\" WHERE (\"n\" > ?1)",
+      "outcome": "same"
+    },
+    {
+      "id": "probe-sort-with-null",
+      "sql": "SELECT \"a\" FROM \"typed\" ORDER BY \"a\"",
+      "outcome": "same"
+    },
+    {
+      "id": "probe-text-number-equality",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" WHERE (\"n\" = ?1)",
+      "outcome": "same"
+    },
+    {
+      "id": "probe-length-unicode",
+      "sql": "SELECT length(?1)",
+      "outcome": "same"
+    },
+    {
+      "id": "probe-concatenate-number",
+      "sql": "SELECT (?1 || ?2)",
+      "outcome": "refused",
+      "reason": "type of a value or NULL not known",
+      "error": "ValueError: Error during planning: Cannot infer common string type for string concat operation Null || Null"
+    },
+    {
+      "id": "probe-blob",
+      "sql": "SELECT ?1",
+      "outcome": "same"
+    },
+    {
+      "id": "probe-boolean-filter",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" WHERE ((\"n\" > ?1) AND (\"n\" IN (?2, ?3))) ORDER BY \"n\"",
+      "outcome": "same"
+    },
+    {
+      "id": "probe-limit-offset",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" ORDER BY \"n\" LIMIT ?1 OFFSET ?2",
+      "outcome": "same"
+    },
+    {
+      "id": "probe-ungrouped-column",
+      "sql": "SELECT \"category\", \"size\" FROM \"documents\" GROUP BY \"category\"",
+      "outcome": "refused",
+      "reason": "other rule",
+      "error": "ValueError: Error during planning: Column in SELECT must be in GROUP BY or an aggregate function: While expanding wildcard, column \"documents.size\" must appear in the GROUP BY clause or must be part of an aggregate function, currently only \"documents.category\" appears in the SELECT clause satisfies "
+    }
+  ],
+  "cases": [
+    {
+      "id": "affinity",
+      "sql": "SELECT (\"a\" = ?1), ((+ \"a\") = ?2) FROM \"typed\" WHERE (\"a\" IS NOT NULL) ORDER BY \"a\"",
+      "outcome": "different",
+      "sqlite": "[(1, 0), (0, 0)]",
+      "datafusion": "[(True, True), (False, False)]"
+    },
+    {
+      "id": "aggregate-functions",
+      "sql": "SELECT count(*), count(DISTINCT \"a\"), sum(\"a\"), total(\"a\"), avg(\"a\"), min(\"a\"), max(\"a\") FROM \"typed\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'total'."
+    },
+    {
+      "id": "arithmetic-concatenation",
+      "sql": "SELECT (7 + 3), (7 - 3), (7 * 3), (7 / 3), (7 % 3), (+ 7), (- 7), ('a' || 'b')",
+      "outcome": "same"
+    },
+    {
+      "id": "between",
+      "sql": "SELECT (?1 BETWEEN 1 AND 3), (NULL NOT BETWEEN 1 AND 3)",
+      "outcome": "sameValuesOtherType",
+      "sqlite": "[(1, None)]",
+      "datafusion": "[(True, None)]"
+    },
+    {
+      "id": "bitwise-not",
+      "sql": "SELECT (~ 0), (~ -1), (~ NULL)",
+      "outcome": "refused",
+      "reason": "operator or expression not implemented",
+      "error": "ValueError: This feature is not implemented: Unsupported SQL unary operator BitwiseNot"
+    },
+    {
+      "id": "collation-order",
+      "sql": "SELECT (('a' COLLATE \"NOCASE\") = ('A' COLLATE \"BINARY\")), (('A' COLLATE \"BINARY\") = ('a' COLLATE \"NOCASE\"))",
+      "outcome": "refused",
+      "reason": "operator or expression not implemented",
+      "error": "ValueError: This feature is not implemented: Unsupported ast node in sqltorel: Collate { expr: Value(ValueWithSpan { value: SingleQuotedString(\"a\"), span: Span(Location(1,10)..Location(1,13)) }), collation: ObjectName([Identifier(Ident { value: \"NOCASE\", quote_style: Some('\"'), span: Span(Location(1"
+    },
+    {
+      "id": "comparison-null-logic",
+      "sql": "SELECT (2 = 2), (2 <> 3), (2 < 3), (3 <= 3), (3 > 2), (3 >= 3), (NULL IS NULL), (NULL IS NOT NULL), (NULL IS NOT NULL), (NOT NULL), (NULL AND 0), (NULL OR 1)",
+      "outcome": "refused",
+      "reason": "equal column names in one result",
+      "error": "ValueError: Error during planning: Projections require unique expression names but the expression \"NULL IS NOT NULL\" at position 7 and \"NULL IS NOT NULL\" at position 8 have the same name. Consider aliasing (\"AS\") one of them."
+    },
+    {
+      "id": "cross-join",
+      "sql": "SELECT count(*) FROM \"sort_numbers\" AS \"s\" CROSS JOIN \"typed\" AS \"t\"",
+      "outcome": "same"
+    },
+    {
+      "id": "duplicate-output-alias",
+      "sql": "SELECT 1 AS \"same\", 2 AS \"same\"",
+      "outcome": "refused",
+      "reason": "equal column names in one result",
+      "error": "ValueError: Error during planning: Projections require unique expression names but the expression \"Int64(1) AS same\" at position 0 and \"Int64(2) AS same\" at position 1 have the same name. Consider aliasing (\"AS\") one of them."
+    },
+    {
+      "id": "empty-blob",
+      "sql": "SELECT typeof(X''), length(X''), hex(?1)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'typeof'."
+    },
+    {
+      "id": "f2a-bitwise",
+      "sql": "SELECT (?1 & ?2), (6 | 3), (1 << 3), (-8 >> 2), (8 << -1), (NULL & 1)",
+      "outcome": "refused",
+      "reason": "type of a value or NULL not known",
+      "error": "ValueError: Error during planning: Cannot infer common type for bitwise operation Null & Null"
+    },
+    {
+      "id": "f2a-case",
+      "sql": "SELECT (CASE ?1 WHEN ?2 THEN ?3 WHEN ?4 THEN ?5 ELSE ?6 END), (CASE WHEN NULL THEN 10 WHEN 1 THEN 20 ELSE 30 END), (CASE WHEN 1 THEN 7 ELSE abs(-9223372036854775808) END), (CASE WHEN 0 THEN 4 END)",
+      "outcome": "same"
+    },
+    {
+      "id": "f2a-cast",
+      "sql": "SELECT CAST(?1 AS INTEGER), CAST(?2 AS REAL), typeof(CAST(1 AS TEXT)), hex(CAST('abc' AS BLOB)), CAST('123' AS NUMERIC), CAST(NULL AS INTEGER), CAST('abc' AS INTEGER)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'typeof'."
+    },
+    {
+      "id": "f2a-date-time",
+      "sql": "SELECT date(?1), time('2024-01-02 03:04:05'), datetime('2024-01-02 03:04:05'), julianday('2000-01-01'), unixepoch('1970-01-01'), strftime('%Y-%m-%d', '2024-01-02'), timediff('2024-01-02', '2024-01-01'), strftime()",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'date'."
+    },
+    {
+      "id": "f2a-distinct-comparisons",
+      "sql": "SELECT (NULL IS DISTINCT FROM NULL), (NULL IS NOT DISTINCT FROM NULL), (NULL IS DISTINCT FROM 1), (1 IS NOT DISTINCT FROM 1), (?1 IS DISTINCT FROM 1)",
+      "outcome": "different",
+      "sqlite": "[(0, 1, 1, 1, 1)]",
+      "datafusion": "[(False, True, True, True, False)]"
+    },
+    {
+      "id": "f2a-glob",
+      "sql": "SELECT (?1 GLOB ?2), ('ABC' GLOB 'a*'), ('abc' NOT GLOB 'a?c'), (NULL GLOB '*')",
+      "outcome": "refused",
+      "reason": "syntax not parsed",
+      "error": "ValueError: SQL error: ParserError(\"No infix parser for token Word(Word { value: \\\"GLOB\\\", quote_style: None, keyword: GLOB }) at Line: 1, Column: 12\")"
+    },
+    {
+      "id": "f2a-json-operators",
+      "sql": "SELECT (?1 -> ?2), (?3 ->> ?4), (?5 ->> ?6), (?7 -> ?8), (?9 -> ?10)",
+      "outcome": "refused",
+      "reason": "operator or expression not implemented",
+      "error": "ValueError: This feature is not implemented: Operator -> is not yet supported"
+    },
+    {
+      "id": "f2a-keyword-shadowing",
+      "sql": "SELECT TRUE, FALSE FROM \"keyword_shadow\"",
+      "outcome": "different",
+      "sqlite": "[(7, 9)]",
+      "datafusion": "[(True, False)]"
+    },
+    {
+      "id": "f2a-keywords",
+      "sql": "SELECT TRUE, FALSE, typeof(CURRENT_DATE), typeof(CURRENT_TIME), typeof(CURRENT_TIMESTAMP)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'typeof'."
+    },
+    {
+      "id": "f2a-like",
+      "sql": "SELECT (?1 LIKE ?2 ESCAPE ?3), ('abc' NOT LIKE 'a%'), (NULL LIKE 'x%'), ('ABC' LIKE 'abc')",
+      "outcome": "refused",
+      "reason": "other rule",
+      "error": "ValueError: Error during planning: Invalid escape character in LIKE expression. Expected a single character wrapped with single quotes, got ?3"
+    },
+    {
+      "id": "f2a-likelihood",
+      "sql": "SELECT likelihood(?1, 0.25), likely(NULL), unlikely(3)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'likelihood'."
+    },
+    {
+      "id": "f2a-match-column",
+      "sql": "SELECT \"body\" FROM \"docs_fts\" WHERE (\"body\" MATCH ?1)",
+      "outcome": "refused",
+      "reason": "syntax not parsed",
+      "error": "ValueError: SQL error: ParserError(\"No infix parser for token Word(Word { value: \\\"MATCH\\\", quote_style: None, keyword: MATCH }) at Line: 1, Column: 45\")"
+    },
+    {
+      "id": "f2a-match-table",
+      "sql": "SELECT \"body\" FROM \"docs_fts\" WHERE (\"docs_fts\" MATCH ?1)",
+      "outcome": "refused",
+      "reason": "syntax not parsed",
+      "error": "ValueError: SQL error: ParserError(\"No infix parser for token Word(Word { value: \\\"MATCH\\\", quote_style: None, keyword: MATCH }) at Line: 1, Column: 49\")"
+    },
+    {
+      "id": "f2a-numeric-conditional",
+      "sql": "SELECT round(?1, 2), sign(-5), sign('not-a-number'), iif(0, 'first', 1, ?2, 'fallback'), if(0, 'unused'), iif(1, 7, abs(-9223372036854775808))",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'sign'."
+    },
+    {
+      "id": "f2a-regexp",
+      "sql": "SELECT (?1 REGEXP ?2), (?3 NOT REGEXP ?4), (NULL REGEXP ?5)",
+      "outcome": "refused",
+      "reason": "operator or expression not implemented",
+      "error": "ValueError: This feature is not implemented: Unsupported ast node in sqltorel: RLike { negated: false, expr: Value(ValueWithSpan { value: Placeholder(\"?1\"), span: Span(Location(1,9)..Location(1,11)) }), pattern: Value(ValueWithSpan { value: Placeholder(\"?2\"), span: Span(Location(1,19)..Location(1,21"
+    },
+    {
+      "id": "f2a-registered-scalar",
+      "sql": "SELECT \"fixture\"\"sum\"(?1, ?2), \"fixture\"\"sum\"(NULL, 3)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'fixture\"sum'."
+    },
+    {
+      "id": "f2a-row-between",
+      "sql": "SELECT ((?1, ?2) BETWEEN (?3, ?4) AND (?5, ?6)), ((1, NULL) BETWEEN (1, 1) AND (1, 3)), ((1, 2) NOT BETWEEN (1, 3) AND (1, 4)), ((1, NULL) IS DISTINCT FROM (1, NULL)), ((1, NULL) IS NOT DISTINCT FROM (1, NULL))",
+      "outcome": "different",
+      "sqlite": "[(1, None, 1, 0, 1)]",
+      "datafusion": "[(True, False, True, False, True)]"
+    },
+    {
+      "id": "f2a-row-comparisons",
+      "sql": "SELECT ((?1, ?2) < (?3, ?4)), ((1, NULL) = (1, NULL)), ((1, NULL) IS (1, NULL)), ((2, 1) > (1, 9))",
+      "outcome": "refused",
+      "reason": "syntax not parsed",
+      "error": "ValueError: SQL error: ParserError(\"Expected: [NOT] NULL | TRUE | FALSE | DISTINCT | [NOT] JSON [VALUE | SCALAR | ARRAY | OBJECT] [WITH | WITHOUT UNIQUE [KEYS]] | [form] NORMALIZED FROM after IS, found: ( at Line: 1, Column: 70\")"
+    },
+    {
+      "id": "f2a-row-membership",
+      "sql": "SELECT ((?1, ?2) IN ((?3, ?4), (?5, ?6))), ((1, NULL) IN ((1, 2))), ((1, 2) NOT IN ())",
+      "outcome": "refused",
+      "reason": "syntax not parsed",
+      "error": "ValueError: SQL error: ParserError(\"Expected: an expression, found: ) at Line: 1, Column: 85\")"
+    },
+    {
+      "id": "f2a-scalar-functions",
+      "sql": "SELECT ifnull(NULL, ?1), substr('abcdef', 2, 3), substr('abcdef', -2), octet_length(?2), octet_length(NULL)",
+      "outcome": "different",
+      "sqlite": "[('fallback', 'bcd', 'ef', 2, None)]",
+      "datafusion": "[('fallback', 'bcd', 'abcdef', 2, None)]"
+    },
+    {
+      "id": "f2a-sqlite-utilities",
+      "sql": "SELECT typeof(random()), length(randomblob(?1)), hex(zeroblob(2)), typeof(changes()), typeof(total_changes()), typeof(last_insert_rowid()), typeof(sqlite_version()), typeof(sqlite_source_id()), sqlite_compileoption_get(-1), sqlite_compileoption_used(NULL)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'typeof'."
+    },
+    {
+      "id": "f2a-text-functions",
+      "sql": "SELECT instr('abca', 'bc'), replace('a-b-a', '-', '/'), trim('..ab..', '.'), ltrim('..ab..', '.'), rtrim('..ab..', '.'), unicode(?1), unhex(?2, ' '), unhex('GG'), quote('O''Reilly')",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'unicode'."
+    },
+    {
+      "id": "f2a-variadic-text",
+      "sql": "SELECT char(65, 128512), char(), format('%s-%d', ?1, 7), format(), concat('a', NULL, 'b'), concat_ws('-', 'a', NULL, 'b')",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'char'."
+    },
+    {
+      "id": "f2b-compound-null",
+      "sql": "SELECT NULL UNION SELECT NULL",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-compound-order",
+      "sql": "SELECT 1 UNION SELECT 2 EXCEPT SELECT 1",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-compound-order-limit",
+      "sql": "SELECT ?1 UNION ALL SELECT ?2 ORDER BY 1 DESC LIMIT ?3 OFFSET ?4",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-compound-values-first",
+      "sql": "VALUES (?1), (?2) UNION ALL SELECT ?3 ORDER BY 1 DESC LIMIT ?4",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-compound-values-last",
+      "sql": "SELECT ?1 UNION ALL VALUES (?2), (?3)",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-correlated-exists",
+      "sql": "SELECT \"o\".\"name\", EXISTS (SELECT 1 FROM \"documents\" AS \"d\" WHERE ((\"d\".\"owner_id\" = \"o\".\"id\") AND (\"d\".\"size\" > ?1))) FROM \"owners\" AS \"o\" ORDER BY \"o\".\"id\"",
+      "outcome": "sameValuesOtherType",
+      "sqlite": "[('Ada', 0), ('Lin', 0), ('OneDoc', 1)]",
+      "datafusion": "[('Ada', False), ('Lin', False), ('OneDoc', True)]"
+    },
+    {
+      "id": "f2b-correlated-scalar",
+      "sql": "SELECT \"o\".\"name\", (SELECT max(\"d\".\"size\") FROM \"documents\" AS \"d\" WHERE (\"d\".\"owner_id\" = \"o\".\"id\")) FROM \"owners\" AS \"o\" ORDER BY \"o\".\"id\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-cte-materialization",
+      "sql": "WITH \"numbers\" (\"n\") AS MATERIALIZED (VALUES (?1), (?2)), \"filtered\" AS NOT MATERIALIZED (SELECT \"n\" FROM \"numbers\" WHERE (\"n\" > ?3)) SELECT \"n\" FROM \"filtered\" ORDER BY \"n\"",
+      "outcome": "refused",
+      "reason": "syntax not parsed",
+      "error": "ValueError: SQL error: ParserError(\"Expected: (, found: MATERIALIZED at Line: 1, Column: 25\")"
+    },
+    {
+      "id": "f2b-derived-join",
+      "sql": "SELECT ?1, \"a\".\"n\", \"q\".\"n\" FROM \"sort_numbers\" AS \"a\" LEFT JOIN (SELECT ?2 AS \"n\") AS \"q\" ON (\"a\".\"n\" = \"q\".\"n\") ORDER BY \"a\".\"n\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-derived-source",
+      "sql": "SELECT ?1, \"q\".\"n\" FROM (SELECT ?2 AS \"n\") AS \"q\" WHERE (\"q\".\"n\" > ?3)",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-except",
+      "sql": "SELECT ?1 EXCEPT SELECT ?2",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-full-using",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" FULL JOIN \"join_numbers\" USING (\"n\") ORDER BY \"n\"",
+      "outcome": "different",
+      "sqlite": "[(1,), (2,), (3,)]",
+      "datafusion": "[(None,), (1,), (2,)]"
+    },
+    {
+      "id": "f2b-in-subquery",
+      "sql": "SELECT (?1 IN (SELECT \"n\" FROM \"sort_numbers\")), (?2 NOT IN (SELECT \"n\" FROM \"sort_numbers\")), (NULL IN (SELECT \"n\" FROM \"sort_numbers\")), (3 NOT IN (SELECT \"a\" FROM \"typed\")), (NULL NOT IN (SELECT 1 WHERE 0))",
+      "outcome": "refused",
+      "reason": "number used as a condition",
+      "error": "ValueError: Error during planning: Cannot create filter with non-boolean predicate 'Int64(0)' returning Int64"
+    },
+    {
+      "id": "f2b-indexed-by",
+      "sql": "SELECT \"e\".\"x\" FROM \"expression_data\" AS \"e\" INDEXED BY \"expression_xy\" WHERE ((\"e\".\"x\" + \"e\".\"y\") = ?1) ORDER BY \"e\".\"x\"",
+      "outcome": "refused",
+      "reason": "syntax not parsed",
+      "error": "ValueError: SQL error: ParserError(\"Expected: end of statement, found: INDEXED at Line: 1, Column: 46\")"
+    },
+    {
+      "id": "f2b-intersect",
+      "sql": "SELECT ?1 INTERSECT SELECT ?2",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-left-outer",
+      "sql": "SELECT \"l\".\"n\", \"r\".\"n\" FROM \"sort_numbers\" AS \"l\" LEFT OUTER JOIN \"join_numbers\" AS \"r\" ON (\"l\".\"n\" = \"r\".\"n\") ORDER BY \"l\".\"n\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-natural-full",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" NATURAL FULL JOIN \"join_numbers\" ORDER BY \"n\"",
+      "outcome": "different",
+      "sqlite": "[(1,), (2,), (3,)]",
+      "datafusion": "[(None,), (1,), (2,)]"
+    },
+    {
+      "id": "f2b-natural-inner",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" NATURAL JOIN \"join_numbers\" ORDER BY \"n\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-natural-left",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" NATURAL LEFT JOIN \"join_numbers\" ORDER BY \"n\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-natural-right",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" NATURAL RIGHT JOIN \"join_numbers\" ORDER BY \"n\"",
+      "outcome": "different",
+      "sqlite": "[(2,), (3,)]",
+      "datafusion": "[(None,), (2,)]"
+    },
+    {
+      "id": "f2b-nested-with-from",
+      "sql": "SELECT \"q\".\"n\" FROM (WITH \"x\" (\"n\") AS (VALUES (?1)) SELECT \"n\" FROM \"x\") AS \"q\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-nested-with-scalar",
+      "sql": "SELECT ?1, (WITH \"x\" (\"n\") AS (VALUES (?2)) SELECT \"n\" FROM \"x\")",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-not-indexed",
+      "sql": "SELECT \"x\" FROM \"expression_data\" NOT INDEXED WHERE ((\"x\" + \"y\") = ?1) ORDER BY \"x\"",
+      "outcome": "refused",
+      "reason": "syntax not parsed",
+      "error": "ValueError: SQL error: ParserError(\"Expected: end of statement, found: INDEXED at Line: 1, Column: 39\")"
+    },
+    {
+      "id": "f2b-query-compound-from",
+      "sql": "SELECT \"q\".\"n\" FROM (SELECT ?1 AS \"n\" UNION ALL SELECT ?2) AS \"q\" ORDER BY \"q\".\"n\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-query-compound-in",
+      "sql": "SELECT (?1 IN (SELECT ?2 UNION SELECT ?3)), EXISTS (VALUES (1)), ((?4, ?5) IN (VALUES (?6, ?7)))",
+      "outcome": "refused",
+      "reason": "equal column names in one result",
+      "error": "ValueError: Error during planning: Projections require unique expression names but the expression \"?1 IN (<subquery>)\" at position 0 and \"struct(?4, ?5) IN (<subquery>)\" at position 2 have the same name. Consider aliasing (\"AS\") one of them."
+    },
+    {
+      "id": "f2b-query-compound-join",
+      "sql": "SELECT \"q\".\"n\" FROM (SELECT 0) AS \"t\" CROSS JOIN (SELECT ?1 AS \"n\" UNION ALL SELECT ?2) AS \"q\" ORDER BY \"q\".\"n\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-query-compound-scalar",
+      "sql": "SELECT (SELECT ?1 UNION ALL SELECT ?2)",
+      "outcome": "refused",
+      "reason": "other rule",
+      "error": "Exception: DataFusion error: Execution error: Scalar subquery returned more than one row"
+    },
+    {
+      "id": "f2b-recursive-cte",
+      "sql": "WITH RECURSIVE \"cnt\" (\"n\") AS (SELECT ?1 UNION ALL SELECT (\"n\" + 1) FROM \"cnt\" WHERE (\"n\" < ?2)) SELECT \"n\" FROM \"cnt\" ORDER BY \"n\"",
+      "outcome": "refused",
+      "reason": "type of a value or NULL not known",
+      "error": "ValueError: Error during planning: Recursive CTE 'cnt' column 1 has type Null in the non-recursive term but Int64 in the recursive term; cast the non-recursive term to the intended type"
+    },
+    {
+      "id": "f2b-right-join",
+      "sql": "SELECT \"l\".\"n\", \"r\".\"n\" FROM \"sort_numbers\" AS \"l\" RIGHT OUTER JOIN \"join_numbers\" AS \"r\" ON (\"l\".\"n\" = \"r\".\"n\") ORDER BY \"r\".\"n\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-row-in-subquery",
+      "sql": "SELECT ((?1, ?2) IN (SELECT ?3, ?4)), ((1, NULL) IN (SELECT 1, 2)), ((1, 2) NOT IN (SELECT 1, 3)), ((NULL, 2) NOT IN (SELECT 1, 2 WHERE 0))",
+      "outcome": "refused",
+      "reason": "number used as a condition",
+      "error": "ValueError: Error during planning: Cannot create filter with non-boolean predicate 'Int64(0)' returning Int64"
+    },
+    {
+      "id": "f2b-row-in-wildcard",
+      "sql": "SELECT ((1, 2) IN (SELECT * FROM \"expression_data\" WHERE (\"x\" = 1)))",
+      "outcome": "sameValuesOtherType",
+      "sqlite": "[(1,)]",
+      "datafusion": "[(True,)]"
+    },
+    {
+      "id": "f2b-scalar-subquery",
+      "sql": "SELECT ?1, (SELECT ?2 WHERE (?3 = ?4)), ?5, (SELECT 42 WHERE 0), NOT EXISTS (SELECT 1 WHERE 0)",
+      "outcome": "refused",
+      "reason": "number used as a condition",
+      "error": "ValueError: Error during planning: Cannot create filter with non-boolean predicate 'Int64(0)' returning Int64"
+    },
+    {
+      "id": "f2b-union",
+      "sql": "SELECT ?1 UNION SELECT ?2",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-union-all",
+      "sql": "SELECT ?1 UNION ALL SELECT ?2",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-values",
+      "sql": "VALUES (?1, ?2), (?3, ?4)",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-values-from",
+      "sql": "SELECT ?1, \"v\".\"column1\", \"v\".\"column2\" FROM (VALUES (?2, ?3), (?4, ?5)) AS \"v\" ORDER BY \"v\".\"column1\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-values-join",
+      "sql": "SELECT \"a\".\"n\", \"v\".\"column1\" FROM \"sort_numbers\" AS \"a\" LEFT JOIN (VALUES (?1), (?2)) AS \"v\" ON (\"a\".\"n\" = \"v\".\"column1\") ORDER BY \"a\".\"n\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-values-null",
+      "sql": "VALUES (NULL), (1)",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-with-compound-main",
+      "sql": "WITH \"x\" (\"n\") AS (VALUES (?1)) SELECT \"n\" FROM \"x\" UNION ALL SELECT ?2 ORDER BY 1 DESC",
+      "outcome": "same"
+    },
+    {
+      "id": "f2b-with-values-main",
+      "sql": "WITH \"x\" (\"n\") AS (VALUES (?1)) VALUES (?2)",
+      "outcome": "same"
+    },
+    {
+      "id": "f2c-aggregate-filter",
+      "sql": "SELECT (count(*) FILTER (WHERE (\"category\" = ?1))), (sum(\"size\") FILTER (WHERE (\"category\" = ?2))), (count(DISTINCT \"owner_id\") FILTER (WHERE (\"category\" = ?3))), (sum(\"size\") FILTER (WHERE 0)), (count(*) FILTER (WHERE NULL)) FROM \"documents\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2c-aggregate-filter-signatures",
+      "sql": "SELECT (count(\"size\") FILTER (WHERE (\"category\" = 'work'))), (sum(\"size\") FILTER (WHERE (\"category\" = 'work'))), (total(\"size\") FILTER (WHERE (\"category\" = 'work'))), (avg(\"size\") FILTER (WHERE (\"category\" = 'work'))), (min(\"size\") FILTER (WHERE (\"category\" = 'work'))), (max(\"size\") FILTER (WHERE (\"category\" = 'work'))) FROM \"documents\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'total'."
+    },
+    {
+      "id": "f2c-aggregate-ordering",
+      "sql": "SELECT group_concat(\"n\" ORDER BY \"n\" DESC), group_concat(\"n\", ?1 ORDER BY \"n\" DESC), string_agg(\"n\", ?2 ORDER BY \"n\" ASC), sum(\"n\" ORDER BY \"n\"), (group_concat(DISTINCT \"n\" ORDER BY \"n\" DESC) FILTER (WHERE (\"n\" > ?3))) FROM \"sort_numbers\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'group_concat'."
+    },
+    {
+      "id": "f2c-aggregate-ordering-null",
+      "sql": "SELECT \"grp\", group_concat(\"val\", '|' ORDER BY \"val\" DESC NULLS LAST) FROM \"window_data\" GROUP BY \"grp\" ORDER BY \"grp\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'group_concat'."
+    },
+    {
+      "id": "f2c-frame-exclusions",
+      "sql": "SELECT \"id\", (count(*) OVER (PARTITION BY \"grp\" ORDER BY \"val\" ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE NO OTHERS)), (count(*) OVER (PARTITION BY \"grp\" ORDER BY \"val\" ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW)), (count(*) OVER (PARTITION BY \"grp\" ORDER BY \"val\" ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE GROUP)), (count(*) OVER (PARTITION BY \"grp\" ORDER BY \"val\" ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE TIES)) FROM \"window_data\" ORDER BY \"id\"",
+      "outcome": "refused",
+      "reason": "syntax not parsed",
+      "error": "ValueError: SQL error: ParserError(\"Expected: ), found: EXCLUDE at Line: 1, Column: 121\")"
+    },
+    {
+      "id": "f2c-inline-windows",
+      "sql": "SELECT \"id\", (row_number() OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\")), (rank() OVER (PARTITION BY \"grp\" ORDER BY \"val\")), (dense_rank() OVER (PARTITION BY \"grp\" ORDER BY \"val\")), (percent_rank() OVER (PARTITION BY \"grp\" ORDER BY \"val\")), (cume_dist() OVER (PARTITION BY \"grp\" ORDER BY \"val\")), (ntile(?1) OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\")), (sum(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\")), (sum(\"val\") FILTER (WHERE (\"val\" > ?2)) OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\")) FROM \"window_data\" ORDER BY \"id\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2c-named-windows",
+      "sql": "SELECT \"id\", (row_number() OVER \"ranked\"), (lag(\"val\", 1, -1) OVER \"ranked\"), (ntile(2) OVER \"ranked\"), (count(*) OVER \"ranked\"), (sum(\"val\") FILTER (WHERE (\"val\" > ?1)) OVER \"running\"), (sum(\"val\") OVER (\"ranked\" ROWS BETWEEN ?2 PRECEDING AND CURRENT ROW)) FROM \"window_data\" WINDOW \"base\" AS (PARTITION BY \"grp\"), \"ranked\" AS (\"base\" ORDER BY \"val\", \"id\"), \"running\" AS (\"ranked\" ROWS BETWEEN ?3 PRECEDING AND CURRENT ROW) ORDER BY \"id\"",
+      "outcome": "refused",
+      "reason": "other rule",
+      "error": "ValueError: Error during planning: Invalid window frame: frame offsets for ROWS / GROUPS must be non negative integers"
+    },
+    {
+      "id": "f2c-string-aggregate-windows",
+      "sql": "SELECT \"n\", (group_concat(\"n\", '|') OVER (ORDER BY \"n\")), (string_agg(\"n\", '/') OVER (ORDER BY \"n\")), (group_concat(\"n\") OVER \"w\") FROM \"sort_numbers\" WINDOW \"w\" AS (ORDER BY \"n\") ORDER BY \"n\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'group_concat'."
+    },
+    {
+      "id": "f2c-string-aggregates",
+      "sql": "SELECT group_concat(\"n\"), group_concat(\"n\", ?1), string_agg(\"n\", ?2), group_concat(DISTINCT \"n\"), (group_concat(\"n\", ?3) FILTER (WHERE (\"n\" > ?4))) FROM (SELECT \"n\" FROM \"sort_numbers\" ORDER BY \"n\") AS \"s\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'group_concat'."
+    },
+    {
+      "id": "f2c-window-frames",
+      "sql": "SELECT \"id\", (sum(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\" ROWS BETWEEN ?1 PRECEDING AND ?2 FOLLOWING)), (sum(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\" RANGE BETWEEN ?3 PRECEDING AND CURRENT ROW)), (sum(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\" GROUPS BETWEEN CURRENT ROW AND CURRENT ROW EXCLUDE CURRENT ROW)) FROM \"window_data\" ORDER BY \"id\"",
+      "outcome": "refused",
+      "reason": "syntax not parsed",
+      "error": "ValueError: SQL error: ParserError(\"Expected: ), found: EXCLUDE at Line: 1, Column: 311\")"
+    },
+    {
+      "id": "f2c-window-offset-arities",
+      "sql": "SELECT \"id\", (lag(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\")), (lag(\"val\", 1) OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\")), (lead(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\")), (lead(\"val\", 1) OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\")) FROM \"window_data\" ORDER BY \"id\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2c-window-values",
+      "sql": "SELECT \"id\", (lag(\"val\", ?1, ?2) OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\")), (lead(\"val\", 1, -1) OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\")), (first_value(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\")), (last_value(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\")), (nth_value(\"val\", ?3) OVER (PARTITION BY \"grp\" ORDER BY \"val\", \"id\")) FROM \"window_data\" ORDER BY \"id\"",
+      "outcome": "same"
+    },
+    {
+      "id": "f2d-fts5-auxiliary",
+      "sql": "SELECT \"rowid\", bm25(\"docs_fts\", ?1), highlight(\"docs_fts\", 0, ?2, ?3), snippet(\"docs_fts\", 0, ?4, ?5, ?6, 5), fts5_get_locale(\"docs_fts\", 0) FROM \"docs_fts\" WHERE (\"docs_fts\" MATCH ?7) ORDER BY \"rowid\"",
+      "outcome": "refused",
+      "reason": "syntax not parsed",
+      "error": "ValueError: SQL error: ParserError(\"No infix parser for token Word(Word { value: \\\"MATCH\\\", quote_style: None, keyword: MATCH }) at Line: 1, Column: 177\")"
+    },
+    {
+      "id": "f2d-fts5-equality",
+      "sql": "SELECT \"body\" FROM \"docs_fts\" WHERE (\"docs_fts\" = ?1)",
+      "outcome": "refused",
+      "reason": "table or schema not provided by this comparison",
+      "error": "ValueError: Error during planning: table 'datafusion.public.docs_fts' not found"
+    },
+    {
+      "id": "f2d-fts5-rank",
+      "sql": "SELECT \"rank\" FROM \"docs_fts\"(?1) AS \"f\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: table function '\"docs_fts\"' not found"
+    },
+    {
+      "id": "f2d-fts5-table-join",
+      "sql": "SELECT \"t\".\"n\", \"f\".\"body\" FROM \"sort_numbers\" AS \"t\" CROSS JOIN \"docs_fts\"(?1) AS \"f\" ORDER BY \"t\".\"n\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: table function '\"docs_fts\"' not found"
+    },
+    {
+      "id": "f2d-fts5-table-query",
+      "sql": "SELECT \"f\".\"body\", bm25(\"docs_fts\", ?1) FROM \"main\".\"docs_fts\"(?2) AS \"f\" ORDER BY \"f\".\"rowid\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: table function '\"main\"' not found"
+    },
+    {
+      "id": "f2d-json-aggregates",
+      "sql": "SELECT json_group_array(\"n\" ORDER BY \"n\"), jsonb_group_array(\"n\" ORDER BY \"n\"), json_group_object(CAST(\"n\" AS TEXT), \"n\" ORDER BY \"n\"), jsonb_group_object(CAST(\"n\" AS TEXT), \"n\" ORDER BY \"n\") FROM \"sort_numbers\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json_group_array'."
+    },
+    {
+      "id": "f2d-json-aggregates-distinct-filter",
+      "sql": "SELECT (json_group_array(DISTINCT \"val\" ORDER BY \"val\") FILTER (WHERE (\"grp\" = ?1))), json((jsonb_group_array(DISTINCT \"val\" ORDER BY \"val\") FILTER (WHERE (\"grp\" = ?2)))) FROM \"window_data\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json_group_array'."
+    },
+    {
+      "id": "f2d-json-aggregates-empty",
+      "sql": "SELECT json_group_array(\"n\"), jsonb_group_array(\"n\"), json_group_object('k', \"n\"), jsonb_group_object('k', \"n\") FROM \"sort_numbers\" WHERE 0",
+      "outcome": "refused",
+      "reason": "number used as a condition",
+      "error": "ValueError: Error during planning: Cannot create filter with non-boolean predicate 'Int64(0)' returning Int64"
+    },
+    {
+      "id": "f2d-json-aggregates-provenance",
+      "sql": "SELECT json_group_array(?1), json_group_array(json(?2))",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json_group_array'."
+    },
+    {
+      "id": "f2d-json-aggregates-window",
+      "sql": "SELECT \"n\", (json_group_array(\"n\") OVER (ORDER BY \"n\")), (jsonb_group_array(\"n\") OVER \"w\") FROM \"sort_numbers\" WINDOW \"w\" AS (ORDER BY \"n\") ORDER BY \"n\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json_group_array'."
+    },
+    {
+      "id": "f2d-json-arity-boundaries",
+      "sql": "SELECT json_valid('{}'), json_extract('{}'), jsonb_extract('{}'), json_array(), json_object(), jsonb_array(), jsonb_object()",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json_valid'."
+    },
+    {
+      "id": "f2d-json-constructors",
+      "sql": "SELECT json_array(?1, json(?2)), json_object(?3, ?4), jsonb_array(1), jsonb_object(?5, 1)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json_array'."
+    },
+    {
+      "id": "f2d-json-conversion-validation",
+      "sql": "SELECT json(?1), jsonb(?2), json_valid(?3, 1), json_valid(?4, 2), json_error_position(?5)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json'."
+    },
+    {
+      "id": "f2d-json-each",
+      "sql": "SELECT \"j\".\"key\", \"j\".\"type\", \"j\".\"value\" FROM json_each(?1) AS \"j\" ORDER BY \"j\".\"key\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: table function 'json_each' not found"
+    },
+    {
+      "id": "f2d-json-each-join",
+      "sql": "SELECT \"t\".\"n\", \"j\".\"value\" FROM \"sort_numbers\" AS \"t\" CROSS JOIN json_each(json_array(\"t\".\"n\", (\"t\".\"n\" + ?1))) AS \"j\" ORDER BY \"t\".\"n\", \"j\".\"key\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json_array'."
+    },
+    {
+      "id": "f2d-json-extraction",
+      "sql": "SELECT json_extract(?1, ?2), json_extract(?3, ?4), json_extract(?5, ?6), json_extract(?7), json_extract(?8, ?9, ?10), jsonb_extract(?11, ?12)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json_extract'."
+    },
+    {
+      "id": "f2d-json-insert-set-replace",
+      "sql": "SELECT json_insert('{}', ?1, ?2), json_set('{\"a\":1}', '$.a', 2), json_replace('{\"a\":1}', '$.a', 2), jsonb_insert('{}', '$.a', 1), jsonb_set('{\"a\":1}', '$.a', 2), jsonb_replace('{\"a\":1}', '$.a', 2)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json_insert'."
+    },
+    {
+      "id": "f2d-json-inspection",
+      "sql": "SELECT json_type('{\"a\":null}', '$.a'), json_type('{}', '$.a'), json_array_length('{\"a\":[1,2]}', '$.a'), json_quote(?1), json_pretty('{\"a\":1}', '.')",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json_type'."
+    },
+    {
+      "id": "f2d-json-mutation-arity-boundaries",
+      "sql": "SELECT json_insert('{}'), json_set('{}'), json_replace('{}'), jsonb_insert('{}'), jsonb_set('{}'), jsonb_replace('{}'), json_remove('{}'), jsonb_remove('{}'), json_type('{}'), json_array_length('[]'), json_pretty('{}'), json_quote(NULL)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json_insert'."
+    },
+    {
+      "id": "f2d-json-remove-patch",
+      "sql": "SELECT json_remove('{\"a\":1,\"b\":2}', '$.a'), jsonb_remove('{\"a\":1,\"b\":2}', '$.a'), json_patch('{\"a\":1}', '{\"b\":2}'), jsonb_patch('{\"a\":1}', '{\"b\":2}')",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json_remove'."
+    },
+    {
+      "id": "f2d-json-tree",
+      "sql": "SELECT \"j\".\"key\", \"j\".\"atom\", \"j\".\"fullkey\" FROM json_tree(?1, ?2) AS \"j\" WHERE (\"j\".\"type\" = 'integer') ORDER BY \"j\".\"key\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: table function 'json_tree' not found"
+    },
+    {
+      "id": "f2d-json-value-provenance",
+      "sql": "SELECT json_set('{}', '$.a', ?1), json_set('{}', '$.a', json(?2)), json_extract('{\"a.b\":3}', ?3)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'json_set'."
+    },
+    {
+      "id": "f2d-jsonb-each",
+      "sql": "SELECT \"j\".\"key\", \"j\".\"type\", \"j\".\"value\" FROM jsonb_each(?1) AS \"j\" ORDER BY \"j\".\"key\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: table function 'jsonb_each' not found"
+    },
+    {
+      "id": "f2d-jsonb-tree",
+      "sql": "SELECT \"j\".\"key\", \"j\".\"type\", \"j\".\"value\" FROM jsonb_tree(?1, ?2) AS \"j\" ORDER BY \"j\".\"id\"",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: table function 'jsonb_tree' not found"
+    },
+    {
+      "id": "grouping",
+      "sql": "SELECT (9 - (4 - 1)), ((9 - 4) - 1), ((1 + 2) * 3), (1 + (2 * 3))",
+      "outcome": "refused",
+      "reason": "equal column names in one result",
+      "error": "ValueError: Error during planning: Projections require unique expression names but the expression \"Int64(9) - Int64(4) - Int64(1)\" at position 0 and \"Int64(9) - Int64(4) - Int64(1)\" at position 1 have the same name. Consider aliasing (\"AS\") one of them."
+    },
+    {
+      "id": "index-canonical",
+      "sql": "SELECT \"x\" FROM \"expression_data\" WHERE ((\"x\" + \"y\") = ?1) ORDER BY \"x\"",
+      "outcome": "same"
+    },
+    {
+      "id": "index-reversed",
+      "sql": "SELECT \"x\" FROM \"expression_data\" WHERE ((\"y\" + \"x\") = ?1) ORDER BY \"x\"",
+      "outcome": "same"
+    },
+    {
+      "id": "inner-using",
+      "sql": "SELECT count(*) FROM \"sort_numbers\" AS \"s\" INNER JOIN \"sort_numbers\" AS \"r\" USING (\"n\")",
+      "outcome": "same"
+    },
+    {
+      "id": "join-group-having-limit",
+      "sql": "SELECT \"o\".\"name\" AS \"owner\", count(*) AS \"documents\", sum(\"d\".\"size\") AS \"total_size\" FROM \"documents\" AS \"d\" INNER JOIN \"owners\" AS \"o\" ON (\"d\".\"owner_id\" = \"o\".\"id\") WHERE ((\"d\".\"size\" > ?1) AND (\"d\".\"category\" IN (?2, ?3))) GROUP BY \"o\".\"name\" HAVING (count(*) >= ?4) ORDER BY \"total_size\" DESC, \"owner\" ASC LIMIT ?5 OFFSET ?6",
+      "outcome": "same"
+    },
+    {
+      "id": "left-using",
+      "sql": "SELECT count(*), count(\"r\".\"n\") FROM \"sort_numbers\" AS \"s\" LEFT JOIN \"join_numbers\" AS \"r\" USING (\"n\")",
+      "outcome": "same"
+    },
+    {
+      "id": "mixed-bindings",
+      "sql": "SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7",
+      "outcome": "same"
+    },
+    {
+      "id": "nul-bindings",
+      "sql": "SELECT hex(?1), hex(?2)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'hex'."
+    },
+    {
+      "id": "null-membership",
+      "sql": "SELECT (NULL = NULL), (NULL IS NULL), (5 IN (NULL)), (5 NOT IN (NULL)), (NULL IN ()), (NULL NOT IN ())",
+      "outcome": "refused",
+      "reason": "syntax not parsed",
+      "error": "ValueError: SQL error: ParserError(\"Expected: an expression, found: ) at Line: 1, Column: 83\")"
+    },
+    {
+      "id": "nulls-last",
+      "sql": "SELECT \"a\" FROM \"typed\" ORDER BY \"a\" ASC NULLS LAST",
+      "outcome": "same"
+    },
+    {
+      "id": "ordinal-order",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" ORDER BY 1",
+      "outcome": "same"
+    },
+    {
+      "id": "parameter-order",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" ORDER BY ?1, \"rowid\"",
+      "outcome": "refused",
+      "reason": "SQLite rowid",
+      "error": "ValueError: Schema error: No field named rowid."
+    },
+    {
+      "id": "qualified-quoted-names",
+      "sql": "SELECT \"o\".\"quote\"\"column\" AS \"alias\"\";--\", \"o\".\"semi;--\", 'rock''n''roll\\folder' FROM \"main\".\"odd.table\" AS \"o\"",
+      "outcome": "refused",
+      "reason": "table or schema not provided by this comparison",
+      "error": "ValueError: Error during planning: table 'datafusion.main.odd.table' not found"
+    },
+    {
+      "id": "qualified-wildcard",
+      "sql": "SELECT \"q\".* FROM \"sort_numbers\" AS \"q\" ORDER BY \"q\".\"n\"",
+      "outcome": "same"
+    },
+    {
+      "id": "scalar-functions",
+      "sql": "SELECT length('abc'), lower('ABC'), upper('abc'), abs(-7), coalesce(NULL, 4, 5), nullif(4, 4), typeof(4), min(3, 2), max(3, 2)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'typeof'."
+    },
+    {
+      "id": "unicode-identifiers",
+      "sql": "SELECT \"é\", \"é\", \"quote\"\"column\" FROM \"odd.table\"",
+      "outcome": "same"
+    },
+    {
+      "id": "unicode-text",
+      "sql": "SELECT (?1 = ?2), hex(?3), hex(?4)",
+      "outcome": "refused",
+      "reason": "function or table function missing",
+      "error": "ValueError: Error during planning: Invalid function 'hex'."
+    },
+    {
+      "id": "zero-limit",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" LIMIT ?1",
+      "outcome": "same"
+    }
+  ]
+}
