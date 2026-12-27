@@ -147,6 +147,7 @@ for the 132 original grammar-family scope and coverage register.
 - [Queries for DuckDB](Documentation/DUCKDB.md)
 - [What statements cost](Documentation/AUTHORING-COSTS.md)
 - [Release 0.2.0: what was checked](Documentation/RELEASE-0.2.0.md)
+- [Could Swift-SQL support DataFusion?](Documentation/DATAFUSION-FEASIBILITY.md)
 - [Roadmap](ROADMAP.md)
 - [R0/R1 grammar mapping in Swift-SQLite](https://github.com/ThorFuchs/Swift-SQLite/tree/c25516d9309b808c970104890510c871a9a89904/Experiments/SQLSyntax)
 - [Original compiler design witnesses](Experiments/BuilderWitness/README.md)
