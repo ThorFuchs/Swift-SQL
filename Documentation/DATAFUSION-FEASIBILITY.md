@@ -9,13 +9,13 @@ return other results.
 
 **Recommendation:** don't build it. DataFusion is written in Rust and would need its own
 bridge to Swift. For analytics on Apple platforms an engine in C or C++, such as DuckDB, is
-the closer candidate, because Xcode can build it directly. Whether Swift-SQL should write SQL
-for DuckDB is a separate question with its own comparison.
+the closer candidate, because Xcode can build it directly. Swift-SQL has its own rules for
+[queries in DuckDB](DUCKDB.md).
 
 ## What was measured
 
 The [comparison](../Experiments/DataFusionFeasibility/compare.py) ran 127 query statements
-that Swift-SQL emits for SQLite, unchanged, and compared the rows with those of SQLite
+that Swift-SQL 0.2.0 emits for SQLite, unchanged, and compared the rows with those of SQLite
 3.54.1. The other 188 checked statements change data or schemas, or have to fail, and were
 not run. 14 more short statements check everyday expressions such as `LIKE` and division.
 The [full result](../Evidence/F5/datafusion.json) lists every statement.
