@@ -1,11 +1,10 @@
-# Release candidate: proposal for 0.2.0
+# Release 0.2.0: what was checked
 
-State of 2026-12-27, checked at commit `687b966`. This is a proposal. Nothing here is
-released: `VERSION` still says 0.1.0.
+Released on 2026-12-27. The checks below ran on commit `687b966`. The release has the same
+source code; only the version, the changelog and the README examples changed after it.
 
-**Recommendation:** release the current main as 0.2.0. Every check below passes, and no
-defect is known. The version is a new minor one because the API changes,
-which the [changelog](../CHANGELOG.md) allows before 1.0.
+The version is a new minor one because the API changes, which the
+[changelog](../CHANGELOG.md) allows before 1.0.
 
 ## What is new since 0.1.0
 
@@ -51,18 +50,9 @@ which the [changelog](../CHANGELOG.md) allows before 1.0.
 
 ## Open decisions
 
-1. **Named parameters.** Today every value gets its own number. Neither answer blocks 0.2.0:
-   if values stay as they are, nothing changes, and names could be added in a later minor version.
+1. **Named parameters.** Today every value gets its own number. Names could be
+   added in a later minor version.
 2. **DataFusion.** A feasibility check is planned in #3. It concerns a second SQL engine,
    not this release, so it can follow later.
 3. **1.0.** Not proposed yet. Before that, the experimental profiles need a stable meaning,
    and enums need a rule for new cases.
-
-## How to release
-
-1. In `CHANGELOG.md`, rename the section "Unreleased" to "0.2.0".
-2. Write `0.2.0` into `VERSION`, and update the version in both README examples.
-3. Merge that pull request once its checks are green. The workflow
-   [release.yml](../.github/workflows/release.yml) then creates the tag and the GitHub release.
-
-A tag can't be taken back once others use it, so the owner decides on this step.
