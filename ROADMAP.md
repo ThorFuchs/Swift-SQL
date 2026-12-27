@@ -31,7 +31,7 @@ incremental builds and graphical IDEs remain open. The 132-family inventory is n
 | F2 | Rich expressions, CTE, windows, compound queries, subqueries, JSON/FTS | Pinned dialect profiles and independent native engine oracle |
 | F3 | DML/RETURNING and DDL syntax | Explicit grammar roles, disposable effect tests; execution remains consumer-owned |
 | F4 | Optional typed result packs, schema macros, authoring conveniences | No core macro dependency; test macro expansion, host/platform and graph; no ORM |
-| F5 | SQLite and analytical dialect adapter qualification | Existing raw SQL and consumer safety preserved, DataFusion common subset only |
+| F5 | SQLite and analytical dialect adapter qualification | Existing raw SQL and consumer safety preserved; DuckDB queries with their own rules |
 | Later | SQL-to-Swift importer / reverse projection | Optional authoring tool; not needed by forward emitter |
 
 F1 includes a narrow separate SQLite adapter witness before F5; do not change the

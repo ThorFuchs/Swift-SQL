@@ -68,6 +68,7 @@ to distinguish it from `Foundation.Expression`.
 | Schema | CREATE TABLE with column and table constraints, generated columns, STRICT and WITHOUT ROWID, CREATE TABLE AS, ALTER TABLE, indexes, views, FTS5 tables, DROP |
 | Authoring | Typed descriptors, KeyPath lookup, role-checked builder, host if/else/for and immutable modifiers |
 | Output | One SQL string plus separate, numbered, occurrence-ordered bindings |
+| DuckDB (experimental) | Queries with [checked rules](Documentation/DUCKDB.md): the same values as in SQLite, or an error |
 
 Not there yet: triggers and schema macros.
 Transactions, PRAGMA and maintenance commands stay with the consumer. The
@@ -143,6 +144,7 @@ for the 132 original grammar-family scope and coverage register.
 - [Architecture](Documentation/ARCHITECTURE.md)
 - [Modern Swift design audit R2](Documentation/DSL-AUDIT-R2.md)
 - [F1 implementation and qualification](Documentation/F1-IMPLEMENTATION.md)
+- [Queries for DuckDB](Documentation/DUCKDB.md)
 - [What statements cost](Documentation/AUTHORING-COSTS.md)
 - [Release 0.2.0: what was checked](Documentation/RELEASE-0.2.0.md)
 - [Roadmap](ROADMAP.md)

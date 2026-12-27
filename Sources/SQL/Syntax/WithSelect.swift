@@ -42,6 +42,12 @@ public indirect enum Query: Sendable {
         }
     }
 
+    /// Emits this query for DuckDB, or throws when its meaning could change there.
+    public func emit(profile: DuckDBProfile, limits: SQLLimits = .default) throws(SQLError) -> RenderedDuckDBSQL {
+        var emitter = SQLiteEmitter(profile: profile, limits: limits)
+        return try emitter.emitDuckDB(self)
+    }
+
     /// Emits this query as a standalone statement with ordered bindings.
     public func emit(profile: SQLiteProfile = .baseline, limits: SQLLimits = .default) throws(SQLError) -> RenderedSQL {
         switch self {
@@ -183,5 +189,10 @@ public struct WithSelect: Sendable {
     public func emit(profile: SQLiteProfile = .baseline, limits: SQLLimits = .default) throws(SQLError) -> RenderedSQL {
         var emitter = SQLiteEmitter(profile: profile, limits: limits)
         return try emitter.emit(self)
+    }
+
+    /// Emits this query for DuckDB, or throws when its meaning could change there.
+    public func emit(profile: DuckDBProfile, limits: SQLLimits = .default) throws(SQLError) -> RenderedDuckDBSQL {
+        try Query.withSelect(self).emit(profile: profile, limits: limits)
     }
 }

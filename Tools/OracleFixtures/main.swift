@@ -30,16 +30,36 @@ private struct WireBinding: Encodable {
     }
 }
 
+/// Checked by Tools/duckdb_oracle.py against the rows that SQLite returned.
+private struct DuckDBOutput: Encodable {
+    var sql: String?
+    var bindings: [WireBinding]?
+    var refused: String?
+
+    init(_ emit: () throws -> RenderedDuckDBSQL) {
+        do {
+            let output = try emit()
+            sql = output.sql
+            bindings = output.bindings.map(WireBinding.init)
+        } catch {
+            refused = "\(error)"
+        }
+    }
+}
+
 private struct Fixture: Encodable {
     let id: String
     let sql: String
     let bindings: [WireBinding]
+    /// The same query under the DuckDB rules. Statements that are not queries have none.
+    var duckDB: DuckDBOutput?
 
     init(_ id: String, _ query: Select, profile: SQLiteProfile = .baseline) throws {
         self.id = id
         let output = try query.emit(profile: profile)
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
+        duckDB = DuckDBOutput { try query.emit(profile: .duckDB2) }
     }
     init(_ id: String, _ statement: SchemaVirtualTable, profile: SQLiteProfile = .f3c) throws {
         self.id = id
@@ -112,18 +132,21 @@ private struct Fixture: Encodable {
         let output = try query.emit(profile: profile)
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
+        duckDB = DuckDBOutput { try query.emit(profile: .duckDB2) }
     }
     init(_ id: String, _ query: ValuesQuery, profile: SQLiteProfile = .f2b) throws {
         self.id = id
         let output = try query.emit(profile: profile)
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
+        duckDB = DuckDBOutput { try query.emit(profile: .duckDB2) }
     }
     init(_ id: String, _ query: WithSelect, profile: SQLiteProfile = .f2b) throws {
         self.id = id
         let output = try query.emit(profile: profile)
         sql = output.sql
         bindings = output.bindings.map(WireBinding.init)
+        duckDB = DuckDBOutput { try query.emit(profile: .duckDB2) }
     }
 }
 
@@ -1328,6 +1351,52 @@ private func fixtures() throws -> [Fixture] {
             item(.call(.length, [.literal(.blob([]))])),
             item(.call(.hex, [.bind(.blob([]))])),
         ])),
+        Fixture("duckdb-null-sorting", Select([item(a)]).from(table("typed"))
+            .orderBy([OrderingTerm(.expression(a), direction: .descending)])),
+        Fixture("duckdb-real-literal", Select([
+            item(.binary(.literal(.real(0.1)), .add, .literal(.real(0.2)))),
+            item(.literal(.real(1e20))), item(.literal(.real(-2.5e-7))),
+        ])),
+        Fixture("duckdb-real-division", Select([
+            item(.binary(.binary(.literal(.real(1)), .multiply, column("x")), .divide, column("y"))),
+            item(.binary(.binary(.literal(.real(1)), .multiply, column("x")), .divide, .binary(column("x"), .subtract, integer(1)))),
+            item(.binary(.bind(.integer(7)), .divide, .bind(.real(2)))),
+        ]).from(table("expression_data")).orderBy([OrderingTerm(.expression(column("x")))])),
+        Fixture("duckdb-intersect-first", CompoundSelect(Select([item(integer(2), as: "n")]))
+            .appending(.intersect, Select([item(column("n"))]).from(table("sort_numbers")))
+            .appending(.union, Select([item(column("n"))]).from(table("join_numbers")))
+            .appending(.except, Select([item(integer(9))]))
+            .orderBy([OrderingTerm(.ordinal(1))])),
+        Fixture("duckdb-real-binding", Select([item(column("n"))]).from(table("sort_numbers"))
+            .where(.binary(column("n"), .greaterThan, .bind(.real(1.5))))),
+        Fixture("duckdb-bits", Select([
+            item(.binary(column("x"), .bitwiseAnd, .bind(.integer(1)))), item(.binary(column("x"), .bitwiseOr, integer(4))),
+            item(.unary(.bitwiseNot, column("x"))),
+        ]).from(table("expression_data")).orderBy([OrderingTerm(.expression(column("x")))]), profile: .f2a),
+        Fixture("duckdb-aggregates", Select([
+            item(column("category")), item(.countAll()), item(.call(.count, [column("owner_id")], distinct: true)),
+            item(.call(.sum, [column("size")])), item(.call(.average, [column("size")])),
+            item(.call(.minimum, [column("title")])), item(.call(.maximum, [column("size")])),
+        ]).from(table("documents")).groupBy([column("category")])
+            .orderBy([OrderingTerm(.expression(column("category")))])),
+        Fixture("duckdb-aggregates-empty", Select([
+            item(.countAll()), item(.call(.sum, [column("size")])), item(.call(.average, [column("size")])),
+            item(.call(.maximum, [column("size")])),
+        ]).from(table("documents")).where(.binary(column("size"), .greaterThan, .bind(.integer(999))))),
+        Fixture("duckdb-scalar-functions", Select([
+            item(.call(.length, [.bind(.text("e\u{301}👋"))])), item(.call(.absolute, [.bind(.integer(-7))])),
+            item(.call(.coalesce, [null, column("n"), integer(0)])), item(.call(.nullIf, [column("n"), integer(2)])),
+            item(.binary(.binary(.bind(.text("a")), .concatenate, column("n")), .concatenate, .bind(.text("é")))),
+        ]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))])),
+        Fixture("duckdb-text-sorting", Select([item(column("name"))]).from(table("owners"))
+            .where(.binary(column("name"), .lessThan, .bind(.text("b"))))
+            .orderBy([OrderingTerm(.expression(column("name")), direction: .descending)])),
+        Fixture("duckdb-values-source", Select([.wildcard(table: nil)])
+            .from(ValuesQuery([[.bind(.integer(1)), .bind(.text("a"))], [null, .bind(.text("b"))]]), as: Identifier("v")), profile: .f2b),
+        Fixture("duckdb-condition-as-number", Select([item(.call(.sum, [.grouped(.binary(column("n"), .greaterThan, integer(1)))]))])
+            .from(table("sort_numbers"))),
+        Fixture("duckdb-remainder", Select([item(.binary(column("x"), .remainder, integer(2)))])
+            .from(table("expression_data")).orderBy([OrderingTerm(.expression(column("x")))])),
         Fixture("zero-limit", Select([item(n)]).from(table("sort_numbers"))
             .limit(.bind(.integer(0)))),
         Fixture("between", Select([
