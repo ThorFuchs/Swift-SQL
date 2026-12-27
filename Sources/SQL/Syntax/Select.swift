@@ -73,6 +73,12 @@ public enum JoinKind: String, Sendable {
     case naturalRight = "NATURAL RIGHT JOIN"
     /// NATURAL FULL JOIN; an explicit ON or USING is not admitted.
     case naturalFull = "NATURAL FULL JOIN"
+    /// A comma between two sources; no constraint is admitted.
+    ///
+    /// SQLite gives the comma the same precedence as a join keyword and reads both
+    /// from left to right. It can swap the two sources when it plans the query;
+    /// ``cross`` keeps their order.
+    case comma = ","
 }
 
 /// The constraint associated with a join. Emission checks its compatibility with the kind.
@@ -81,7 +87,7 @@ public enum JoinConstraint: Sendable {
     case on(Expression)
     /// An ordered, nonempty list of unqualified column names.
     case using([Identifier])
-    /// No constraint; admitted for CROSS JOIN and F2B NATURAL JOIN forms.
+    /// No constraint; admitted for CROSS JOIN and the F2B NATURAL JOIN and comma forms.
     case none
 }
 
@@ -602,5 +608,10 @@ public struct Select: Sendable {
     ) throws(SQLError) -> RenderedSQL {
         var emitter = SQLiteEmitter(profile: profile, limits: limits)
         return try emitter.emit(self)
+    }
+
+    /// Emits this query for DuckDB, or throws when its meaning could change there.
+    public func emit(profile: DuckDBProfile, limits: SQLLimits = .default) throws(SQLError) -> RenderedDuckDBSQL {
+        try Query.select(self).emit(profile: profile, limits: limits)
     }
 }

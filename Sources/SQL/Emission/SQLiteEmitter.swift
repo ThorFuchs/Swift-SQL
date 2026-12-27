@@ -36,6 +36,8 @@ public struct RenderedSchema: Sendable, Equatable {
 
 struct SQLiteEmitter {
     let profile: SQLiteProfile
+    /// DuckDB queries use the same plans. ``DuckDBRestriction`` decides what they admit.
+    private let duckDB: Bool
     let limits: SQLLimits
     private var bytes: [UInt8] = []
     private var bindings: [SQLValue] = []
@@ -52,7 +54,20 @@ struct SQLiteEmitter {
 
     init(profile: SQLiteProfile, limits: SQLLimits) {
         self.profile = profile
+        self.duckDB = false
         self.limits = limits
+    }
+
+    init(profile: DuckDBProfile, limits: SQLLimits) {
+        self.profile = .sqliteVector
+        self.duckDB = true
+        self.limits = limits
+    }
+
+    mutating func emitDuckDB(_ query: Query) throws(SQLError) -> RenderedDuckDBSQL {
+        try validateLimits()
+        try queryBody(query, expressionDepth: 1)
+        return RenderedDuckDBSQL(sql: String(decoding: bytes, as: UTF8.self), bindings: bindings)
     }
 
     mutating func emit(_ statement: Select) throws(SQLError) -> RenderedSQL {
@@ -716,10 +731,10 @@ struct SQLiteEmitter {
                 then(.write(") AS ")); then(.identifier(alias))
             case .values(let values, let alias):
                 then(.write(" FROM (")); then(.values(values, expressionDepth + 1))
-                then(.write(") AS ")); then(.identifier(alias))
+                then(.write(") AS ")); then(.identifier(alias)); valuesColumnNames(.values(values))
             case .query(let query, let alias):
                 then(.write(" FROM (")); then(.query(query, expressionDepth + 1))
-                then(.write(") AS ")); then(.identifier(alias))
+                then(.write(") AS ")); then(.identifier(alias)); valuesColumnNames(query)
             case .jsonTable(let function, let arguments, let alias):
                 then(.write(" FROM ")); jsonTable(function, arguments: arguments, alias: alias, depth: expressionDepth + 1)
             case .fts5Table(let table, let query, let alias):
@@ -753,11 +768,13 @@ struct SQLiteEmitter {
             case (.leftOuter, .on), (.leftOuter, .using), (.right, .on), (.right, .using),
                  (.rightOuter, .on), (.rightOuter, .using), (.full, .on), (.full, .using),
                  (.fullOuter, .on), (.fullOuter, .using), (.natural, .none), (.naturalLeft, .none),
-                 (.naturalRight, .none), (.naturalFull, .none): break
+                 (.naturalRight, .none), (.naturalFull, .none), (.comma, .none): break
             default: return then(.fail(.invalidJoinConstraint))
             }
-            then(.write(" "))
-            then(.write(kind.rawValue))
+            // DuckDB joins before it reads a comma; CROSS JOIN keeps the order from left to right.
+            let keyword = duckDB && kind == .comma ? JoinKind.cross : kind
+            if keyword != .comma { then(.write(" ")) }
+            then(.write(keyword.rawValue))
             then(.write(" "))
             switch contribution {
             case .table(let join): then(.table(join.table))
@@ -770,12 +787,12 @@ struct SQLiteEmitter {
                 guard profile.admits(.derivedSources) else { return then(.fail(.unsupportedFeature(.derivedSources))) }
                 guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
                 then(.visit); then(.write("(")); then(.values(values, expressionDepth + 1))
-                then(.write(") AS ")); then(.identifier(alias))
+                then(.write(") AS ")); then(.identifier(alias)); valuesColumnNames(.values(values))
             case .query(_, let query, let alias, _):
                 guard profile.admits(.derivedSources) else { return then(.fail(.unsupportedFeature(.derivedSources))) }
                 guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
                 then(.visit); then(.write("(")); then(.query(query, expressionDepth + 1))
-                then(.write(") AS ")); then(.identifier(alias))
+                then(.write(") AS ")); then(.identifier(alias)); valuesColumnNames(query)
             case .jsonTable(_, let function, let arguments, let alias, _):
                 guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
                 then(.visit); jsonTable(function, arguments: arguments, alias: alias, depth: expressionDepth + 1)
@@ -836,11 +853,7 @@ struct SQLiteEmitter {
                     }
                     then(.write(String(ordinal)))
                 }
-                if let direction = term.direction { then(.write(" ")); then(.write(direction.rawValue)) }
-                if let nulls = term.nulls {
-                    guard profile.admits(.nullsOrdering) else { return then(.fail(.unsupportedFeature(.nullsOrdering))) }
-                    then(.write(" NULLS ")); then(.write(nulls.rawValue))
-                }
+                sortOrder(term.direction, nulls: term.nulls)
             }
         }
         if let limit = statement.rowLimit {
@@ -869,7 +882,17 @@ struct SQLiteEmitter {
             firstWidth = values.columnCount; hasWildcard = false
             then(.values(values, expressionDepth))
         } else { return then(.fail(.invalidCompoundSelect)) }
+        var onlyIntersect = true
         for contribution in compound.contributions {
+            let operation: CompoundOperator
+            switch contribution {
+            case .select(let term): operation = term.operation
+            case .values(let value, _): operation = value
+            }
+            if duckDB, operation == .intersect, !onlyIntersect {
+                return then(.fail(.unsupportedInDuckDB(.intersectAfterOtherOperator)))
+            }
+            onlyIntersect = onlyIntersect && operation == .intersect
             switch contribution {
             case .select(let term):
                 guard term.select.ordering == nil && term.select.rowLimit == nil else { return then(.fail(.invalidCompoundSelect)) }
@@ -899,11 +922,7 @@ struct SQLiteEmitter {
                     }
                     then(.write(String(ordinal)))
                 }
-                if let direction = term.direction { then(.write(" ")); then(.write(direction.rawValue)) }
-                if let nulls = term.nulls {
-                    guard profile.admits(.nullsOrdering) else { return then(.fail(.unsupportedFeature(.nullsOrdering))) }
-                    then(.write(" NULLS ")); then(.write(nulls.rawValue))
-                }
+                sortOrder(term.direction, nulls: term.nulls)
             }
         }
         if let limit = compound.rowLimit {
@@ -934,6 +953,8 @@ struct SQLiteEmitter {
                     then(.identifier(column))
                 }
                 then(.write(")"))
+            } else if let query = cte.body {
+                valuesColumnNames(query)
             }
             then(.write(" AS "))
             if let materialization = cte.materialization { then(.write(materialization.rawValue)); then(.write(" ")) }
@@ -946,9 +967,32 @@ struct SQLiteEmitter {
         then(.write(" "))
     }
 
+    /// Gives VALUES columns their SQLite names in DuckDB, which calls them `col0`, `col1` and so on.
+    private mutating func valuesColumnNames(_ query: Query) {
+        guard duckDB else { return }
+        var current: Query? = query
+        var width = 0
+        while let next = current {
+            current = nil
+            switch next {
+            case .values(let values): width = values.columnCount
+            case .compound(let compound): width = compound.firstValues?.columnCount ?? 0
+            case .withSelect(let with): current = with.queryBody
+            case .select: break
+            }
+        }
+        guard width > 0 else { return }
+        then(.write("("))
+        for column in 1...width { then(.write(column == 1 ? "\"column1\"" : ", \"column\(column)\"")) }
+        then(.write(")"))
+    }
+
     private mutating func plan(_ values: ValuesQuery, expressionDepth: Int) {
         if let error = values.diagnostic { return then(.fail(error)) }
         guard profile.admits(.valuesQuery) else { return then(.fail(.unsupportedFeature(.valuesQuery))) }
+        if duckDB, (0..<values.columnCount).contains(where: { column in
+            DuckDBRestriction.mixesTypes(values.rows.map { $0[column] })
+        }) { return then(.fail(.unsupportedInDuckDB(.mixedTypes))) }
         then(.visit)
         planListSize(values.rows.count)
         then(.write("VALUES "))
@@ -970,6 +1014,7 @@ struct SQLiteEmitter {
     private mutating func plan(_ value: Expression, depth: Int) {
         guard depth <= limits.depth else { return then(.fail(.limitExceeded(.depth))) }
         then(.visit)
+        if duckDB, let refusal = DuckDBRestriction.refusal(of: value) { return then(.fail(.unsupportedInDuckDB(refusal))) }
         switch value.syntax {
         case .invalid(let error): return then(.fail(error))
         case .column(let name): then(.qualified(name, .column))
@@ -998,7 +1043,12 @@ struct SQLiteEmitter {
             }
             then(.write("(")); then(.expression(lhs, depth + 1))
             then(.write(" ")); then(.write(op.rawValue)); then(.write(" "))
-            then(.expression(rhs, depth + 1)); then(.write(")"))
+            if duckDB, op == .divide {
+                // DuckDB divides by zero without NULL.
+                then(.write("nullif(")); then(.expression(rhs, depth + 1)); then(.write(", 0))"))
+            } else {
+                then(.expression(rhs, depth + 1)); then(.write(")"))
+            }
         case .isNull(let child, let negated):
             then(.write("(")); then(.expression(child, depth + 1))
             then(.write(negated ? " IS NOT NULL)" : " IS NULL)"))
@@ -1192,11 +1242,7 @@ struct SQLiteEmitter {
             for (index, term) in terms.enumerated() {
                 if index != 0 { then(.write(", ")) }
                 then(.visit); then(.expression(term.expression, depth + 1))
-                if let direction = term.direction { then(.write(" ")); then(.write(direction.rawValue)) }
-                if let nulls = term.nulls {
-                    guard profile.admits(.nullsOrdering) else { return then(.fail(.unsupportedFeature(.nullsOrdering))) }
-                    then(.write(" NULLS ")); then(.write(nulls.rawValue))
-                }
+                sortOrder(term.direction, nulls: term.nulls)
             }
             then(.write(")"))
         case .aggregateFilter(let aggregate, let predicate):
@@ -1276,11 +1322,7 @@ struct SQLiteEmitter {
             for (index, term) in spec.orderBy.enumerated() {
                 if index != 0 { then(.write(", ")) }
                 then(.visit); then(.expression(term.expression, depth + 1))
-                if let direction = term.direction { then(.write(" ")); then(.write(direction.rawValue)) }
-                if let nulls = term.nulls {
-                    guard profile.admits(.nullsOrdering) else { return then(.fail(.unsupportedFeature(.nullsOrdering))) }
-                    then(.write(" NULLS ")); then(.write(nulls.rawValue))
-                }
+                sortOrder(term.direction, nulls: term.nulls)
             }
         }
         if let frame = spec.frame {
@@ -1300,6 +1342,7 @@ struct SQLiteEmitter {
     }
 
     private mutating func jsonTable(_ function: JSONTableFunction, arguments: [Expression], alias: Identifier, depth: Int) {
+        if duckDB { return then(.fail(.unsupportedInDuckDB(.feature(.jsonTableFunctions)))) }
         guard profile.admits(.jsonTableFunctions) else { return then(.fail(.unsupportedFeature(.jsonTableFunctions))) }
         guard function.accepts(arguments.count) else { return then(.fail(.invalidJSONTableFunctionArity(function))) }
         then(.write(function.rawValue)); then(.write("(")); expressionList(arguments, depth: depth)
@@ -1307,6 +1350,7 @@ struct SQLiteEmitter {
     }
 
     private mutating func fts5Table(_ table: QualifiedName, query: Expression, alias: Identifier, depth: Int) {
+        if duckDB { return then(.fail(.unsupportedInDuckDB(.feature(.fts5TableQuery)))) }
         guard profile.admits(.fts5TableQuery) else { return then(.fail(.unsupportedFeature(.fts5TableQuery))) }
         then(.qualified(table, .table)); then(.write("(")); then(.expression(query, depth))
         then(.write(") AS ")); then(.identifier(alias))
@@ -1314,6 +1358,7 @@ struct SQLiteEmitter {
 
     /// Table and column are provider name arguments: SQL text, never bindings.
     private mutating func vectorScan(_ scan: SQLiteVectorScan, alias: Identifier, depth: Int) {
+        if duckDB { return then(.fail(.unsupportedInDuckDB(.feature(.sqliteVectorScan)))) }
         guard profile.admits(.sqliteVectorScan) else { return then(.fail(.unsupportedFeature(.sqliteVectorScan))) }
         then(.write(scan.function.rawValue)); then(.write("("))
         then(.nameArgument(scan.table.rawValue)); then(.write(", "))
@@ -1350,6 +1395,17 @@ struct SQLiteEmitter {
         }
     }
 
+    private mutating func sortOrder(_ direction: SortDirection?, nulls: NullOrder?) {
+        if let direction { then(.write(" ")); then(.write(direction.rawValue)) }
+        if let nulls {
+            guard profile.admits(.nullsOrdering) else { return then(.fail(.unsupportedFeature(.nullsOrdering))) }
+            then(.write(" NULLS ")); then(.write(nulls.rawValue))
+        } else if duckDB {
+            // SQLite sorts NULL below every value. DuckDB's default is a setting.
+            then(.write(direction == .descending ? " NULLS LAST" : " NULLS FIRST"))
+        }
+    }
+
     private mutating func planListSize(_ count: Int) {
         if count > limits.clauseItems { then(.fail(.limitExceeded(.clauseItems))) }
     }
@@ -1361,6 +1417,7 @@ struct SQLiteEmitter {
         try qualified(table.name, role: .table)
         if let alias = table.alias { try write(" AS "); try identifier(alias) }
         if let index = table.index {
+            if duckDB { throw .unsupportedInDuckDB(.feature(.tableIndex)) }
             guard profile.admits(.tableIndex) else { throw .unsupportedFeature(.tableIndex) }
             switch index {
             case .indexedBy(let name): try write(" INDEXED BY "); try identifier(name)
@@ -1409,7 +1466,10 @@ struct SQLiteEmitter {
         case .integer(let value): try write(String(value))
         case .real(let value):
             guard value.isFinite else { throw .nonFiniteReal }
-            try write(String(value))
+            let digits = String(value)
+            try write(digits)
+            // DuckDB reads 1.5 as a decimal and 1.5e0 as a double.
+            if duckDB, !digits.utf8.contains(UInt8(ascii: "e")) { try write("e0") }
         case .text(let value): try quoted(value, quote: 39, nulError: .nulInTextLiteral)
         case .blob(let value):
             // Count before allocating the hex representation; divide to avoid overflow.
