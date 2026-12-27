@@ -81,6 +81,9 @@ preparation still checks actual schema, affinity, extensions and permissions.
 - ``SQLiteProfile``
 - ``SQLiteVersion``
 - ``SQLiteFeature``
+- ``DuckDBProfile``
+- ``RenderedDuckDBSQL``
+- ``DuckDBRestriction``
 - ``SQLLimits``
 - ``SyntaxLimits``
 - ``SQLError``

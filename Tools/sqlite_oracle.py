@@ -853,6 +853,34 @@ def reference_cases():
         "nulls-last": ("SELECT a FROM typed ORDER BY a ASC NULLS LAST", [], [(1,), (2,), (None,)]),
         "duplicate-output-alias": ("SELECT 1 AS same, 2 AS same", [], [(1, 2)]),
         "empty-blob": ("SELECT typeof(X''), length(X''), hex(?)", [b""], [("blob", 0, "")]),
+        "duckdb-null-sorting": ("SELECT a FROM typed ORDER BY a DESC", [], [(2,), (1,), (None,)]),
+        "duckdb-real-literal": ("SELECT 0.1+0.2, 1e20, -0.00000025", [], [(0.1 + 0.2, 1e20, -2.5e-7)]),
+        "duckdb-real-division": (
+            "SELECT 1.0*x/y, 1.0*x/(x-1), ?/? FROM expression_data ORDER BY x", [7, 2.0],
+            [(0.5, None, 3.5), (2.0, 2.0, 3.5), (0.75, 1.5, 3.5)],
+        ),
+        "duckdb-intersect-first": (
+            "SELECT 2 AS n INTERSECT SELECT n FROM sort_numbers UNION SELECT n FROM join_numbers EXCEPT SELECT 9 ORDER BY 1",
+            [], [(2,), (3,)],
+        ),
+        "duckdb-real-binding": ("SELECT n FROM sort_numbers WHERE n>?", [1.5], [(2,)]),
+        "duckdb-bits": ("SELECT x&?, x|4, ~x FROM expression_data ORDER BY x", [1], [(1, 5, -2), (0, 6, -3), (1, 7, -4)]),
+        "duckdb-aggregates": (
+            "SELECT category, count(*), count(DISTINCT owner_id), sum(size), avg(size), min(title), max(size) "
+            "FROM documents GROUP BY category ORDER BY category", [],
+            [(None, 1, 1, 100, 100.0, "e", 100), ("personal", 2, 2, 250, 125.0, "b", 200), ("work", 4, 2, 135, 33.75, "a", 80)],
+        ),
+        "duckdb-aggregates-empty": (
+            "SELECT count(*), sum(size), avg(size), max(size) FROM documents WHERE size>?", [999], [(0, None, None, None)],
+        ),
+        "duckdb-scalar-functions": (
+            "SELECT length(?), abs(?), coalesce(NULL,n,0), nullif(n,2), ?||n||? FROM sort_numbers ORDER BY n",
+            ["e\u0301\U0001F44B", -7, "a", "\u00E9"], [(3, 7, 1, 1, "a1\u00E9"), (3, 7, 2, None, "a2\u00E9")],
+        ),
+        "duckdb-text-sorting": ("SELECT name FROM owners WHERE name<? ORDER BY name DESC", ["b"], [("OneDoc",), ("Lin",), ("Ada",)]),
+        "duckdb-values-source": ("SELECT * FROM (VALUES (?,?),(NULL,?)) AS v", [1, "a", "b"], [(1, "a"), (None, "b")]),
+        "duckdb-condition-as-number": ("SELECT sum(n>1) FROM sort_numbers", [], [(1,)]),
+        "duckdb-remainder": ("SELECT x%2 FROM expression_data ORDER BY x", [], [(1,), (0,), (1,)]),
         "zero-limit": ("SELECT n FROM sort_numbers LIMIT ?", [0], []),
         "between": ("SELECT ? BETWEEN 1 AND 3, NULL NOT BETWEEN 1 AND 3", [2], [(1, None)]),
     }

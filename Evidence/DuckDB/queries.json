@@ -1,0 +1,874 @@
+{
+  "format": "swift-sql-duckdb-oracle-v1",
+  "status": "PASS",
+  "duckdb": "2.0.1",
+  "fixtureSHA256": "06c8b6425064cfc134c29a79874146e183c306fb68f125f391ac13bd4a4ee525",
+  "counts": {
+    "PASS": 75,
+    "KNOWN": 4,
+    "REFUSED": 92,
+    "FAIL": 0
+  },
+  "cases": [
+    {
+      "id": "affinity",
+      "sql": "SELECT (\"a\" = ?1), ((+ \"a\") = ?2) FROM \"typed\" WHERE (\"a\" IS NOT NULL) ORDER BY \"a\" NULLS FIRST",
+      "status": "KNOWN",
+      "expected": "[(1, 0), (0, 0)]",
+      "actual": "[(True, True), (False, False)]"
+    },
+    {
+      "id": "aggregate-functions",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit total with these arguments"
+    },
+    {
+      "id": "arithmetic-concatenation",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit division without a visibly real operand"
+    },
+    {
+      "id": "between",
+      "sql": "SELECT (?1 BETWEEN 1 AND 3), (NULL NOT BETWEEN 1 AND 3)",
+      "status": "PASS"
+    },
+    {
+      "id": "bitwise-not",
+      "sql": "SELECT (~ 0), (~ -1), (~ NULL)",
+      "status": "PASS"
+    },
+    {
+      "id": "collation-order",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit COLLATE"
+    },
+    {
+      "id": "comparison-null-logic",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit the operator IS"
+    },
+    {
+      "id": "cross-join",
+      "sql": "SELECT count(*) FROM \"sort_numbers\" AS \"s\" CROSS JOIN \"typed\" AS \"t\"",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-aggregates",
+      "sql": "SELECT \"category\", count(*), count(DISTINCT \"owner_id\"), sum(\"size\"), avg(\"size\"), min(\"title\"), max(\"size\") FROM \"documents\" GROUP BY \"category\" ORDER BY \"category\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-aggregates-empty",
+      "sql": "SELECT count(*), sum(\"size\"), avg(\"size\"), max(\"size\") FROM \"documents\" WHERE (\"size\" > ?1)",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-bits",
+      "sql": "SELECT (\"x\" & ?1), (\"x\" | 4), (~ \"x\") FROM \"expression_data\" ORDER BY \"x\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-condition-as-number",
+      "sql": "SELECT sum(((\"n\" > 1))) FROM \"sort_numbers\"",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-intersect-first",
+      "sql": "SELECT 2 AS \"n\" INTERSECT SELECT \"n\" FROM \"sort_numbers\" UNION SELECT \"n\" FROM \"join_numbers\" EXCEPT SELECT 9 ORDER BY 1 NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-null-sorting",
+      "sql": "SELECT \"a\" FROM \"typed\" ORDER BY \"a\" DESC NULLS LAST",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-real-binding",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" WHERE (\"n\" > ?1)",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-real-division",
+      "sql": "SELECT ((1.0e0 * \"x\") / nullif(\"y\", 0)), ((1.0e0 * \"x\") / nullif((\"x\" - 1), 0)), (?1 / nullif(?2, 0)) FROM \"expression_data\" ORDER BY \"x\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-real-literal",
+      "sql": "SELECT (0.1e0 + 0.2e0), 1e+20, -2.5e-07",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-remainder",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit the operator %"
+    },
+    {
+      "id": "duckdb-scalar-functions",
+      "sql": "SELECT length(?1), abs(?2), coalesce(NULL, \"n\", 0), nullif(\"n\", 2), ((?3 || \"n\") || ?4) FROM \"sort_numbers\" ORDER BY \"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-text-sorting",
+      "sql": "SELECT \"name\" FROM \"owners\" WHERE (\"name\" < ?1) ORDER BY \"name\" DESC NULLS LAST",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-values-source",
+      "sql": "SELECT * FROM (VALUES (?1, ?2), (NULL, ?3)) AS \"v\"(\"column1\", \"column2\")",
+      "status": "PASS"
+    },
+    {
+      "id": "duplicate-output-alias",
+      "sql": "SELECT 1 AS \"same\", 2 AS \"same\"",
+      "status": "PASS"
+    },
+    {
+      "id": "empty-blob",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit typeof with these arguments"
+    },
+    {
+      "id": "f2a-bitwise",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit the operator <<"
+    },
+    {
+      "id": "f2a-case",
+      "sql": "SELECT (CASE ?1 WHEN ?2 THEN ?3 WHEN ?4 THEN ?5 ELSE ?6 END), (CASE WHEN NULL THEN 10 WHEN 1 THEN 20 ELSE 30 END), (CASE WHEN 1 THEN 7 ELSE abs(-9223372036854775808) END), (CASE WHEN 0 THEN 4 END)",
+      "status": "PASS"
+    },
+    {
+      "id": "f2a-cast",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit castExpression"
+    },
+    {
+      "id": "f2a-date-time",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit date with these arguments"
+    },
+    {
+      "id": "f2a-distinct-comparisons",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit text, numbers or BLOBs together in one comparison or result"
+    },
+    {
+      "id": "f2a-glob",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit globExpression"
+    },
+    {
+      "id": "f2a-json-malformed",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit the operator ->>"
+    },
+    {
+      "id": "f2a-json-operators",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit the operator ->"
+    },
+    {
+      "id": "f2a-keyword-shadowing",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit keywordExpressions"
+    },
+    {
+      "id": "f2a-keywords",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit keywordExpressions"
+    },
+    {
+      "id": "f2a-like",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit likeExpression"
+    },
+    {
+      "id": "f2a-like-invalid-escape",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit likeExpression"
+    },
+    {
+      "id": "f2a-likelihood",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit likelihood with these arguments"
+    },
+    {
+      "id": "f2a-match-column",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit the operator MATCH"
+    },
+    {
+      "id": "f2a-match-invalid-context",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit the operator MATCH"
+    },
+    {
+      "id": "f2a-match-table",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit the operator MATCH"
+    },
+    {
+      "id": "f2a-not-match-fts",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit the operator NOT MATCH"
+    },
+    {
+      "id": "f2a-numeric-conditional",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit round with these arguments"
+    },
+    {
+      "id": "f2a-regexp",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit the operator REGEXP"
+    },
+    {
+      "id": "f2a-registered-missing",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit registeredScalarFunctions"
+    },
+    {
+      "id": "f2a-registered-scalar",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit registeredScalarFunctions"
+    },
+    {
+      "id": "f2a-row-between",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit rowBetween"
+    },
+    {
+      "id": "f2a-row-comparisons",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit rowComparisons"
+    },
+    {
+      "id": "f2a-row-membership",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit rowMembership"
+    },
+    {
+      "id": "f2a-scalar-functions",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit substr with these arguments"
+    },
+    {
+      "id": "f2a-sqlite-utilities",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit typeof with these arguments"
+    },
+    {
+      "id": "f2a-text-functions",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit instr with these arguments"
+    },
+    {
+      "id": "f2a-variadic-text",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit char with these arguments"
+    },
+    {
+      "id": "f2b-comma-derived",
+      "sql": "SELECT \"t\".\"n\", \"q\".\"m\" FROM \"sort_numbers\" AS \"t\" CROSS JOIN (SELECT ?1 AS \"m\") AS \"q\" WHERE (\"t\".\"n\" = ?2)",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-comma-from",
+      "sql": "SELECT \"l\".\"n\", \"r\".\"n\" FROM \"sort_numbers\" AS \"l\" CROSS JOIN \"join_numbers\" AS \"r\" WHERE (\"l\".\"n\" < \"r\".\"n\") ORDER BY \"l\".\"n\" NULLS FIRST, \"r\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-comma-json-each",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonTableFunctions"
+    },
+    {
+      "id": "f2b-comma-left-join",
+      "sql": "SELECT \"l\".\"n\", \"r\".\"n\", \"x\".\"n\" FROM \"sort_numbers\" AS \"l\" CROSS JOIN \"join_numbers\" AS \"r\" LEFT JOIN \"join_numbers\" AS \"x\" ON (\"x\".\"n\" = \"l\".\"n\") ORDER BY \"l\".\"n\" NULLS FIRST, \"r\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-comma-right-join",
+      "sql": "SELECT \"l\".\"n\", \"r\".\"n\", \"x\".\"n\" FROM \"sort_numbers\" AS \"l\" CROSS JOIN \"join_numbers\" AS \"r\" RIGHT JOIN \"join_numbers\" AS \"x\" ON (\"x\".\"n\" = \"l\".\"n\") ORDER BY \"x\".\"n\" NULLS FIRST, \"r\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-compound-null",
+      "sql": "SELECT NULL UNION SELECT NULL",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-compound-order",
+      "sql": "SELECT 1 UNION SELECT 2 EXCEPT SELECT 1",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-compound-order-limit",
+      "sql": "SELECT ?1 UNION ALL SELECT ?2 ORDER BY 1 DESC NULLS LAST LIMIT ?3 OFFSET ?4",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-compound-values-first",
+      "sql": "VALUES (?1), (?2) UNION ALL SELECT ?3 ORDER BY 1 DESC NULLS LAST LIMIT ?4",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-compound-values-last",
+      "sql": "SELECT ?1 UNION ALL VALUES (?2), (?3)",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-correlated-exists",
+      "sql": "SELECT \"o\".\"name\", EXISTS (SELECT 1 FROM \"documents\" AS \"d\" WHERE ((\"d\".\"owner_id\" = \"o\".\"id\") AND (\"d\".\"size\" > ?1))) FROM \"owners\" AS \"o\" ORDER BY \"o\".\"id\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-correlated-scalar",
+      "sql": "SELECT \"o\".\"name\", (SELECT max(\"d\".\"size\") FROM \"documents\" AS \"d\" WHERE (\"d\".\"owner_id\" = \"o\".\"id\")) FROM \"owners\" AS \"o\" ORDER BY \"o\".\"id\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-cte-materialization",
+      "sql": "WITH \"numbers\" (\"n\") AS MATERIALIZED (VALUES (?1), (?2)), \"filtered\" AS NOT MATERIALIZED (SELECT \"n\" FROM \"numbers\" WHERE (\"n\" > ?3)) SELECT \"n\" FROM \"filtered\" ORDER BY \"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-derived-join",
+      "sql": "SELECT ?1, \"a\".\"n\", \"q\".\"n\" FROM \"sort_numbers\" AS \"a\" LEFT JOIN (SELECT ?2 AS \"n\") AS \"q\" ON (\"a\".\"n\" = \"q\".\"n\") ORDER BY \"a\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-derived-source",
+      "sql": "SELECT ?1, \"q\".\"n\" FROM (SELECT ?2 AS \"n\") AS \"q\" WHERE (\"q\".\"n\" > ?3)",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-except",
+      "sql": "SELECT ?1 EXCEPT SELECT ?2",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-full-using",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" FULL JOIN \"join_numbers\" USING (\"n\") ORDER BY \"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-in-subquery",
+      "sql": "SELECT (?1 IN (SELECT \"n\" FROM \"sort_numbers\")), (?2 NOT IN (SELECT \"n\" FROM \"sort_numbers\")), (NULL IN (SELECT \"n\" FROM \"sort_numbers\")), (3 NOT IN (SELECT \"a\" FROM \"typed\")), (NULL NOT IN (SELECT 1 WHERE 0))",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-indexed-by",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit tableIndex"
+    },
+    {
+      "id": "f2b-intersect",
+      "sql": "SELECT ?1 INTERSECT SELECT ?2",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-left-outer",
+      "sql": "SELECT \"l\".\"n\", \"r\".\"n\" FROM \"sort_numbers\" AS \"l\" LEFT OUTER JOIN \"join_numbers\" AS \"r\" ON (\"l\".\"n\" = \"r\".\"n\") ORDER BY \"l\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-missing-index",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit tableIndex"
+    },
+    {
+      "id": "f2b-natural-full",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" NATURAL FULL JOIN \"join_numbers\" ORDER BY \"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-natural-inner",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" NATURAL JOIN \"join_numbers\" ORDER BY \"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-natural-left",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" NATURAL LEFT JOIN \"join_numbers\" ORDER BY \"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-natural-right",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" NATURAL RIGHT JOIN \"join_numbers\" ORDER BY \"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-nested-with-from",
+      "sql": "SELECT \"q\".\"n\" FROM (WITH \"x\" (\"n\") AS (VALUES (?1)) SELECT \"n\" FROM \"x\") AS \"q\"",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-nested-with-scalar",
+      "sql": "SELECT ?1, (WITH \"x\" (\"n\") AS (VALUES (?2)) SELECT \"n\" FROM \"x\")",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-not-indexed",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit tableIndex"
+    },
+    {
+      "id": "f2b-query-compound-from",
+      "sql": "SELECT \"q\".\"n\" FROM (SELECT ?1 AS \"n\" UNION ALL SELECT ?2) AS \"q\" ORDER BY \"q\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-query-compound-in",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit rowMembership"
+    },
+    {
+      "id": "f2b-query-compound-join",
+      "sql": "SELECT \"q\".\"n\" FROM (SELECT 0) AS \"t\" CROSS JOIN (SELECT ?1 AS \"n\" UNION ALL SELECT ?2) AS \"q\" ORDER BY \"q\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-query-compound-scalar",
+      "sql": "SELECT (SELECT ?1 UNION ALL SELECT ?2)",
+      "status": "KNOWN",
+      "error": "Invalid Input Error: More than one row returned by a subquery used as an expression - scalar subqueries can only return a single row."
+    },
+    {
+      "id": "f2b-recursive-cte",
+      "sql": "WITH RECURSIVE \"cnt\" (\"n\") AS (SELECT ?1 UNION ALL SELECT (\"n\" + 1) FROM \"cnt\" WHERE (\"n\" < ?2)) SELECT \"n\" FROM \"cnt\" ORDER BY \"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-right-join",
+      "sql": "SELECT \"l\".\"n\", \"r\".\"n\" FROM \"sort_numbers\" AS \"l\" RIGHT OUTER JOIN \"join_numbers\" AS \"r\" ON (\"l\".\"n\" = \"r\".\"n\") ORDER BY \"r\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-row-in-subquery",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit rowMembership"
+    },
+    {
+      "id": "f2b-row-in-wildcard",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit rowMembership"
+    },
+    {
+      "id": "f2b-row-in-wrong-width",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit rowMembership"
+    },
+    {
+      "id": "f2b-scalar-subquery",
+      "sql": "SELECT ?1, (SELECT ?2 WHERE (?3 = ?4)), ?5, (SELECT 42 WHERE 0), NOT EXISTS (SELECT 1 WHERE 0)",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-union",
+      "sql": "SELECT ?1 UNION SELECT ?2",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-union-all",
+      "sql": "SELECT ?1 UNION ALL SELECT ?2",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-values",
+      "sql": "VALUES (?1, ?2), (?3, ?4)",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-values-from",
+      "sql": "SELECT ?1, \"v\".\"column1\", \"v\".\"column2\" FROM (VALUES (?2, ?3), (?4, ?5)) AS \"v\"(\"column1\", \"column2\") ORDER BY \"v\".\"column1\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-values-join",
+      "sql": "SELECT \"a\".\"n\", \"v\".\"column1\" FROM \"sort_numbers\" AS \"a\" LEFT JOIN (VALUES (?1), (?2)) AS \"v\"(\"column1\") ON (\"a\".\"n\" = \"v\".\"column1\") ORDER BY \"a\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-values-null",
+      "sql": "VALUES (NULL), (1)",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-with-compound-main",
+      "sql": "WITH \"x\" (\"n\") AS (VALUES (?1)) SELECT \"n\" FROM \"x\" UNION ALL SELECT ?2 ORDER BY 1 DESC NULLS LAST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-with-values-main",
+      "sql": "WITH \"x\" (\"n\") AS (VALUES (?1)) VALUES (?2)",
+      "status": "PASS"
+    },
+    {
+      "id": "f2c-aggregate-filter",
+      "sql": "SELECT (count(*) FILTER (WHERE (\"category\" = ?1))), (sum(\"size\") FILTER (WHERE (\"category\" = ?2))), (count(DISTINCT \"owner_id\") FILTER (WHERE (\"category\" = ?3))), (sum(\"size\") FILTER (WHERE 0)), (count(*) FILTER (WHERE NULL)) FROM \"documents\"",
+      "status": "PASS"
+    },
+    {
+      "id": "f2c-aggregate-filter-signatures",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit total with these arguments"
+    },
+    {
+      "id": "f2c-aggregate-ordering",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit aggregateOrdering"
+    },
+    {
+      "id": "f2c-aggregate-ordering-null",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit aggregateOrdering"
+    },
+    {
+      "id": "f2c-frame-exclusions",
+      "sql": "SELECT \"id\", (count(*) OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE NO OTHERS)), (count(*) OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW)), (count(*) OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE GROUP)), (count(*) OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE TIES)) FROM \"window_data\" ORDER BY \"id\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2c-inline-windows",
+      "sql": "SELECT \"id\", (row_number() OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST)), (rank() OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST)), (dense_rank() OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST)), (percent_rank() OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST)), (cume_dist() OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST)), (ntile(?1) OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST)), (sum(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST)), (sum(\"val\") FILTER (WHERE (\"val\" > ?2)) OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST)) FROM \"window_data\" ORDER BY \"id\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2c-named-windows",
+      "sql": "SELECT \"id\", (row_number() OVER \"ranked\"), (lag(\"val\", 1, -1) OVER \"ranked\"), (ntile(2) OVER \"ranked\"), (count(*) OVER \"ranked\"), (sum(\"val\") FILTER (WHERE (\"val\" > ?1)) OVER \"running\"), (sum(\"val\") OVER (\"ranked\" ROWS BETWEEN ?2 PRECEDING AND CURRENT ROW)) FROM \"window_data\" WINDOW \"base\" AS (PARTITION BY \"grp\"), \"ranked\" AS (\"base\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST), \"running\" AS (\"ranked\" ROWS BETWEEN ?3 PRECEDING AND CURRENT ROW) ORDER BY \"id\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2c-string-aggregate-windows",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit stringAggregates"
+    },
+    {
+      "id": "f2c-string-aggregates",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit stringAggregates"
+    },
+    {
+      "id": "f2c-window-frames",
+      "sql": "SELECT \"id\", (sum(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST ROWS BETWEEN ?1 PRECEDING AND ?2 FOLLOWING)), (sum(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST RANGE BETWEEN ?3 PRECEDING AND CURRENT ROW)), (sum(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST GROUPS BETWEEN CURRENT ROW AND CURRENT ROW EXCLUDE CURRENT ROW)) FROM \"window_data\" ORDER BY \"id\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2c-window-offset-arities",
+      "sql": "SELECT \"id\", (lag(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST)), (lag(\"val\", 1) OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST)), (lead(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST)), (lead(\"val\", 1) OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST)) FROM \"window_data\" ORDER BY \"id\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2c-window-values",
+      "sql": "SELECT \"id\", (lag(\"val\", ?1, ?2) OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST)), (lead(\"val\", 1, -1) OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST)), (first_value(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST)), (last_value(\"val\") OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST)), (nth_value(\"val\", ?3) OVER (PARTITION BY \"grp\" ORDER BY \"val\" NULLS FIRST, \"id\" NULLS FIRST)) FROM \"window_data\" ORDER BY \"id\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2d-fts5-auxiliary",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit fts5Functions"
+    },
+    {
+      "id": "f2d-fts5-auxiliary-missing",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit fts5Functions"
+    },
+    {
+      "id": "f2d-fts5-equality",
+      "sql": "SELECT \"body\" FROM \"docs_fts\" WHERE (\"docs_fts\" = ?1)",
+      "status": "KNOWN",
+      "error": "Catalog Error: Table with name docs_fts does not exist!"
+    },
+    {
+      "id": "f2d-fts5-query-invalid",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit fts5TableQuery"
+    },
+    {
+      "id": "f2d-fts5-rank",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit fts5TableQuery"
+    },
+    {
+      "id": "f2d-fts5-table-join",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit fts5TableQuery"
+    },
+    {
+      "id": "f2d-fts5-table-query",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit fts5Functions"
+    },
+    {
+      "id": "f2d-json-aggregates",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit aggregateOrdering"
+    },
+    {
+      "id": "f2d-json-aggregates-distinct-filter",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit aggregateOrdering"
+    },
+    {
+      "id": "f2d-json-aggregates-empty",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonAggregates"
+    },
+    {
+      "id": "f2d-json-aggregates-provenance",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonAggregates"
+    },
+    {
+      "id": "f2d-json-aggregates-window",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonAggregates"
+    },
+    {
+      "id": "f2d-json-arity-boundaries",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonFunctions"
+    },
+    {
+      "id": "f2d-json-constructors",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonFunctions"
+    },
+    {
+      "id": "f2d-json-conversion-validation",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonFunctions"
+    },
+    {
+      "id": "f2d-json-each",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonTableFunctions"
+    },
+    {
+      "id": "f2d-json-each-join",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonTableFunctions"
+    },
+    {
+      "id": "f2d-json-extraction",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonFunctions"
+    },
+    {
+      "id": "f2d-json-insert-set-replace",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonFunctions"
+    },
+    {
+      "id": "f2d-json-inspection",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonFunctions"
+    },
+    {
+      "id": "f2d-json-invalid",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonFunctions"
+    },
+    {
+      "id": "f2d-json-invalid-path",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonFunctions"
+    },
+    {
+      "id": "f2d-json-mutation-arity-boundaries",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonFunctions"
+    },
+    {
+      "id": "f2d-json-remove-patch",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonFunctions"
+    },
+    {
+      "id": "f2d-json-table-invalid",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonTableFunctions"
+    },
+    {
+      "id": "f2d-json-tree",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonTableFunctions"
+    },
+    {
+      "id": "f2d-json-value-provenance",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonFunctions"
+    },
+    {
+      "id": "f2d-jsonb-each",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonTableFunctions"
+    },
+    {
+      "id": "f2d-jsonb-tree",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit jsonTableFunctions"
+    },
+    {
+      "id": "gext-math-domain",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit mathFunctions"
+    },
+    {
+      "id": "gext-math-logarithms",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit mathFunctions"
+    },
+    {
+      "id": "gext-math-scalars",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit mathFunctions"
+    },
+    {
+      "id": "gext-percentile-filter-window",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit percentileAggregates"
+    },
+    {
+      "id": "gext-percentile-group",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit percentileAggregates"
+    },
+    {
+      "id": "gext-percentile-range",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit percentileAggregates"
+    },
+    {
+      "id": "gext-percentile-varying",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit percentileAggregates"
+    },
+    {
+      "id": "gext-vector-dimension",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit sqliteVectorScan"
+    },
+    {
+      "id": "gext-vector-full-stream",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit sqliteVectorScan"
+    },
+    {
+      "id": "gext-vector-full-stream-join",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit sqliteVectorScan"
+    },
+    {
+      "id": "gext-vector-full-topk",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit sqliteVectorScan"
+    },
+    {
+      "id": "gext-vector-quantize-missing",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit sqliteVectorScan"
+    },
+    {
+      "id": "gext-vector-quantize-topk",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit sqliteVectorScan"
+    },
+    {
+      "id": "gext-vector-unprepared",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit sqliteVectorScan"
+    },
+    {
+      "id": "grouping",
+      "sql": "SELECT (9 - (4 - 1)), ((9 - 4) - 1), ((1 + 2) * 3), (1 + (2 * 3))",
+      "status": "PASS"
+    },
+    {
+      "id": "index-canonical",
+      "sql": "SELECT \"x\" FROM \"expression_data\" WHERE ((\"x\" + \"y\") = ?1) ORDER BY \"x\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "index-reversed",
+      "sql": "SELECT \"x\" FROM \"expression_data\" WHERE ((\"y\" + \"x\") = ?1) ORDER BY \"x\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "inner-using",
+      "sql": "SELECT count(*) FROM \"sort_numbers\" AS \"s\" INNER JOIN \"sort_numbers\" AS \"r\" USING (\"n\")",
+      "status": "PASS"
+    },
+    {
+      "id": "join-group-having-limit",
+      "sql": "SELECT \"o\".\"name\" AS \"owner\", count(*) AS \"documents\", sum(\"d\".\"size\") AS \"total_size\" FROM \"documents\" AS \"d\" INNER JOIN \"owners\" AS \"o\" ON (\"d\".\"owner_id\" = \"o\".\"id\") WHERE ((\"d\".\"size\" > ?1) AND (\"d\".\"category\" IN (?2, ?3))) GROUP BY \"o\".\"name\" HAVING (count(*) >= ?4) ORDER BY \"total_size\" DESC NULLS LAST, \"owner\" ASC NULLS FIRST LIMIT ?5 OFFSET ?6",
+      "status": "PASS"
+    },
+    {
+      "id": "left-using",
+      "sql": "SELECT count(*), count(\"r\".\"n\") FROM \"sort_numbers\" AS \"s\" LEFT JOIN \"join_numbers\" AS \"r\" USING (\"n\")",
+      "status": "PASS"
+    },
+    {
+      "id": "mixed-bindings",
+      "sql": "SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7",
+      "status": "PASS"
+    },
+    {
+      "id": "nul-bindings",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit hex with these arguments"
+    },
+    {
+      "id": "null-membership",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit IN with an empty list"
+    },
+    {
+      "id": "nulls-last",
+      "sql": "SELECT \"a\" FROM \"typed\" ORDER BY \"a\" ASC NULLS LAST",
+      "status": "PASS"
+    },
+    {
+      "id": "ordinal-order",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" ORDER BY 1 NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "parameter-order",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" ORDER BY ?1 NULLS FIRST, \"rowid\" NULLS FIRST",
+      "status": "KNOWN",
+      "error": "Parameter not supported in ORDER BY clause"
+    },
+    {
+      "id": "qualified-quoted-names",
+      "sql": "SELECT \"o\".\"quote\"\"column\" AS \"alias\"\";--\", \"o\".\"semi;--\", 'rock''n''roll\\folder' FROM \"main\".\"odd.table\" AS \"o\"",
+      "status": "PASS"
+    },
+    {
+      "id": "qualified-wildcard",
+      "sql": "SELECT \"q\".* FROM \"sort_numbers\" AS \"q\" ORDER BY \"q\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "scalar-functions",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit lower with these arguments"
+    },
+    {
+      "id": "unicode-identifiers",
+      "sql": "SELECT \"é\", \"é\", \"quote\"\"column\" FROM \"odd.table\"",
+      "status": "PASS"
+    },
+    {
+      "id": "unicode-text",
+      "status": "REFUSED",
+      "reason": "The DuckDB rules do not admit hex with these arguments"
+    },
+    {
+      "id": "zero-limit",
+      "sql": "SELECT \"n\" FROM \"sort_numbers\" LIMIT ?1",
+      "status": "PASS"
+    }
+  ]
+}

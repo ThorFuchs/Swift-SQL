@@ -609,4 +609,9 @@ public struct Select: Sendable {
         var emitter = SQLiteEmitter(profile: profile, limits: limits)
         return try emitter.emit(self)
     }
+
+    /// Emits this query for DuckDB, or throws when its meaning could change there.
+    public func emit(profile: DuckDBProfile, limits: SQLLimits = .default) throws(SQLError) -> RenderedDuckDBSQL {
+        try Query.select(self).emit(profile: profile, limits: limits)
+    }
 }

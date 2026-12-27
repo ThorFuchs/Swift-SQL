@@ -150,6 +150,8 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
     case invalidRTreeShape
     /// A feature is not admitted by the selected syntax profile.
     case unsupportedFeature(SQLiteFeature)
+    /// The DuckDB rules refuse a form, because DuckDB lacks it or gives it another meaning.
+    case unsupportedInDuckDB(DuckDBRestriction)
 
     /// A data-free human-readable description of the diagnostic.
     public var description: String {
@@ -196,6 +198,7 @@ public enum SQLError: Error, Sendable, Equatable, CustomStringConvertible {
         case .invalidMathFunctionArity(let function): "Invalid argument count for \(function.rawValue)"
         case .invalidRTreeShape: "An RTree table needs one to five dimensions and at most 100 columns"
         case .unsupportedFeature(let feature): "SQLite profile does not admit \(feature.rawValue)"
+        case .unsupportedInDuckDB(let form): "The DuckDB rules do not admit \(form.text)"
         }
     }
 }
