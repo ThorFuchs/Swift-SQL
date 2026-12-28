@@ -1015,6 +1015,15 @@ struct SQLiteEmitter {
         guard depth <= limits.depth else { return then(.fail(.limitExceeded(.depth))) }
         then(.visit)
         if duckDB, let refusal = DuckDBRestriction.refusal(of: value) { return then(.fail(.unsupportedInDuckDB(refusal))) }
+        if duckDB, let parts = DuckDBSpelling.parts(of: value) {
+            for part in parts {
+                switch part {
+                case .sql(let sql): then(.write(sql))
+                case .argument(let argument): then(.expression(argument, depth + 1))
+                }
+            }
+            return
+        }
         switch value.syntax {
         case .invalid(let error): return then(.fail(error))
         case .column(let name): then(.qualified(name, .column))
@@ -1043,12 +1052,7 @@ struct SQLiteEmitter {
             }
             then(.write("(")); then(.expression(lhs, depth + 1))
             then(.write(" ")); then(.write(op.rawValue)); then(.write(" "))
-            if duckDB, op == .divide {
-                // DuckDB divides by zero without NULL.
-                then(.write("nullif(")); then(.expression(rhs, depth + 1)); then(.write(", 0))"))
-            } else {
-                then(.expression(rhs, depth + 1)); then(.write(")"))
-            }
+            then(.expression(rhs, depth + 1)); then(.write(")"))
         case .isNull(let child, let negated):
             then(.write("(")); then(.expression(child, depth + 1))
             then(.write(negated ? " IS NOT NULL)" : " IS NULL)"))
@@ -1229,7 +1233,7 @@ struct SQLiteEmitter {
                 name = function.sqlName; arguments = values; distinct = requestedDistinct
             case .stringAggregate(let function, let values, let requestedDistinct):
                 guard profile.admits(.stringAggregates) else { return then(.fail(.unsupportedFeature(.stringAggregates))) }
-                name = function.rawValue; arguments = values; distinct = requestedDistinct
+                name = duckDB ? "string_agg" : function.rawValue; arguments = values; distinct = requestedDistinct
             case .jsonAggregate(let function, let values, let requestedDistinct):
                 guard profile.admits(.jsonAggregates) else { return then(.fail(.unsupportedFeature(.jsonAggregates))) }
                 name = function.rawValue; arguments = values; distinct = requestedDistinct

@@ -93,10 +93,37 @@ func duckDBRefusesOtherMeanings() throws {
         (.inList(n, [], negated: false), .emptyList),
         (.binary(.grouped(condition), .concatenate, text), .textConversion),
         (.binary(text, .concatenate, half), .textConversion),
-        (.binary(n, .remainder, one), .binaryOperator(.remainder)),
-        (.binary(n, .shiftLeft, one), .binaryOperator(.shiftLeft)),
-        (.binary(n, .is, one), .binaryOperator(.is)),
-        (.call(.lower, [text]), .function(.lower)),
+        (.binary(n, .remainder, half), .binaryOperator(.remainder)),
+        (.binary(n, .shiftLeft, n), .binaryOperator(.shiftLeft)),
+        (.binary(n, .shiftRight, .literal(.integer(64))), .binaryOperator(.shiftRight)),
+        (.binary(n, .match, text), .binaryOperator(.match)),
+        (.call(.typeOf, [text]), .function(.typeOf)),
+        (.call(.absolute, [text]), .function(.absolute)),
+        (.call(.round, [n, .literal(.integer(13))]), .function(.round)),
+        (.call(.round, [n, n]), .function(.round)),
+        (.call(.substring, [n, half]), .function(.substring)),
+        (.call(.concat, [n, half]), .textConversion),
+        (.call(.iif, [n, one, text]), .mixedTypes),
+        (.cast(text, as: .integer), .cast(.integer)),
+        (.cast(n, as: .numeric), .cast(.numeric)),
+        (.cast(condition, as: .text), .textConversion),
+        (.like(n, pattern: text, escape: .bind(.text("x"))), .likeEscape),
+        (.like(n, pattern: text, escape: .bind(.text("%"))), .likeEscape),
+        (.like(n, pattern: text, escape: n), .likeEscape),
+        (.call(MathFunction.mod, [n, one]), .mathFunction(.mod)),
+        (.call(MathFunction.log, [one, n]), .mathFunction(.log)),
+        (AggregateCall.percentile(.percentile, n, .literal(.integer(101))).sqlExpression, .percentileFunction(.percentile)),
+        (AggregateCall.percentile(.continuous, n, .bind(.real(0.5))).sqlExpression, .percentileFunction(.continuous)),
+        (AggregateCall.percentile(.discrete, n, half).sqlExpression, .percentileFunction(.discrete)),
+        (AggregateCall.groupConcat(n).sqlExpression, .textAggregateWithoutOrder),
+        (AggregateCall.groupConcat(half).ordered(by: [WindowOrdering(n)]).sqlExpression, .textConversion),
+        (.call(.date, []), .function(.date)),
+        (.call(.date, [n, .bind(.text("start of month"))]), .function(.date)),
+        (.call(.date, [n, .literal(.text("+1 month"))]), .function(.date)),
+        (.call(.date, [n, .literal(.text("1'; day"))]), .function(.date)),
+        (.call(.strftime, [.literal(.text("%f")), n]), .function(.strftime)),
+        (.call(.strftime, [.literal(.text("%Y%")), n]), .function(.strftime)),
+        (.call(.strftime, [text, n]), .function(.strftime)),
         (.call(.minimum, [n, one]), .function(.minimum)),
         (.call(.total, [n]), .function(.total)),
     ]
@@ -107,8 +134,47 @@ func duckDBRefusesOtherMeanings() throws {
             try Select([.expression(one, alias: nil)]).from(table).where(.unary(.not, .grouped(value))).emit(profile: duck)
         }
     }
-    #expect(SQLError.unsupportedInDuckDB(.binaryOperator(.remainder)).description
-        == "The DuckDB rules do not admit the operator %")
+    #expect(SQLError.unsupportedInDuckDB(.binaryOperator(.match)).description
+        == "The DuckDB rules do not admit the operator MATCH")
+}
+
+@Test
+func duckDBWritesTheSameMeaning() throws {
+    let lower = "'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')"
+    let cases: [(Expression, String)] = [
+        (.like(n, pattern: text, escape: .literal(.text("!")), negated: true),
+         #"(translate("n", \#(lower) NOT LIKE translate(?1, \#(lower) ESCAPE '!')"#),
+        (.binary(n, .remainder, text), #"(CAST(trunc("n") AS BIGINT) % nullif(CAST(trunc(?1) AS BIGINT), 0))"#),
+        (.binary(n, .shiftRight, one), #"(CAST(trunc("n") AS BIGINT) >> 1)"#),
+        (.binary(n, .is, text), #"("n" IS NOT DISTINCT FROM ?1)"#),
+        (.binary(n, .isNot, text), #"("n" IS DISTINCT FROM ?1)"#),
+        (.binary(.cast(n, as: .real), .divide, text), #"(CAST("n" AS DOUBLE) / nullif(?1, 0))"#),
+        (.cast(n, as: .integer), #"CAST(trunc("n") AS BIGINT)"#),
+        (.call(.trim, [n]), #"trim("n", ' ')"#),
+        (.call(.trim, [n, text]), #"trim("n", ?1)"#),
+        (.call(.round, [n, one]), #"round(CAST("n" AS DOUBLE), 1)"#),
+        (.call(.iif, [n, text, n, text, text]), #"(CASE WHEN "n" THEN ?1 WHEN "n" THEN ?2 ELSE ?3 END)"#),
+        (.call(.iif, [n, text]), #"(CASE WHEN "n" THEN ?1 END)"#),
+        (.call(MathFunction.sqrt, [n]), #"nullif(sqrt("n"), CAST('nan' AS DOUBLE))"#),
+        (AggregateCall.median(n).sqlExpression, #"quantile_cont("n", 0.5e0)"#),
+        (AggregateCall.groupConcat(n).ordered(by: [WindowOrdering(n)]).sqlExpression, #"string_agg("n" ORDER BY "n" NULLS FIRST)"#),
+    ]
+    for (value, expected) in cases {
+        #expect(try sql(value) == "SELECT " + expected)
+    }
+    // Wrong argument counts keep their own error.
+    #expect(throws: SQLError.invalidFunctionArity(.lower)) { try sql(.call(.lower, [n, n])) }
+    #expect(throws: SQLError.invalidDistinctFunction(.lower)) { try sql(.call(.lower, [n], distinct: true)) }
+}
+
+@Test
+func duckDBReadsOnlyCheckedDateTexts() throws {
+    let start = #"CAST(regexp_extract(CAST("n" AS VARCHAR), "#
+        + #"'^[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?)?$') AS TIMESTAMP)"#
+    #expect(try sql(.call(.date, [n])) == "SELECT strftime(\(start), '%Y-%m-%d')")
+    #expect(try sql(.call(.unixEpoch, [n])) == "SELECT CAST(floor(epoch(\(start))) AS BIGINT)")
+    #expect(try sql(.call(.strftime, [.literal(.text("%Y-%m")), n, .literal(.text("start of month")), .literal(.text("-1 day"))]))
+        == "SELECT strftime((date_trunc('month', \(start)) + INTERVAL '-1 days'), '%Y-%m')")
 }
 
 @Test

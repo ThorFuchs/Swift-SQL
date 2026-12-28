@@ -880,6 +880,61 @@ def reference_cases():
         "duckdb-text-sorting": ("SELECT name FROM owners WHERE name<? ORDER BY name DESC", ["b"], [("OneDoc",), ("Lin",), ("Ada",)]),
         "duckdb-values-source": ("SELECT * FROM (VALUES (?,?),(NULL,?)) AS v", [1, "a", "b"], [(1, "a"), (None, "b")]),
         "duckdb-condition-as-number": ("SELECT sum(n>1) FROM sort_numbers", [], [(1,)]),
+        "duckdb-like": (
+            "SELECT column1, column1 LIKE ?, column1 LIKE ?, column1 LIKE 'a!%B%' ESCAPE '!', column1 NOT LIKE '%s%' FROM (VALUES (?),(?),(?),(?),(?),(NULL)) AS v",
+            ["S%", "%\u00c9_", "Swift", "\u00c9\u00e9", "A%b", " aB ", ""],
+            [('Swift', 1, 0, 0, 0), ('\xc9\xe9', 0, 1, 0, 1), ('A%b', 0, 0, 1, 1), (' aB ', 0, 0, 0, 1), ('', 0, 0, 0, 1), (None, None, None, None, None)],
+        ),
+        "duckdb-text-functions": (
+            "SELECT lower(column1), upper(column1), trim(column1), ltrim(column1), rtrim(column1,?), unicode(column1), octet_length(column1), instr(column1,?), replace(column1,?,?), substr(column1,-2), substr(column1,2,1) FROM (VALUES (?),(?),(?),(?),(?),(NULL)) AS v",
+            ["eB ", "b", "a", "-", "Swift", "\u00c9\u00e9", "A%b", " aB ", ""],
+            [('swift', 'SWIFT', 'Swift', 'Swift', 'Swift', 83, 5, 0, 'Swift', 'ft', 'w'), ('\xc9\xe9', '\xc9\xe9', '\xc9\xe9', '\xc9\xe9', '\xc9\xe9', 201, 4, 0, '\xc9\xe9', '\xc9\xe9', '\xe9'), ('a%b', 'A%B', 'A%b', 'A%b', 'A%b', 65, 3, 3, 'A%b', '%b', '%'), (' ab ', ' AB ', 'aB', 'aB ', ' a', 32, 4, 0, ' -B ', 'B ', 'a'), ('', '', '', '', '', None, 0, 0, '', '', ''), (None, None, None, None, None, None, None, None, None, None, None)],
+        ),
+        "duckdb-concat": (
+            "SELECT concat(n,NULL,?), concat_ws(?,n,NULL,?) FROM sort_numbers ORDER BY n",
+            ["x", "-", "x"],
+            [('1x', '1-x'), ('2x', '2-x')],
+        ),
+        "duckdb-cast": (
+            "SELECT CAST(column1 AS REAL)/4, CAST(column1 AS TEXT), CAST(column1*0.75 AS INTEGER) FROM (VALUES (?),(?),(?),(?),(?),(NULL)) AS v",
+            [5, -7, 0, 1, 9007199254740993],
+            [(1.25, '5', 3), (-1.75, '-7', -5), (0.0, '0', 0), (0.25, '1', 0), (2251799813685248.0, '9007199254740993', 6755399441055744), (None, None, None)],
+        ),
+        "duckdb-integers": (
+            "SELECT column1%3, column1%0, -7%?, column1>>40, 1<<40, column1 IS NULL, column1 IS NOT 5 FROM (VALUES (?),(?),(?),(?),(?),(NULL)) AS v",
+            [3, 5, -7, 0, 1, 9007199254740993],
+            [(2, None, -1, 0, 1099511627776, 0, 0), (-1, None, -1, -1, 1099511627776, 0, 1), (0, None, -1, 0, 1099511627776, 0, 1), (1, None, -1, 0, 1099511627776, 0, 1), (0, None, -1, 8192, 1099511627776, 0, 1), (None, None, -1, None, 1099511627776, 1, 1)],
+        ),
+        "duckdb-rounding": (
+            "SELECT round(column1), round(column1*1.115,2), sign(column1), CASE WHEN column1<0 THEN ? WHEN column1=5 THEN ? ELSE ? END, CASE WHEN column1<0 THEN 1 END FROM (VALUES (?),(?),(?),(?),(?),(NULL)) AS v",
+            ["low", "five", "other", 5, -7, 0, 1, 9007199254740993],
+            [(5.0, 5.58, 1, 'five', None), (-7.0, -7.8, -1, 'low', 1), (0.0, 0.0, 0, 'other', None), (1.0, 1.11, 1, 'other', None), (9007199254740992.0, 1.0043027169036206e+16, 1, 'other', None), (None, None, None, 'other', None)],
+        ),
+        "duckdb-dates": (
+            "SELECT date(column1), time(column1), datetime(column1), unixepoch(column1), strftime('%Y-%m %j %W',column1), date(column1,'start of month'), datetime(column1,'start of year','-36 hours','+1 day') FROM (VALUES (?),(?),(?),(?),(?),(NULL)) AS v",
+            ["2024-01-31", "2024-02-29 23:59", "1999-12-31T23:59:59.999", "1969-12-31 00:00:01", "2024-01-01 12:30:00"],
+            [('2024-01-31', '00:00:00', '2024-01-31 00:00:00', 1706659200, '2024-01 031 05', '2024-01-01', '2023-12-31 12:00:00'), ('2024-02-29', '23:59:00', '2024-02-29 23:59:00', 1709251140, '2024-02 060 09', '2024-02-01', '2023-12-31 12:00:00'), ('1999-12-31', '23:59:59', '1999-12-31 23:59:59', 946684799, '1999-12 365 52', '1999-12-01', '1998-12-31 12:00:00'), ('1969-12-31', '00:00:01', '1969-12-31 00:00:01', -86399, '1969-12 365 52', '1969-12-01', '1968-12-31 12:00:00'), ('2024-01-01', '12:30:00', '2024-01-01 12:30:00', 1704112200, '2024-01 001 01', '2024-01-01', '2023-12-31 12:00:00'), (None, None, None, None, None, None, None)],
+        ),
+        "duckdb-date-groups": (
+            "SELECT strftime('%Y-%m',column1) AS month, count(*) FROM (VALUES (?),(?),(?),(?),(?),(NULL)) AS v GROUP BY month ORDER BY 1",
+            ["2024-01-31", "2024-02-29 23:59", "1999-12-31T23:59:59.999", "1969-12-31 00:00:01", "2024-01-01 12:30:00"],
+            [(None, 1), ('1969-12', 1), ('1999-12', 1), ('2024-01', 2), ('2024-02', 1)],
+        ),
+        "duckdb-text-aggregates": (
+            "SELECT category, group_concat(title ORDER BY title DESC), string_agg(size,'/' ORDER BY size) FROM documents GROUP BY category ORDER BY category",
+            [],
+            [(None, 'e', '100'), ('personal', 'g,b', '50/200'), ('work', 'f,d,c,a', '5/20/30/80')],
+        ),
+        "duckdb-math": (
+            "SELECT sqrt(column1), ln(column1), log10(column1), acos(column1), pow(column1,0.5), floor(column1/2.0), pi() FROM (VALUES (?),(?),(?),(?),(?),(NULL)) AS v",
+            [5, -7, 0, 1, 9007199254740993],
+            [(2.23606797749979, 1.6094379124341003, 0.6989700043360189, None, 2.23606797749979, 2.0, 3.141592653589793), (None, None, None, None, None, -4.0, 3.141592653589793), (0.0, None, None, 1.5707963267948966, 0.0, 0.0, 3.141592653589793), (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 3.141592653589793), (94906265.62425156, 36.7368005696771, 15.954589770191003, None, 94906265.62425156, 4503599627370496.0, 3.141592653589793), (None, None, None, None, None, None, 3.141592653589793)],
+        ),
+        "duckdb-percentiles": (
+            "SELECT category, median(size), percentile(size,25), percentile_cont(size,0.75) FROM documents GROUP BY category ORDER BY category",
+            [],
+            [(None, 100.0, 100.0, 100.0), ('personal', 125.0, 87.5, 162.5), ('work', 25.0, 16.25, 42.5)],
+        ),
         "duckdb-remainder": ("SELECT x%2 FROM expression_data ORDER BY x", [], [(1,), (0,), (1,)]),
         "zero-limit": ("SELECT n FROM sort_numbers LIMIT ?", [0], []),
         "between": ("SELECT ? BETWEEN 1 AND 3, NULL NOT BETWEEN 1 AND 3", [2], [(1, None)]),

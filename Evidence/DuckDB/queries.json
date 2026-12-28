@@ -2,11 +2,11 @@
   "format": "swift-sql-duckdb-oracle-v1",
   "status": "PASS",
   "duckdb": "2.0.1",
-  "fixtureSHA256": "06c8b6425064cfc134c29a79874146e183c306fb68f125f391ac13bd4a4ee525",
+  "fixtureSHA256": "4f4ea30b77ad52ddb0e3645ffd865d7852757ec8092adae117a232ffebc214a5",
   "counts": {
-    "PASS": 75,
+    "PASS": 92,
     "KNOWN": 4,
-    "REFUSED": 92,
+    "REFUSED": 84,
     "FAIL": 0
   },
   "cases": [
@@ -44,8 +44,8 @@
     },
     {
       "id": "comparison-null-logic",
-      "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit the operator IS"
+      "sql": "SELECT (2 = 2), (2 <> 3), (2 < 3), (3 <= 3), (3 > 2), (3 >= 3), (NULL IS NOT DISTINCT FROM NULL), (NULL IS DISTINCT FROM NULL), (NULL IS NOT NULL), (NOT NULL), (NULL AND 0), (NULL OR 1)",
+      "status": "PASS"
     },
     {
       "id": "cross-join",
@@ -68,8 +68,33 @@
       "status": "PASS"
     },
     {
+      "id": "duckdb-cast",
+      "sql": "SELECT (CAST(\"column1\" AS DOUBLE) / nullif(4, 0)), CAST(\"column1\" AS VARCHAR), CAST(trunc((\"column1\" * 0.75e0)) AS BIGINT) FROM (VALUES (?1), (?2), (?3), (?4), (?5), (NULL)) AS \"v\"(\"column1\")",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-concat",
+      "sql": "SELECT concat(\"n\", NULL, ?1), concat_ws(?2, \"n\", NULL, ?3) FROM \"sort_numbers\" ORDER BY \"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
       "id": "duckdb-condition-as-number",
       "sql": "SELECT sum(((\"n\" > 1))) FROM \"sort_numbers\"",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-date-groups",
+      "sql": "SELECT strftime(CAST(regexp_extract(CAST(\"column1\" AS VARCHAR), '^[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?)?$') AS TIMESTAMP), '%Y-%m') AS \"month\", count(*) FROM (VALUES (?1), (?2), (?3), (?4), (?5), (NULL)) AS \"v\"(\"column1\") GROUP BY strftime(CAST(regexp_extract(CAST(\"column1\" AS VARCHAR), '^[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?)?$') AS TIMESTAMP), '%Y-%m') ORDER BY 1 NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-dates",
+      "sql": "SELECT strftime(CAST(regexp_extract(CAST(\"column1\" AS VARCHAR), '^[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?)?$') AS TIMESTAMP), '%Y-%m-%d'), strftime(CAST(regexp_extract(CAST(\"column1\" AS VARCHAR), '^[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?)?$') AS TIMESTAMP), '%H:%M:%S'), strftime(CAST(regexp_extract(CAST(\"column1\" AS VARCHAR), '^[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?)?$') AS TIMESTAMP), '%Y-%m-%d %H:%M:%S'), CAST(floor(epoch(CAST(regexp_extract(CAST(\"column1\" AS VARCHAR), '^[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?)?$') AS TIMESTAMP))) AS BIGINT), strftime(CAST(regexp_extract(CAST(\"column1\" AS VARCHAR), '^[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?)?$') AS TIMESTAMP), '%Y-%m %j %W'), strftime(date_trunc('month', CAST(regexp_extract(CAST(\"column1\" AS VARCHAR), '^[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?)?$') AS TIMESTAMP)), '%Y-%m-%d'), strftime(((date_trunc('year', CAST(regexp_extract(CAST(\"column1\" AS VARCHAR), '^[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?)?$') AS TIMESTAMP)) + INTERVAL '-36 hours') + INTERVAL '1 days'), '%Y-%m-%d %H:%M:%S') FROM (VALUES (?1), (?2), (?3), (?4), (?5), (NULL)) AS \"v\"(\"column1\")",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-integers",
+      "sql": "SELECT (CAST(trunc(\"column1\") AS BIGINT) % nullif(CAST(trunc(3) AS BIGINT), 0)), (CAST(trunc(\"column1\") AS BIGINT) % nullif(CAST(trunc(0) AS BIGINT), 0)), (CAST(trunc(-7) AS BIGINT) % nullif(CAST(trunc(?1) AS BIGINT), 0)), (CAST(trunc(\"column1\") AS BIGINT) >> 40), (CAST(trunc(1) AS BIGINT) << 40), (\"column1\" IS NOT DISTINCT FROM NULL), (\"column1\" IS DISTINCT FROM 5) FROM (VALUES (?2), (?3), (?4), (?5), (?6), (NULL)) AS \"v\"(\"column1\")",
       "status": "PASS"
     },
     {
@@ -78,8 +103,23 @@
       "status": "PASS"
     },
     {
+      "id": "duckdb-like",
+      "sql": "SELECT \"column1\", (translate(\"column1\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') LIKE translate(?1, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')), (translate(\"column1\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') LIKE translate(?2, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')), (translate(\"column1\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') LIKE translate('a!%B%', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') ESCAPE '!'), (translate(\"column1\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') NOT LIKE translate('%s%', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')) FROM (VALUES (?3), (?4), (?5), (?6), (?7), (NULL)) AS \"v\"(\"column1\")",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-math",
+      "sql": "SELECT nullif(sqrt(\"column1\"), CAST('nan' AS DOUBLE)), nullif(ln(nullif(\"column1\", 0)), CAST('nan' AS DOUBLE)), nullif(log10(nullif(\"column1\", 0)), CAST('nan' AS DOUBLE)), nullif(acos(\"column1\"), CAST('nan' AS DOUBLE)), nullif(pow(\"column1\", 0.5e0), CAST('nan' AS DOUBLE)), floor((\"column1\" / nullif(2.0e0, 0))), pi() FROM (VALUES (?1), (?2), (?3), (?4), (?5), (NULL)) AS \"v\"(\"column1\")",
+      "status": "PASS"
+    },
+    {
       "id": "duckdb-null-sorting",
       "sql": "SELECT \"a\" FROM \"typed\" ORDER BY \"a\" DESC NULLS LAST",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-percentiles",
+      "sql": "SELECT \"category\", quantile_cont(\"size\", 0.5e0), quantile_cont(\"size\", (25 / 100e0)), quantile_cont(\"size\", 0.75e0) FROM \"documents\" GROUP BY \"category\" ORDER BY \"category\" NULLS FIRST",
       "status": "PASS"
     },
     {
@@ -99,12 +139,27 @@
     },
     {
       "id": "duckdb-remainder",
-      "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit the operator %"
+      "sql": "SELECT (CAST(trunc(\"x\") AS BIGINT) % nullif(CAST(trunc(2) AS BIGINT), 0)) FROM \"expression_data\" ORDER BY \"x\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-rounding",
+      "sql": "SELECT round(CAST(\"column1\" AS DOUBLE)), round(CAST((\"column1\" * 1.115e0) AS DOUBLE), 2), sign(\"column1\"), (CASE WHEN (\"column1\" < 0) THEN ?1 WHEN (\"column1\" = 5) THEN ?2 ELSE ?3 END), (CASE WHEN (\"column1\" < 0) THEN 1 END) FROM (VALUES (?4), (?5), (?6), (?7), (?8), (NULL)) AS \"v\"(\"column1\")",
+      "status": "PASS"
     },
     {
       "id": "duckdb-scalar-functions",
       "sql": "SELECT length(?1), abs(?2), coalesce(NULL, \"n\", 0), nullif(\"n\", 2), ((?3 || \"n\") || ?4) FROM \"sort_numbers\" ORDER BY \"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-text-aggregates",
+      "sql": "SELECT \"category\", string_agg(\"title\" ORDER BY \"title\" DESC NULLS LAST), string_agg(\"size\", '/' ORDER BY \"size\" NULLS FIRST) FROM \"documents\" GROUP BY \"category\" ORDER BY \"category\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "duckdb-text-functions",
+      "sql": "SELECT translate(\"column1\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), translate(\"column1\", 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), trim(\"column1\", ' '), ltrim(\"column1\", ' '), rtrim(\"column1\", ?1), nullif(unicode(\"column1\"), -1), strlen(\"column1\"), instr(\"column1\", ?2), replace(\"column1\", ?3, ?4), substr(\"column1\", -2), substr(\"column1\", 2, 1) FROM (VALUES (?5), (?6), (?7), (?8), (?9), (NULL)) AS \"v\"(\"column1\")",
       "status": "PASS"
     },
     {
@@ -140,12 +195,12 @@
     {
       "id": "f2a-cast",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit castExpression"
+      "reason": "The DuckDB rules do not admit CAST AS INTEGER"
     },
     {
       "id": "f2a-date-time",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit date with these arguments"
+      "reason": "The DuckDB rules do not admit julianday with these arguments"
     },
     {
       "id": "f2a-distinct-comparisons",
@@ -179,13 +234,13 @@
     },
     {
       "id": "f2a-like",
-      "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit likeExpression"
+      "sql": "SELECT (translate(?1, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') LIKE translate(?2, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') ESCAPE ?3), (translate('abc', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') NOT LIKE translate('a%', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')), (translate(NULL, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') LIKE translate('x%', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')), (translate('ABC', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') LIKE translate('abc', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'))",
+      "status": "PASS"
     },
     {
       "id": "f2a-like-invalid-escape",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit likeExpression"
+      "reason": "The DuckDB rules do not admit this ESCAPE character"
     },
     {
       "id": "f2a-likelihood",
@@ -215,7 +270,7 @@
     {
       "id": "f2a-numeric-conditional",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit round with these arguments"
+      "reason": "The DuckDB rules do not admit sign with these arguments"
     },
     {
       "id": "f2a-regexp",
@@ -249,8 +304,8 @@
     },
     {
       "id": "f2a-scalar-functions",
-      "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit substr with these arguments"
+      "sql": "SELECT ifnull(NULL, ?1), substr('abcdef', 2, 3), substr('abcdef', -2), strlen(?2), strlen(NULL)",
+      "status": "PASS"
     },
     {
       "id": "f2a-sqlite-utilities",
@@ -260,7 +315,7 @@
     {
       "id": "f2a-text-functions",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit instr with these arguments"
+      "reason": "The DuckDB rules do not admit unhex with these arguments"
     },
     {
       "id": "f2a-variadic-text",
@@ -515,13 +570,13 @@
     },
     {
       "id": "f2c-aggregate-ordering",
-      "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit aggregateOrdering"
+      "sql": "SELECT string_agg(\"n\" ORDER BY \"n\" DESC NULLS LAST), string_agg(\"n\", ?1 ORDER BY \"n\" DESC NULLS LAST), string_agg(\"n\", ?2 ORDER BY \"n\" ASC NULLS FIRST), sum(\"n\" ORDER BY \"n\" NULLS FIRST), (string_agg(DISTINCT \"n\" ORDER BY \"n\" DESC NULLS LAST) FILTER (WHERE (\"n\" > ?3))) FROM \"sort_numbers\"",
+      "status": "PASS"
     },
     {
       "id": "f2c-aggregate-ordering-null",
-      "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit aggregateOrdering"
+      "sql": "SELECT \"grp\", string_agg(\"val\", '|' ORDER BY \"val\" DESC NULLS LAST) FROM \"window_data\" GROUP BY \"grp\" ORDER BY \"grp\" NULLS FIRST",
+      "status": "PASS"
     },
     {
       "id": "f2c-frame-exclusions",
@@ -541,12 +596,12 @@
     {
       "id": "f2c-string-aggregate-windows",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit stringAggregates"
+      "reason": "The DuckDB rules do not admit a text aggregate without ORDER BY"
     },
     {
       "id": "f2c-string-aggregates",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit stringAggregates"
+      "reason": "The DuckDB rules do not admit a text aggregate without ORDER BY"
     },
     {
       "id": "f2c-window-frames",
@@ -602,12 +657,12 @@
     {
       "id": "f2d-json-aggregates",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit aggregateOrdering"
+      "reason": "The DuckDB rules do not admit jsonAggregates"
     },
     {
       "id": "f2d-json-aggregates-distinct-filter",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit aggregateOrdering"
+      "reason": "The DuckDB rules do not admit jsonAggregates"
     },
     {
       "id": "f2d-json-aggregates-empty",
@@ -710,39 +765,29 @@
       "reason": "The DuckDB rules do not admit jsonTableFunctions"
     },
     {
-      "id": "gext-math-domain",
-      "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit mathFunctions"
-    },
-    {
       "id": "gext-math-logarithms",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit mathFunctions"
+      "reason": "The DuckDB rules do not admit log with these arguments"
     },
     {
       "id": "gext-math-scalars",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit mathFunctions"
-    },
-    {
-      "id": "gext-percentile-filter-window",
-      "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit percentileAggregates"
+      "reason": "The DuckDB rules do not admit mod with these arguments"
     },
     {
       "id": "gext-percentile-group",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit percentileAggregates"
+      "reason": "The DuckDB rules do not admit percentile with these arguments"
     },
     {
       "id": "gext-percentile-range",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit percentileAggregates"
+      "reason": "The DuckDB rules do not admit percentile with these arguments"
     },
     {
       "id": "gext-percentile-varying",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit percentileAggregates"
+      "reason": "The DuckDB rules do not admit percentile_cont with these arguments"
     },
     {
       "id": "gext-vector-dimension",
@@ -853,7 +898,7 @@
     {
       "id": "scalar-functions",
       "status": "REFUSED",
-      "reason": "The DuckDB rules do not admit lower with these arguments"
+      "reason": "The DuckDB rules do not admit typeof with these arguments"
     },
     {
       "id": "unicode-identifiers",

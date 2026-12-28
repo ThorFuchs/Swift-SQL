@@ -171,6 +171,11 @@ private func integer(_ value: Int64) -> SQL.Expression { .literal(.integer(value
 private func item(_ expression: SQL.Expression, as alias: String? = nil) -> Selection {
     .expression(expression, alias: alias.map(Identifier.init))
 }
+private let duckTexts = ValuesQuery(["Swift", "Éé", "A%b", " aB ", ""].map { [.bind(.text($0))] } + [[.literal(.null)]])
+private let duckNumbers = ValuesQuery([5, -7, 0, 1, 9_007_199_254_740_993].map { [.bind(.integer($0))] } + [[.literal(.null)]])
+private let duckDates = ValuesQuery([
+    "2024-01-31", "2024-02-29 23:59", "1999-12-31T23:59:59.999", "1969-12-31 00:00:01", "2024-01-01 12:30:00",
+].map { [.bind(.text($0))] } + [[.literal(.null)]])
 private func table(_ name: String, as alias: String? = nil) -> TableReference {
     TableReference(QualifiedName(name), alias: alias.map(Identifier.init))
 }
@@ -1395,6 +1400,72 @@ private func fixtures() throws -> [Fixture] {
             .from(ValuesQuery([[.bind(.integer(1)), .bind(.text("a"))], [null, .bind(.text("b"))]]), as: Identifier("v")), profile: .f2b),
         Fixture("duckdb-condition-as-number", Select([item(.call(.sum, [.grouped(.binary(column("n"), .greaterThan, integer(1)))]))])
             .from(table("sort_numbers"))),
+        Fixture("duckdb-like", Select([
+            item(column("column1")), item(.like(column("column1"), pattern: .bind(.text("S%")))),
+            item(.like(column("column1"), pattern: .bind(.text("%É_")))),
+            item(.like(column("column1"), pattern: .literal(.text("a!%B%")), escape: .literal(.text("!")))),
+            item(.like(column("column1"), pattern: .literal(.text("%s%")), negated: true)),
+        ]).from(duckTexts, as: Identifier("v")), profile: .f2b),
+        Fixture("duckdb-text-functions", Select([
+            item(.call(.lower, [column("column1")])), item(.call(.upper, [column("column1")])),
+            item(.call(.trim, [column("column1")])), item(.call(.leftTrim, [column("column1")])),
+            item(.call(.rightTrim, [column("column1"), .bind(.text("eB "))])), item(.call(.unicode, [column("column1")])),
+            item(.call(.octetLength, [column("column1")])), item(.call(.instr, [column("column1"), .bind(.text("b"))])),
+            item(.call(.replace, [column("column1"), .bind(.text("a")), .bind(.text("-"))])),
+            item(.call(.substring, [column("column1"), integer(-2)])), item(.call(.substring, [column("column1"), integer(2), integer(1)])),
+        ]).from(duckTexts, as: Identifier("v")), profile: .f2b),
+        Fixture("duckdb-concat", Select([
+            item(.call(.concat, [column("n"), null, .bind(.text("x"))])),
+            item(.call(.concatWS, [.bind(.text("-")), column("n"), null, .bind(.text("x"))])),
+        ]).from(table("sort_numbers")).orderBy([OrderingTerm(.expression(column("n")))]), profile: .f2a),
+        Fixture("duckdb-cast", Select([
+            item(.binary(.cast(column("column1"), as: .real), .divide, integer(4))), item(.cast(column("column1"), as: .text)),
+            item(.cast(.binary(column("column1"), .multiply, .literal(.real(0.75))), as: .integer)),
+        ]).from(duckNumbers, as: Identifier("v")), profile: .f2b),
+        Fixture("duckdb-integers", Select([
+            item(.binary(column("column1"), .remainder, integer(3))), item(.binary(column("column1"), .remainder, integer(0))),
+            item(.binary(integer(-7), .remainder, .bind(.integer(3)))),
+            item(.binary(column("column1"), .shiftRight, integer(40))), item(.binary(integer(1), .shiftLeft, integer(40))),
+            item(.binary(column("column1"), .is, null)), item(.binary(column("column1"), .isNot, integer(5))),
+        ]).from(duckNumbers, as: Identifier("v")), profile: .f2b),
+        Fixture("duckdb-rounding", Select([
+            item(.call(.round, [column("column1")])),
+            item(.call(.round, [.binary(column("column1"), .multiply, .literal(.real(1.115))), integer(2)])),
+            item(.call(.sign, [column("column1")])),
+            item(.call(.iif, [.binary(column("column1"), .lessThan, integer(0)), .bind(.text("low")),
+                              .binary(column("column1"), .equal, integer(5)), .bind(.text("five")), .bind(.text("other"))])),
+            item(.call(.iif, [.binary(column("column1"), .lessThan, integer(0)), integer(1)])),
+        ]).from(duckNumbers, as: Identifier("v")), profile: .f2b),
+        Fixture("duckdb-dates", Select([
+            item(.call(.date, [column("column1")])), item(.call(.time, [column("column1")])),
+            item(.call(.dateTime, [column("column1")])), item(.call(.unixEpoch, [column("column1")])),
+            item(.call(.strftime, [.literal(.text("%Y-%m %j %W")), column("column1")])),
+            item(.call(.date, [column("column1"), .literal(.text("start of month"))])),
+            item(.call(.dateTime, [column("column1"), .literal(.text("start of year")), .literal(.text("-36 hours")),
+                                   .literal(.text("+1 day"))])),
+        ]).from(duckDates, as: Identifier("v")), profile: .f2b),
+        Fixture("duckdb-date-groups", Select([
+            item(.call(.strftime, [.literal(.text("%Y-%m")), column("column1")]), as: "month"), item(.countAll()),
+        ]).from(duckDates, as: Identifier("v")).groupBy([.call(.strftime, [.literal(.text("%Y-%m")), column("column1")])])
+            .orderBy([OrderingTerm(.ordinal(1))]), profile: .f2b),
+        Fixture("duckdb-text-aggregates", Select([
+            item(column("category")),
+            item(AggregateCall.groupConcat(column("title")).ordered(by: [WindowOrdering(column("title"), direction: .descending)]).sqlExpression),
+            item(AggregateCall.stringAggregate(column("size"), separator: .literal(.text("/")))
+                .ordered(by: [WindowOrdering(column("size"))]).sqlExpression),
+        ]).from(table("documents")).groupBy([column("category")])
+            .orderBy([OrderingTerm(.expression(column("category")))]), profile: .f2c),
+        Fixture("duckdb-math", Select([
+            item(.call(MathFunction.sqrt, [column("column1")])), item(.call(MathFunction.ln, [column("column1")])), item(.call(MathFunction.log10, [column("column1")])),
+            item(.call(MathFunction.acos, [column("column1")])), item(.call(MathFunction.pow, [column("column1"), .literal(.real(0.5))])),
+            item(.call(MathFunction.floor, [.binary(column("column1"), .divide, .literal(.real(2)))])), item(.call(MathFunction.pi, [])),
+        ]).from(duckNumbers, as: Identifier("v")), profile: .engineExtensions),
+        Fixture("duckdb-percentiles", Select([
+            item(column("category")), item(AggregateCall.median(column("size")).sqlExpression),
+            item(AggregateCall.percentile(.percentile, column("size"), integer(25)).sqlExpression),
+            item(AggregateCall.percentile(.continuous, column("size"), .literal(.real(0.75))).sqlExpression),
+        ]).from(table("documents")).groupBy([column("category")])
+            .orderBy([OrderingTerm(.expression(column("category")))]), profile: .engineExtensions),
         Fixture("duckdb-remainder", Select([item(.binary(column("x"), .remainder, integer(2)))])
             .from(table("expression_data")).orderBy([OrderingTerm(.expression(column("x")))])),
         Fixture("zero-limit", Select([item(n)]).from(table("sort_numbers"))
