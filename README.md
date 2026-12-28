@@ -4,6 +4,8 @@ An engine-independent Swift syntax layer for SQL: queries, changes and schema
 statements as concrete values, a parameter-pack authoring DSL and a bounded
 SQLite emitter. SQL semantics stay explicit; execution belongs to the consumer.
 
+**[Website and documentation](https://thorfuchs.github.io/Swift-SQL/)**: examples with their output, guides and the API reference.
+
 **Before 1.0.** A new minor version can change the API, see the [changelog](CHANGELOG.md).
 
 ```swift

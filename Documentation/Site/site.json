@@ -1,0 +1,19 @@
+{
+  "repository": "Swift-SQL",
+  "name": "SQL",
+  "title": "Swift SQL: write SQL as Swift values",
+  "description": "Queries, changes and tables as Swift values. You get one SQL string and its values, kept apart, and run them where you like.",
+  "family": "storage",
+  "mark": "M11 7.500c-4 5-4 12 0 17M21 7.500c4 5 4 12 0 17M13 13h6M13 19h4",
+  "nav": [["#get-started", "Get started"], ["#rows", "Reading rows"], ["#checks", "Checks"], ["#coverage", "Coverage"], ["#documentation", "Documentation"]],
+  "docs": {
+    "command": ["sh", "Documentation/Site/build-docs.sh"],
+    "archives": ".build/docs",
+    "modules": ["SQL", "SQLSQLiteAdapter", "SQLSQLiteResults"]
+  },
+  "outputs": {
+    "query": ["swift", "run", "-q", "--package-path", "Documentation/Site/Example", "Query"],
+    "rows": ["swift", "run", "-q", "--package-path", "Documentation/Site/Example", "Rows"],
+    "checks": ["swift", "run", "-q", "--package-path", "Documentation/Site/Example", "Checks"]
+  }
+}

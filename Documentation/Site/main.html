@@ -1,0 +1,116 @@
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Swift 6.4 · macOS, iOS and Linux</p>
+      <h1 id="hero-title">Write SQL as Swift values.</h1>
+      <p class="lead">Swift SQL turns queries, changes and table definitions into values you can pass around and extend. The result is one SQL string for SQLite, with its values kept apart. The core opens no database and has no dependencies.</p>
+      <p class="actions">
+        <a class="button primary" href="#get-started">Get started</a>
+        <a class="button" href="SQL/documentation/sql/">Documentation</a>
+      </p>
+      <dl class="release-facts" aria-label="Documented source">
+        <div><dt>Version</dt><dd>{{version_link}}</dd></div>
+        <div><dt>Commit</dt><dd><a href="{{repo_url}}/tree/{{sha}}"><code>{{sha_short}}</code></a></dd></div>
+        <div><dt>Licence</dt><dd><a href="{{repo_url}}/blob/{{sha}}/LICENSE">Apache 2.0</a></dd></div>
+      </dl>
+    </div>
+    <figure class="hero-art">
+      <svg viewBox="0 0 560 330" role="img" aria-label="A Select value becomes two things: the SQL text with a numbered placeholder, and the list of values that belong to it.">
+        <path class="art-line" d="M212 165H242M342 165C382 165 350 92 386 92M342 165C382 165 350 238 386 238"/>
+        <rect class="art-soft" x="16" y="92" width="196" height="146" rx="10"/>
+        <text x="34" y="125">Select { d.title }</text><text x="34" y="157">.from(d)</text><text x="34" y="189">.where(…)</text><text x="34" y="221">.limit(…)</text>
+        <rect class="art-fill" x="242" y="139" width="100" height="52" rx="10"/><text class="art-on" x="292" y="170" text-anchor="middle">emit()</text>
+        <rect class="art-box" x="386" y="50" width="160" height="84" rx="10"/><text x="402" y="82">SELECT …</text><text x="402" y="112">WHERE … = ?1</text>
+        <rect class="art-box" x="386" y="196" width="160" height="84" rx="10"/><text x="402" y="228">?1 "research"</text><text x="402" y="258">?2 20</text>
+        <text class="art-label" x="386" y="38">SQL</text><text class="art-label" x="386" y="302">Values</text>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<section class="band alt" id="get-started" aria-labelledby="start-title">
+  <div class="wrap">
+    <h2 id="start-title">Get started</h2>
+    <p class="section-lead">Describe a table once, build a query from it, and add a filter only when you need one.</p>
+    <div class="steps">
+      <div>
+        <h3>1. Add the package</h3>
+        {{code|install|Package.swift|.package(url: "{{repo_url}}.git", from: "{{version}}")
+
+// in your target
+.product(name: "SQL", package: "Swift-SQL")}}
+        <h3>2. Read the result</h3>
+        <p>The same function gives two statements. A bound value never becomes part of the SQL text, it stays in the list beside it.</p>
+        {{output|query-out|Output with {{version}}|query}}
+      </div>
+      {{file|query-code|main.swift|Example/Sources/Query/main.swift}}
+    </div>
+  </div>
+</section>
+
+<section class="band" id="rows" aria-labelledby="rows-title">
+  <div class="wrap">
+    <h2 id="rows-title">From a query to your own types</h2>
+    <p class="section-lead">With <a href="https://thorfuchs.github.io/Swift-SQLite/">Swift SQLite</a> you can run a statement and read its rows. Declare the columns once, and they serve both the query and the result.</p>
+    <div class="pair">
+      {{file|rows-code|main.swift|Example/Sources/Rows/main.swift}}
+      <div>
+        {{output|rows-out|Output with {{version}}|rows}}
+        <p>Every value is checked when it is read. A NULL you didn't declare, a wrong type or a missing column throws an error.</p>
+        <p>This part is optional. Switch it on with the package trait <code>SQLiteAdapter</code>. Without it, Swift SQLite isn't even downloaded.</p>
+        {{code|trait|Package.swift|.package(url: "{{repo_url}}.git",
+         from: "{{version}}", traits: ["SQLiteAdapter"])}}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="checks" aria-labelledby="checks-title">
+  <div class="wrap">
+    <h2 id="checks-title">Mistakes show up before the database</h2>
+    <p class="section-lead">If a statement can't be written correctly, you get an error and no SQL.</p>
+    <div class="pair">
+      {{file|checks-code|main.swift|Example/Sources/Checks/main.swift}}
+      <div>
+        {{output|checks-out|Output with {{version}}|checks}}
+        <p>SQLite still has the last word. Only the database knows whether a table exists and which rows you may read.</p>
+        <p class="links"><a href="SQL/documentation/sql/limitsanddiagnostics/">Limits and errors</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="coverage" aria-labelledby="coverage-title">
+  <div class="wrap">
+    <h2 id="coverage-title">What you can write</h2>
+    <p class="section-lead">The names follow SQL, so you can read a statement in Swift the way you know it.</p>
+    <div class="table-wrap">
+    <table class="facts-table">
+      <thead><tr><th scope="col">Area</th><th scope="col">Forms</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Queries</th><td>Joins, grouping, subqueries, <code>WITH</code> and <code>WITH RECURSIVE</code>, <code>UNION</code> and its relatives, window functions.</td></tr>
+        <tr><th scope="row">Changes</th><td><code>INSERT</code>, upsert, <code>UPDATE</code> and <code>DELETE</code>, each with <code>RETURNING</code>.</td></tr>
+        <tr><th scope="row">Tables</th><td><code>CREATE TABLE</code> with constraints, generated columns and <code>STRICT</code>, <code>ALTER TABLE</code>, indexes and views.</td></tr>
+        <tr><th scope="row">Functions</th><td>Text, math, date and time, aggregates and JSON.</td></tr>
+        <tr><th scope="row">Search</th><td>FTS5 tables and queries, and the full scan of SQLite-Vector.</td></tr>
+        <tr><th scope="row">Inspection</th><td><code>EXPLAIN</code> and <code>EXPLAIN QUERY PLAN</code>, for example to see whether an index is used.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Simple queries work as they are. For the rest you name a profile when you write the statement, such as <code>emit(profile: .f3a)</code> for changes. The <a href="SQL/documentation/sql/queryconstruction/">guide to building queries</a> shows it for each form.</p>
+    <p class="note">Triggers aren't covered yet. Transactions, <code>PRAGMA</code> and migrations stay with your database code. Swift SQL is not an ORM and doesn't read SQL text. Until 1.0, a new minor version can change the API.</p>
+  </div>
+</section>
+
+<section class="band alt" id="documentation" aria-labelledby="docs-title">
+  <div class="wrap">
+    <h2 id="docs-title">Documentation</h2>
+    <p class="section-lead">Start with <code>SQL</code>. The other two modules connect it to Swift SQLite.</p>
+    <ul class="modules">
+      <li><a class="name" href="SQL/documentation/sql/">SQL</a><p>Queries, changes and table definitions as values.</p><p class="more"><a href="SQL/documentation/sql/gettingstarted/">Getting started</a> · <a href="SQL/documentation/sql/queryconstruction/">Building queries</a> · <a href="SQL/documentation/sql/expressionreference/">Expressions</a> · <a href="SQL/documentation/sql/dialectsandexecution/">SQLite versions</a></p></li>
+      <li><a class="name" href="SQLSQLiteAdapter/documentation/sqlsqliteadapter/">SQLSQLiteAdapter</a><p>Run a statement in a Swift SQLite transaction.</p></li>
+      <li><a class="name" href="SQLSQLiteResults/documentation/sqlsqliteresults/">SQLSQLiteResults</a><p>Read the rows as tuples or as your own types.</p></li>
+    </ul>
+    <p class="note">The tests run the generated SQL in SQLite and compare it with SQL written by hand. The <a href="{{repo_url}}/tree/{{sha}}/Evidence">results are in the repository</a>.</p>
+  </div>
+</section>
