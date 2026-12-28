@@ -7,6 +7,7 @@ Until 1.0, a new minor version (0.2.0) can change the API. Patch versions (0.1.1
 - Sources in `FROM` can be separated by a comma, with the join kind `.comma`. `JoinKind` has this new case, so a `switch` over it without a `default` needs it.
 - `emit(profile: .duckDB2)` writes a query for DuckDB, experimental. Forms that would return other values there are refused, see [Queries for DuckDB](Documentation/DUCKDB.md).
 - `SQLError` has the new case `.unsupportedInDuckDB`.
+- A [documentation website](https://thorfuchs.github.io/Swift-SQL/) with guides, examples and the API reference of all three libraries.
 
 ## 0.2.0
 
