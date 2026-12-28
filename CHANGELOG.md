@@ -2,7 +2,9 @@
 
 Until 1.0, a new minor version (0.2.0) can change the API. Patch versions (0.1.1) don't.
 
-## Unreleased
+## 0.3.0
+
+Queries for DuckDB, comma-separated sources and joins in parentheses. Statements written for 0.2.0 emit the same SQL as before.
 
 - Sources in `FROM` can be separated by a comma, with the join kind `.comma`. `JoinKind` has this new case, so a `switch` over it without a `default` needs it.
 - A join can take several joined sources in parentheses on its right side, with the new type `JoinGroup`: `a LEFT JOIN (b JOIN c ON …) ON …`. `JoinContribution` has the new case `.group`.
