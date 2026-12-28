@@ -1174,6 +1174,52 @@ func f2bCommaRejectsConstraintsAndOtherProfiles() throws {
 }
 
 @Test
+func f2bJoinGroupsKeepTheirOwnJoins() throws {
+    let a = TableReference(QualifiedName("a"))
+    let b = TableReference(QualifiedName("b"), alias: Identifier("x"))
+    let on = JoinConstraint.on(.binary(.column(QualifiedName("n")), .equal, .bind(.integer(1))))
+    let values = Query.values(ValuesQuery([[.bind(.integer(2))]]))
+    let inner = JoinGroup(values, as: Identifier("v")).join(Join(.comma, b, constraint: .none))
+    let group = JoinGroup(b).join(Join(.inner, a, constraint: on)).join(.cross, inner, constraint: .none)
+    let query = Select { AllColumns() }.from(a).join(.left, group, constraint: .using([Identifier("n")]))
+        .where(.binary(.column(QualifiedName("m")), .equal, .bind(.integer(3))))
+    let result = try query.emit(profile: .f2b)
+    #expect(result.sql == #"SELECT * FROM "a" LEFT JOIN ("b" AS "x" INNER JOIN "a" ON ("n" = ?1) CROSS JOIN ((VALUES (?2)) AS "v", "b" AS "x")) USING ("n") WHERE ("m" = ?3)"#)
+    #expect(result.bindings == [.integer(1), .integer(2), .integer(3)])
+    #expect(try query.emit(profile: .duckDB2).sql.contains(#"((VALUES (?2)) AS "v"("column1") CROSS JOIN "b" AS "x")"#))
+    #expect(throws: SQLError.unsupportedFeature(.extendedJoins)) { try query.emit() }
+    let size = result.sql.utf8.count
+    #expect(try query.emit(profile: .f2b, limits: SQLLimits(sqlBytes: size)).sql == result.sql)
+    #expect(throws: SQLError.limitExceeded(.sqlBytes)) { try query.emit(profile: .f2b, limits: SQLLimits(sqlBytes: size - 1)) }
+}
+
+@Test
+func f2bJoinGroupsCheckConstraintsAndDepth() throws {
+    let a = TableReference(QualifiedName("a"))
+    let base = Select { AllColumns() }.from(a)
+    #expect(throws: SQLError.invalidJoinConstraint) {
+        try base.join(.left, JoinGroup(a), constraint: .none).emit(profile: .f2b)
+    }
+    #expect(throws: SQLError.invalidJoinConstraint) {
+        try base.join(.cross, JoinGroup(a).join(Join(.inner, a, constraint: .none)), constraint: .none).emit(profile: .f2b)
+    }
+    #expect(throws: SQLError.invalidQualification(.table, components: 0)) {
+        try base.join(.cross, JoinGroup(TableReference(QualifiedName([] as [Identifier]))), constraint: .none).emit(profile: .f2b)
+    }
+    #expect(throws: SQLError.joinWithoutFrom) {
+        try Select { AllColumns() }.join(.cross, JoinGroup(a), constraint: .none).emit(profile: .f2b)
+    }
+    var group = JoinGroup(a)
+    for _ in 0..<10 { group = JoinGroup(a).join(.cross, group, constraint: .none) }
+    let nested = base.join(.cross, group, constraint: .none)
+    #expect(try nested.emit(profile: .f2b).sql.hasSuffix(String(repeating: ")", count: 11)))
+    #expect(try nested.emit(profile: .f2b, limits: SQLLimits(depth: 12)).sql.isEmpty == false)
+    #expect(throws: SQLError.limitExceeded(.depth)) { try nested.emit(profile: .f2b, limits: SQLLimits(depth: 11)) }
+    for _ in 0..<SyntaxLimits.maximumDepth { group = JoinGroup(a).join(.cross, group, constraint: .none) }
+    #expect(group.diagnostic == .limitExceeded(.depth))
+}
+
+@Test
 func f2bTableIndexPreservesQuotingAliasAndProfile() throws {
     let source = TableReference(QualifiedName([Identifier("main"), Identifier("expression_data")]),
                                 alias: Identifier("e"), index: .indexedBy(Identifier("index\"name")))

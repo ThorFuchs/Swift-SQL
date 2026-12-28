@@ -36,6 +36,7 @@ preparation still checks actual schema, affinity, extensions and permissions.
 - ``Join``
 - ``JoinKind``
 - ``JoinConstraint``
+- ``JoinGroup``
 - ``RowLimit``
 - ``OrderingTerm``
 - ``OrderTarget``

@@ -19,6 +19,9 @@
       "rule": "F2B-Q19", "constraint": "none",
       "nativeCases": ["f2b-comma-from", "f2b-comma-left-join", "f2b-comma-right-join", "f2b-comma-derived", "f2b-comma-json-each"]
     },
+    "group": {
+      "rule": "F2B-Q20", "nativeCases": ["f2b-group-left-join", "f2b-group-comma", "f2b-group-nested"]
+    },
     "rule": "F2B-Q02",
     "source": "https://www.sqlite.org/lang_select.html",
     "sourceSHA256": "770f2482bdc2a3771505daab9e1afd73e3edec3856abe31ebe4b1850f31993c0",

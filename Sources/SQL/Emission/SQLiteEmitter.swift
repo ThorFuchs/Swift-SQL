@@ -601,7 +601,7 @@ struct SQLiteEmitter {
         case bind(SQLValue), literal(SQLValue)
         case expression(Expression, Int), row(RowValue, Int), query(Query, Int)
         indirect case table(TableReference), window(WindowSpec, Int)
-        indirect case select(Select, Int), compound(CompoundSelect, Int), with(WithSelect, Int), values(ValuesQuery, Int)
+        indirect case select(Select, Int), sources(Select, Int), compound(CompoundSelect, Int), with(WithSelect, Int), values(ValuesQuery, Int)
         indirect case prefix(WithPrefix)
     }
 
@@ -625,6 +625,7 @@ struct SQLiteEmitter {
         case .query(let query, let depth): plan(query, expressionDepth: depth)
         case .window(let spec, let depth): plan(spec, depth: depth)
         case .select(let statement, let depth): plan(statement, expressionDepth: depth)
+        case .sources(let statement, let depth): planSources(statement, expressionDepth: depth)
         case .compound(let statement, let depth): plan(statement, expressionDepth: depth)
         case .with(let statement, let depth): plan(statement, expressionDepth: depth)
         case .values(let values, let depth): plan(values, expressionDepth: depth)
@@ -640,7 +641,7 @@ struct SQLiteEmitter {
         guard failure == nil, !planFailed else { return }
         if pending.count == planStart {
             switch step {
-            case .expression, .row, .query, .window, .select, .compound, .with, .values:
+            case .expression, .row, .query, .window, .select, .sources, .compound, .with, .values:
                 if directLevels < Self.maximumDirectLevels {
                     directLevels += 1
                     perform(step)
@@ -667,7 +668,7 @@ struct SQLiteEmitter {
         case .table(let reference): try table(reference)
         case .bind(let value): try bind(value)
         case .literal(let value): try literal(value)
-        case .expression, .row, .query, .window, .select, .compound, .with, .values, .prefix:
+        case .expression, .row, .query, .window, .select, .sources, .compound, .with, .values, .prefix:
             preconditionFailure("nested output is planned, not written")
         }
     }
@@ -720,102 +721,10 @@ struct SQLiteEmitter {
                 then(.write("*"))
             }
         }
-        if let source = statement.source { then(.write(" FROM ")); then(.table(source)) }
-        if let source = statement.derivedSource {
-            guard profile.admits(.derivedSources) else { return then(.fail(.unsupportedFeature(.derivedSources))) }
-            guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
-            then(.visit)
-            switch source {
-            case .subquery(let query, let alias):
-                then(.write(" FROM (")); then(.select(query, expressionDepth + 1))
-                then(.write(") AS ")); then(.identifier(alias))
-            case .values(let values, let alias):
-                then(.write(" FROM (")); then(.values(values, expressionDepth + 1))
-                then(.write(") AS ")); then(.identifier(alias)); valuesColumnNames(.values(values))
-            case .query(let query, let alias):
-                then(.write(" FROM (")); then(.query(query, expressionDepth + 1))
-                then(.write(") AS ")); then(.identifier(alias)); valuesColumnNames(query)
-            case .jsonTable(let function, let arguments, let alias):
-                then(.write(" FROM ")); jsonTable(function, arguments: arguments, alias: alias, depth: expressionDepth + 1)
-            case .fts5Table(let table, let query, let alias):
-                then(.write(" FROM ")); fts5Table(table, query: query, alias: alias, depth: expressionDepth + 1)
-            case .vectorScan(let scan, let alias):
-                then(.write(" FROM ")); vectorScan(scan, alias: alias, depth: expressionDepth + 1)
-            }
-        }
-        if !statement.joinContributions.isEmpty && statement.source == nil && statement.derivedSource == nil { return then(.fail(.joinWithoutFrom)) }
-        planListSize(statement.joinContributions.count)
-        for contribution in statement.joinContributions {
-            then(.visit)
-            let kind: JoinKind
-            let constraint: JoinConstraint
-            switch contribution {
-            case .table(let join): kind = join.kind; constraint = join.constraint
-            case .subquery(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
-            case .values(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
-            case .query(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
-            case .jsonTable(let joinKind, _, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
-            case .fts5Table(let joinKind, _, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
-            case .vectorScan(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
-            }
-            switch kind {
-            case .inner, .left, .cross: break
-            default:
-                guard profile.admits(.extendedJoins) else { return then(.fail(.unsupportedFeature(.extendedJoins))) }
-            }
-            switch (kind, constraint) {
-            case (.cross, .none), (.inner, .on), (.inner, .using), (.left, .on), (.left, .using): break
-            case (.leftOuter, .on), (.leftOuter, .using), (.right, .on), (.right, .using),
-                 (.rightOuter, .on), (.rightOuter, .using), (.full, .on), (.full, .using),
-                 (.fullOuter, .on), (.fullOuter, .using), (.natural, .none), (.naturalLeft, .none),
-                 (.naturalRight, .none), (.naturalFull, .none), (.comma, .none): break
-            default: return then(.fail(.invalidJoinConstraint))
-            }
-            // DuckDB joins before it reads a comma; CROSS JOIN keeps the order from left to right.
-            let keyword = duckDB && kind == .comma ? JoinKind.cross : kind
-            if keyword != .comma { then(.write(" ")) }
-            then(.write(keyword.rawValue))
-            then(.write(" "))
-            switch contribution {
-            case .table(let join): then(.table(join.table))
-            case .subquery(_, let query, let alias, _):
-                guard profile.admits(.derivedSources) else { return then(.fail(.unsupportedFeature(.derivedSources))) }
-                guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
-                then(.visit); then(.write("(")); then(.select(query, expressionDepth + 1))
-                then(.write(") AS ")); then(.identifier(alias))
-            case .values(_, let values, let alias, _):
-                guard profile.admits(.derivedSources) else { return then(.fail(.unsupportedFeature(.derivedSources))) }
-                guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
-                then(.visit); then(.write("(")); then(.values(values, expressionDepth + 1))
-                then(.write(") AS ")); then(.identifier(alias)); valuesColumnNames(.values(values))
-            case .query(_, let query, let alias, _):
-                guard profile.admits(.derivedSources) else { return then(.fail(.unsupportedFeature(.derivedSources))) }
-                guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
-                then(.visit); then(.write("(")); then(.query(query, expressionDepth + 1))
-                then(.write(") AS ")); then(.identifier(alias)); valuesColumnNames(query)
-            case .jsonTable(_, let function, let arguments, let alias, _):
-                guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
-                then(.visit); jsonTable(function, arguments: arguments, alias: alias, depth: expressionDepth + 1)
-            case .fts5Table(_, let table, let query, let alias, _):
-                guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
-                then(.visit); fts5Table(table, query: query, alias: alias, depth: expressionDepth + 1)
-            case .vectorScan(_, let scan, let alias, _):
-                guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
-                then(.visit); vectorScan(scan, alias: alias, depth: expressionDepth + 1)
-            }
-            switch constraint {
-            case .none: break
-            case .on(let condition): then(.write(" ON ")); then(.expression(condition, expressionDepth))
-            case .using(let columns):
-                guard !columns.isEmpty else { return then(.fail(.invalidJoinConstraint)) }
-                planListSize(columns.count)
-                then(.write(" USING ("))
-                for (index, column) in columns.enumerated() {
-                    if index != 0 { then(.write(", ")) }
-                    then(.identifier(column))
-                }
-                then(.write(")"))
-            }
+        if statement.source != nil || statement.derivedSource != nil {
+            then(.write(" FROM ")); planSources(statement, expressionDepth: expressionDepth)
+        } else if !statement.joinContributions.isEmpty {
+            return then(.fail(.joinWithoutFrom))
         }
         if let predicate = statement.predicate { then(.write(" WHERE ")); then(.expression(predicate, expressionDepth)) }
         if let grouping = statement.grouping {
@@ -859,6 +768,111 @@ struct SQLiteEmitter {
         if let limit = statement.rowLimit {
             then(.write(" LIMIT ")); then(.expression(limit.count, expressionDepth))
             if let offset = limit.offset { then(.write(" OFFSET ")); then(.expression(offset, expressionDepth)) }
+        }
+    }
+
+    /// Plans the first source and its joins. The caller has checked that there is one.
+    private mutating func planSources(_ statement: Select, expressionDepth: Int) {
+        if let source = statement.source { then(.table(source)) }
+        if let source = statement.derivedSource {
+            guard profile.admits(.derivedSources) else { return then(.fail(.unsupportedFeature(.derivedSources))) }
+            guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
+            then(.visit)
+            switch source {
+            case .subquery(let query, let alias):
+                then(.write("(")); then(.select(query, expressionDepth + 1))
+                then(.write(") AS ")); then(.identifier(alias))
+            case .values(let values, let alias):
+                then(.write("(")); then(.values(values, expressionDepth + 1))
+                then(.write(") AS ")); then(.identifier(alias)); valuesColumnNames(.values(values))
+            case .query(let query, let alias):
+                then(.write("(")); then(.query(query, expressionDepth + 1))
+                then(.write(") AS ")); then(.identifier(alias)); valuesColumnNames(query)
+            case .jsonTable(let function, let arguments, let alias):
+                jsonTable(function, arguments: arguments, alias: alias, depth: expressionDepth + 1)
+            case .fts5Table(let table, let query, let alias):
+                fts5Table(table, query: query, alias: alias, depth: expressionDepth + 1)
+            case .vectorScan(let scan, let alias):
+                vectorScan(scan, alias: alias, depth: expressionDepth + 1)
+            }
+        }
+        planListSize(statement.joinContributions.count)
+        for contribution in statement.joinContributions {
+            then(.visit)
+            let kind: JoinKind
+            let constraint: JoinConstraint
+            switch contribution {
+            case .table(let join): kind = join.kind; constraint = join.constraint
+            case .subquery(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            case .values(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            case .query(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            case .jsonTable(let joinKind, _, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            case .fts5Table(let joinKind, _, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            case .vectorScan(let joinKind, _, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            case .group(let joinKind, _, let joinConstraint): kind = joinKind; constraint = joinConstraint
+            }
+            switch kind {
+            case .inner, .left, .cross: break
+            default:
+                guard profile.admits(.extendedJoins) else { return then(.fail(.unsupportedFeature(.extendedJoins))) }
+            }
+            switch (kind, constraint) {
+            case (.cross, .none), (.inner, .on), (.inner, .using), (.left, .on), (.left, .using): break
+            case (.leftOuter, .on), (.leftOuter, .using), (.right, .on), (.right, .using),
+                 (.rightOuter, .on), (.rightOuter, .using), (.full, .on), (.full, .using),
+                 (.fullOuter, .on), (.fullOuter, .using), (.natural, .none), (.naturalLeft, .none),
+                 (.naturalRight, .none), (.naturalFull, .none), (.comma, .none): break
+            default: return then(.fail(.invalidJoinConstraint))
+            }
+            // DuckDB joins before it reads a comma; CROSS JOIN keeps the order from left to right.
+            let keyword = duckDB && kind == .comma ? JoinKind.cross : kind
+            if keyword != .comma { then(.write(" ")) }
+            then(.write(keyword.rawValue))
+            then(.write(" "))
+            switch contribution {
+            case .table(let join): then(.table(join.table))
+            case .subquery(_, let query, let alias, _):
+                guard profile.admits(.derivedSources) else { return then(.fail(.unsupportedFeature(.derivedSources))) }
+                guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
+                then(.visit); then(.write("(")); then(.select(query, expressionDepth + 1))
+                then(.write(") AS ")); then(.identifier(alias))
+            case .values(_, let values, let alias, _):
+                guard profile.admits(.derivedSources) else { return then(.fail(.unsupportedFeature(.derivedSources))) }
+                guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
+                then(.visit); then(.write("(")); then(.values(values, expressionDepth + 1))
+                then(.write(") AS ")); then(.identifier(alias)); valuesColumnNames(.values(values))
+            case .query(_, let query, let alias, _):
+                guard profile.admits(.derivedSources) else { return then(.fail(.unsupportedFeature(.derivedSources))) }
+                guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
+                then(.visit); then(.write("(")); then(.query(query, expressionDepth + 1))
+                then(.write(") AS ")); then(.identifier(alias)); valuesColumnNames(query)
+            case .jsonTable(_, let function, let arguments, let alias, _):
+                guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
+                then(.visit); jsonTable(function, arguments: arguments, alias: alias, depth: expressionDepth + 1)
+            case .fts5Table(_, let table, let query, let alias, _):
+                guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
+                then(.visit); fts5Table(table, query: query, alias: alias, depth: expressionDepth + 1)
+            case .group(_, let group, _):
+                guard profile.admits(.extendedJoins) else { return then(.fail(.unsupportedFeature(.extendedJoins))) }
+                guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
+                then(.visit); then(.write("(")); then(.sources(group.sources, expressionDepth + 1)); then(.write(")"))
+            case .vectorScan(_, let scan, let alias, _):
+                guard expressionDepth < limits.depth else { return then(.fail(.limitExceeded(.depth))) }
+                then(.visit); vectorScan(scan, alias: alias, depth: expressionDepth + 1)
+            }
+            switch constraint {
+            case .none: break
+            case .on(let condition): then(.write(" ON ")); then(.expression(condition, expressionDepth))
+            case .using(let columns):
+                guard !columns.isEmpty else { return then(.fail(.invalidJoinConstraint)) }
+                planListSize(columns.count)
+                then(.write(" USING ("))
+                for (index, column) in columns.enumerated() {
+                    if index != 0 { then(.write(", ")) }
+                    then(.identifier(column))
+                }
+                then(.write(")"))
+            }
         }
     }
 

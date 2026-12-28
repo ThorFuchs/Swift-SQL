@@ -61,7 +61,7 @@ to distinguish it from `Foundation.Expression`.
 | Area | Forms |
 | --- | --- |
 | SELECT | Projection, aliases, `*`, `table.*`, DISTINCT, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT and OFFSET |
-| Sources | Tables with optional schema and alias, joins, comma-separated sources, derived tables, `VALUES`, JSON table functions, FTS5 table queries |
+| Sources | Tables with optional schema and alias, joins, joins in parentheses, comma-separated sources, derived tables, `VALUES`, JSON table functions, FTS5 table queries |
 | Combined queries | `WITH` and `WITH RECURSIVE`, UNION and the other compound operators, scalar, `EXISTS` and `IN` subqueries |
 | Expressions | Columns, bindings, literals, operators, CASE, CAST, LIKE, GLOB, MATCH, row values, NULL tests, IN, BETWEEN, COLLATE |
 | Functions | Scalar, math, date and time, aggregates with FILTER and ORDER BY, window functions with frames, JSON, FTS5 auxiliary functions, SQLite-Vector's full scan |

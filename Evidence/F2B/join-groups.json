@@ -1,0 +1,62 @@
+{
+  "wave": "F2B",
+  "status": "PARTIAL",
+  "scope": "Q05: joined sources in parentheses on the right side of a join",
+  "recordedAtUTC": "2026-12-28T12:00:57.236729+00:00",
+  "ruleIDs": [
+    "F2B-Q20"
+  ],
+  "swift": "Swift version 6.4.2 (swift-6.4.2-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+  "debug": "Test run with 153 tests in 0 suites passed after 0.673 seconds.",
+  "release": "Test run with 153 tests in 0 suites passed after 0.572 seconds.",
+  "oracle": {
+    "status": "PASS",
+    "passed": 347,
+    "failed": 0
+  },
+  "oracleLibrary": "SQLite 3.54.1 built as described in ../GEXT/engine-extensions.json, sharedLibrarySHA256 5a41d03c22f2ee9e29c39f81ea07eb7fb6f27bed9e2058c1c9620c604b14a947",
+  "nativeCases": [
+    {
+      "id": "f2b-group-left-join",
+      "status": "PASS",
+      "rows": 2,
+      "bindings": 0,
+      "sqlUTF8Bytes": 165
+    },
+    {
+      "id": "f2b-group-comma",
+      "status": "PASS",
+      "rows": 2,
+      "bindings": 1,
+      "sqlUTF8Bytes": 160
+    },
+    {
+      "id": "f2b-group-nested",
+      "status": "PASS",
+      "rows": 2,
+      "bindings": 0,
+      "sqlUTF8Bytes": 174
+    }
+  ],
+  "duckDB": [
+    {
+      "id": "f2b-group-comma",
+      "sql": "SELECT \"l\".\"n\", \"r\".\"n\", \"v\".\"m\" FROM \"sort_numbers\" AS \"l\" LEFT JOIN ((SELECT ?1 AS \"m\") AS \"v\" CROSS JOIN \"join_numbers\" AS \"r\") ON (\"r\".\"n\" = \"l\".\"n\") ORDER BY \"l\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-group-left-join",
+      "sql": "SELECT * FROM \"sort_numbers\" AS \"l\" LEFT JOIN (\"join_numbers\" AS \"r\" INNER JOIN \"sort_numbers\" AS \"x\" ON (\"x\".\"n\" = \"r\".\"n\")) ON (\"r\".\"n\" = \"l\".\"n\") ORDER BY \"l\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-group-nested",
+      "sql": "SELECT * FROM \"sort_numbers\" AS \"l\" FULL JOIN (\"join_numbers\" AS \"r\" RIGHT JOIN (\"sort_numbers\" AS \"x\" NATURAL JOIN \"sort_numbers\" AS \"y\") USING (\"n\")) USING (\"n\") ORDER BY 1 NULLS FIRST",
+      "status": "PASS"
+    }
+  ],
+  "limitations": [
+    "Groups hold named tables, aliased queries and further groups; JSON, FTS5 and vector sources are not admitted inside",
+    "Linux only; Apple platforms run in CI"
+  ]
+}
