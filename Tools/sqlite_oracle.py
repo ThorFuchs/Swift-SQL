@@ -646,6 +646,19 @@ def reference_cases():
             "SELECT l.n, r.n, x.n FROM sort_numbers l, join_numbers r RIGHT JOIN join_numbers x ON x.n=l.n ORDER BY x.n, r.n",
             [], [(2, 2, 2), (2, 3, 2), (None, None, 3)],
         ),
+        "f2b-group-left-join": (
+            "SELECT * FROM sort_numbers l LEFT JOIN (join_numbers r JOIN sort_numbers x ON x.n=r.n) ON r.n=l.n ORDER BY l.n",
+            [], [(1, None, None), (2, 2, 2)],
+        ),
+        "f2b-group-comma": (
+            "SELECT l.n, r.n, v.m FROM sort_numbers l LEFT JOIN ((SELECT ? AS m) v, join_numbers r) ON r.n=l.n ORDER BY l.n",
+            [9], [(1, None, None), (2, 2, 9)],
+        ),
+        "f2b-group-nested": (
+            "SELECT * FROM sort_numbers l FULL JOIN (join_numbers r RIGHT JOIN "
+            "(sort_numbers x NATURAL JOIN sort_numbers y) USING (n)) USING (n) ORDER BY 1",
+            [], [(1,), (2,)],
+        ),
         "f2b-comma-derived": (
             "SELECT t.n, q.m FROM sort_numbers t, (SELECT ? AS m) q WHERE t.n=?", [9, 2], [(2, 9)],
         ),

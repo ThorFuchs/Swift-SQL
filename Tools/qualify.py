@@ -158,9 +158,11 @@ def main():
         expected_joins = ["LEFT OUTER JOIN", "RIGHT JOIN", "RIGHT OUTER JOIN", "FULL JOIN", "FULL OUTER JOIN",
                           "NATURAL JOIN", "NATURAL LEFT JOIN", "NATURAL RIGHT JOIN", "NATURAL FULL JOIN"]
         comma = ["f2b-comma-from", "f2b-comma-left-join", "f2b-comma-right-join", "f2b-comma-derived", "f2b-comma-json-each"]
+        groups = ["f2b-group-left-join", "f2b-group-comma", "f2b-group-nested"]
         if (joins["feature"] != "extendedJoins" or joins["constrained"] + joins["natural"] != expected_joins
                 or any(join_spellings.count(spelling) != 1 for spelling in expected_joins + [","])
-                or joins["comma"] != {"rule": "F2B-Q19", "constraint": "none", "nativeCases": comma}):
+                or joins["comma"] != {"rule": "F2B-Q19", "constraint": "none", "nativeCases": comma}
+                or joins["group"] != {"rule": "F2B-Q20", "nativeCases": groups}):
             raise RuntimeError("F2B join feature ledger differs from its declared vocabulary")
         subqueries = f2b["expressionSubqueries"]
         if subqueries["feature"] != "expressionSubqueries" or subqueries["forms"] != ["scalar", "EXISTS", "NOT EXISTS", "IN (SELECT)", "NOT IN (SELECT)", "row IN (SELECT)", "row NOT IN (SELECT)"]:

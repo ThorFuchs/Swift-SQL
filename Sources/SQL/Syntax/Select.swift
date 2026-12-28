@@ -124,6 +124,8 @@ public indirect enum JoinContribution: Sendable {
     case fts5Table(JoinKind, QualifiedName, Expression, alias: Identifier, constraint: JoinConstraint)
     /// A JOIN to an aliased SQLite-Vector scan.
     case vectorScan(JoinKind, SQLiteVectorScan, alias: Identifier, constraint: JoinConstraint)
+    /// A JOIN to joined sources in parentheses.
+    case group(JoinKind, JoinGroup, constraint: JoinConstraint)
 }
 
 /// An explicit direction for an ORDER BY term.
@@ -421,6 +423,27 @@ public struct Select: Sendable {
         if case .on(let expression) = constraint, !copy.admit(expression) { return copy }
         copy.retainedExpressionDepth = max(copy.retainedExpressionDepth, query.embeddedDepth)
         copy.joinContributions.append(.query(kind, query, alias: alias, constraint: constraint))
+        return copy
+    }
+
+    /// Appends a JOIN to joined sources in parentheses.
+    public func join(_ kind: JoinKind, _ group: JoinGroup, constraint: JoinConstraint) -> Self {
+        guard constructionError == nil else { return self }
+        var copy = self
+        guard copy.joinContributions.count < SyntaxLimits.maximumClauseItems else {
+            copy.record(.limitExceeded(.clauseItems)); return copy
+        }
+        if case .using(let columns) = constraint, columns.count > SyntaxLimits.maximumClauseItems {
+            copy.record(.limitExceeded(.clauseItems)); return copy
+        }
+        if let error = group.diagnostic { copy.record(error); return copy }
+        guard group.sources.embeddedDepth <= SyntaxLimits.maximumDepth else {
+            copy.record(.limitExceeded(.depth)); return copy
+        }
+        guard copy.admit(1), copy.admit(group.sources.nodeCount) else { return copy }
+        if case .on(let expression) = constraint, !copy.admit(expression) { return copy }
+        copy.retainedExpressionDepth = max(copy.retainedExpressionDepth, group.sources.embeddedDepth)
+        copy.joinContributions.append(.group(kind, group, constraint: constraint))
         return copy
     }
 

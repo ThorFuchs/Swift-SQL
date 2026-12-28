@@ -270,6 +270,25 @@ let result = try query.emit(profile: .f2b)
 precondition(result.sql == "SELECT * FROM \"a\", \"b\" WHERE (\"a\".\"id\" = \"b\".\"id\")")
 ```
 
+Joins run from left to right. ``JoinGroup`` puts joined sources in parentheses, so
+they are joined first. Here every row of `a` stays, even without a match in both
+`b` and `c`:
+
+```swift
+import SQL
+
+func id(_ table: String) -> Expression {
+    .column(QualifiedName([Identifier(table), Identifier("id")]))
+}
+let group = JoinGroup(TableReference(QualifiedName("b")))
+    .join(Join(.inner, TableReference(QualifiedName("c")), constraint: .on(id("b").eq(id("c")))))
+let query = Select { AllColumns() }
+    .from(TableReference(QualifiedName("a")))
+    .join(.left, group, constraint: .on(id("a").eq(id("b"))))
+let result = try query.emit(profile: .f2b)
+precondition(result.sql == "SELECT * FROM \"a\" LEFT JOIN (\"b\" INNER JOIN \"c\" ON (\"b\".\"id\" = \"c\".\"id\")) ON (\"a\".\"id\" = \"b\".\"id\")")
+```
+
 ## Explicit table index requirements
 
 The experimental F2B syntax profile adds a named index requirement or

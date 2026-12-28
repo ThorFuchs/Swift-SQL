@@ -2,9 +2,9 @@
   "format": "swift-sql-duckdb-oracle-v1",
   "status": "PASS",
   "duckdb": "2.0.1",
-  "fixtureSHA256": "4f4ea30b77ad52ddb0e3645ffd865d7852757ec8092adae117a232ffebc214a5",
+  "fixtureSHA256": "4cf19797da14d3b2a4835eb2c3aa6dbd94486d37f34db4afbf277e692fba9462",
   "counts": {
-    "PASS": 92,
+    "PASS": 95,
     "KNOWN": 4,
     "REFUSED": 84,
     "FAIL": 0
@@ -405,6 +405,21 @@
     {
       "id": "f2b-full-using",
       "sql": "SELECT \"n\" FROM \"sort_numbers\" FULL JOIN \"join_numbers\" USING (\"n\") ORDER BY \"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-group-comma",
+      "sql": "SELECT \"l\".\"n\", \"r\".\"n\", \"v\".\"m\" FROM \"sort_numbers\" AS \"l\" LEFT JOIN ((SELECT ?1 AS \"m\") AS \"v\" CROSS JOIN \"join_numbers\" AS \"r\") ON (\"r\".\"n\" = \"l\".\"n\") ORDER BY \"l\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-group-left-join",
+      "sql": "SELECT * FROM \"sort_numbers\" AS \"l\" LEFT JOIN (\"join_numbers\" AS \"r\" INNER JOIN \"sort_numbers\" AS \"x\" ON (\"x\".\"n\" = \"r\".\"n\")) ON (\"r\".\"n\" = \"l\".\"n\") ORDER BY \"l\".\"n\" NULLS FIRST",
+      "status": "PASS"
+    },
+    {
+      "id": "f2b-group-nested",
+      "sql": "SELECT * FROM \"sort_numbers\" AS \"l\" FULL JOIN (\"join_numbers\" AS \"r\" RIGHT JOIN (\"sort_numbers\" AS \"x\" NATURAL JOIN \"sort_numbers\" AS \"y\") USING (\"n\")) USING (\"n\") ORDER BY 1 NULLS FIRST",
       "status": "PASS"
     },
     {

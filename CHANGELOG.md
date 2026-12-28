@@ -5,6 +5,7 @@ Until 1.0, a new minor version (0.2.0) can change the API. Patch versions (0.1.1
 ## Unreleased
 
 - Sources in `FROM` can be separated by a comma, with the join kind `.comma`. `JoinKind` has this new case, so a `switch` over it without a `default` needs it.
+- A join can take several joined sources in parentheses on its right side, with the new type `JoinGroup`: `a LEFT JOIN (b JOIN c ON …) ON …`. `JoinContribution` has the new case `.group`.
 - `emit(profile: .duckDB2)` writes a query for DuckDB, experimental. Forms that would return other values there are refused, see [Queries for DuckDB](Documentation/DUCKDB.md).
   It covers `LIKE`, `CAST`, text, date, math and percentile functions.
 - `SQLError` has the new case `.unsupportedInDuckDB`.

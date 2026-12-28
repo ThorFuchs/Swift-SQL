@@ -1025,6 +1025,24 @@ private func fixtures() throws -> [Fixture] {
             .join(Join(.right, table("join_numbers", as: "x"),
                        constraint: .on(.binary(column("x", "n"), .equal, column("l", "n")))))
             .orderBy([OrderingTerm(.expression(column("x", "n"))), OrderingTerm(.expression(column("r", "n")))]), profile: .f2b),
+        Fixture("f2b-group-left-join", Select([.wildcard(table: nil)])
+            .from(table("sort_numbers", as: "l"))
+            .join(.left, JoinGroup(table("join_numbers", as: "r"))
+                .join(Join(.inner, table("sort_numbers", as: "x"), constraint: .on(.binary(column("x", "n"), .equal, column("r", "n"))))),
+                constraint: .on(.binary(column("r", "n"), .equal, column("l", "n"))))
+            .orderBy([OrderingTerm(.expression(column("l", "n")))]), profile: .f2b),
+        Fixture("f2b-group-comma", Select([item(column("l", "n")), item(column("r", "n")), item(column("v", "m"))])
+            .from(table("sort_numbers", as: "l"))
+            .join(.left, JoinGroup(.select(Select([item(.bind(.integer(9)), as: "m")])), as: Identifier("v"))
+                .join(Join(.comma, table("join_numbers", as: "r"), constraint: .none)),
+                constraint: .on(.binary(column("r", "n"), .equal, column("l", "n"))))
+            .orderBy([OrderingTerm(.expression(column("l", "n")))]), profile: .f2b),
+        Fixture("f2b-group-nested", Select([.wildcard(table: nil)])
+            .from(table("sort_numbers", as: "l"))
+            .join(.full, JoinGroup(table("join_numbers", as: "r"))
+                .join(.right, JoinGroup(table("sort_numbers", as: "x")).join(Join(.natural, table("sort_numbers", as: "y"), constraint: .none)),
+                      constraint: .using([Identifier("n")])), constraint: .using([Identifier("n")]))
+            .orderBy([OrderingTerm(.ordinal(1))]), profile: .f2b),
         Fixture("f2b-comma-derived", Select([item(column("t", "n")), item(column("q", "m"))])
             .from(table("sort_numbers", as: "t"))
             .join(.comma, Select([item(.bind(.integer(9)), as: "m")]), as: Identifier("q"), constraint: .none)
